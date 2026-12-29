@@ -1,5 +1,5 @@
 {
-  "version": "1.0.7",
-  "updatedAt": "2026-12-29T05:46:00Z",
-  "notes": "Monde agrandi (6000×6000 m), 11 biomes réels avec flore et faune animée."
+  "version": "1.0.8",
+  "updatedAt": "2026-12-29T20:50:00Z",
+  "notes": "Correction du sol (plus d'enfoncement dans les pentes) et animation de nage dès l'entrée en eau."
 }
