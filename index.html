@@ -363,14 +363,29 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer.setClearColor(0x7dc4ed, 1);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             container.appendChild(renderer.domElement);
 
             const hemiLight = new THREE.HemisphereLight(0xbde0fe, 0x6b8f5e, 0.38);
             scene.add(hemiLight);
 
+            const sunOffset = new THREE.Vector3(22, 36, 18);
             const sunLight = new THREE.DirectionalLight(0xfff8e6, 0.62);
-            sunLight.position.set(22, 36, 18);
+            sunLight.position.copy(sunOffset);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.set(2048, 2048);
+            sunLight.shadow.camera.near = 1;
+            sunLight.shadow.camera.far = 180;
+            const shadowExtent = 55;
+            sunLight.shadow.camera.left = -shadowExtent;
+            sunLight.shadow.camera.right = shadowExtent;
+            sunLight.shadow.camera.top = shadowExtent;
+            sunLight.shadow.camera.bottom = -shadowExtent;
+            sunLight.shadow.bias = -0.0005;
+            sunLight.shadow.normalBias = 0.04;
             scene.add(sunLight);
+            scene.add(sunLight.target);
 
             const skyUniforms = {
                 uTopColor: { value: new THREE.Color(0x2e7fc2) },
@@ -578,6 +593,7 @@
             groundGeo.computeVertexNormals();
             const groundMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradientMap });
             const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+            groundMesh.receiveShadow = true;
             scene.add(groundMesh);
 
             // Cratère de lave rougeoyant dans le volcan
@@ -1708,7 +1724,8 @@
                 skyUniforms.uSunColor.value.setHex(p.sunColor);
                 waterUniforms.uSkyTopColor.value.setHex(topColors[idx]);
                 waterUniforms.uSkyHorizonColor.value.setHex(horizonColors[idx]);
-                sunLight.position.copy(sunDirs[idx]);
+                sunOffset.copy(sunDirs[idx]).normalize().multiplyScalar(68);
+                sunLight.position.copy(sunLight.target.position).add(sunOffset);
                 skyUniforms.uSunDir.value.copy(sunDirs[idx]).normalize();
                 waterUniforms.uSunDir.value.copy(sunDirs[idx]).normalize();
                 document.querySelectorAll('.time-btn').forEach(btn => {
@@ -2155,6 +2172,18 @@
 
                 playerRoot.position.set(player.x, player.y, player.z);
                 playerRoot.rotation.y = player.rotY;
+
+                // Ombre de contact douce sous le personnage (rétrécit en sautant)
+                const shadowGroundY = getHeight(player.x, player.z);
+                const heightAboveGround = Math.max(0, player.y - shadowGroundY);
+                const shadowScale = Math.max(0.45, 1.0 - heightAboveGround * 0.08);
+                playerShadow.position.set(player.x, shadowGroundY + 0.04, player.z);
+                playerShadow.scale.set(shadowScale, shadowScale, 1);
+                playerShadow.material.opacity = Math.max(0.10, 0.24 - heightAboveGround * 0.03);
+
+                // Caméra d'ombre solaire centrée sur le joueur pour des ombres nettes partout sur la carte
+                sunLight.target.position.set(player.x, player.y, player.z);
+                sunLight.position.set(player.x + sunOffset.x, player.y + sunOffset.y, player.z + sunOffset.z);
 
                 // Ramassage de la hache
                 if (gameStarted && !hasAxe && pickupTimer <= 0 && Math.hypot(player.x - axeX, player.z - axeZ) < 1.85) {
