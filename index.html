@@ -53,11 +53,11 @@
             height: 100%;
         }
         .hud-pill {
-            background: rgba(42, 30, 26, 0.76);
+            background: rgba(42, 30, 26, 0.78);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
-            border: 2px solid #DFC48C;
-            box-shadow: 0 5px 0 rgba(42, 30, 26, 0.55);
+            border: 3px solid #DFC48C;
+            box-shadow: 0 6px 0 rgba(42, 30, 26, 0.55);
         }
         .hud-pill.active-toggle {
             background: #F4C44E;
@@ -77,11 +77,11 @@
             position: fixed;
             left: 20px;
             bottom: 24px;
-            width: 122px;
-            height: 122px;
+            width: clamp(148px, 24vw, 196px);
+            height: clamp(148px, 24vw, 196px);
             border-radius: 50%;
             background: rgba(42, 30, 26, 0.28);
-            border: 2.5px solid #DFC48C;
+            border: 3.5px solid #DFC48C;
             backdrop-filter: blur(6px);
             -webkit-backdrop-filter: blur(6px);
             display: flex;
@@ -91,12 +91,12 @@
             touch-action: none;
         }
         #joystick-knob {
-            width: 50px;
-            height: 50px;
+            width: clamp(60px, 10vw, 80px);
+            height: clamp(60px, 10vw, 80px);
             border-radius: 50%;
             background: linear-gradient(145deg, #fff6df, #DFC48C);
-            border: 2.5px solid #2A1E1A;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+            border: 3.5px solid #2A1E1A;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.30);
             pointer-events: none;
             transform: translate3d(0, 0, 0);
             transition: transform 0.08s ease-out;
@@ -105,10 +105,10 @@
             transition: none;
         }
         .action-btn {
-            background: rgba(42, 30, 26, 0.76);
-            border: 2.5px solid #DFC48C;
+            background: rgba(42, 30, 26, 0.78);
+            border: 3.5px solid #DFC48C;
             color: #fff6e6;
-            box-shadow: 0 5px 0 rgba(42, 30, 26, 0.55);
+            box-shadow: 0 7px 0 rgba(42, 30, 26, 0.55);
             transition: transform 0.1s ease, background-color 0.15s ease;
             touch-action: none;
         }
@@ -132,26 +132,26 @@
 <body>
 
     <!-- Bannière d'erreur visible en cas de souci WebGL / Three.js -->
-    <div id="error-banner" class="hidden fixed inset-x-4 top-4 z-50 bg-red-900/95 text-amber-50 border-2 border-red-300 rounded-2xl p-4 shadow-2xl text-sm">
+    <div id="error-banner" class="hidden fixed inset-x-4 top-4 z-50 bg-red-900/95 text-amber-50 border-2 border-red-300 rounded-2xl p-5 shadow-2xl text-base sm:text-lg">
         <p class="font-bold mb-1">Erreur d'exécution WebGL / Three.js</p>
-        <p id="error-text" class="font-mono text-xs break-words opacity-90"></p>
+        <p id="error-text" class="font-mono text-sm break-words opacity-90"></p>
     </div>
 
     <!-- Conteneur WebGL -->
     <div id="canvas-container"></div>
 
     <!-- Notification Toast -->
-    <div id="toast" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
-        <div class="hud-pill px-5 py-2 rounded-full text-amber-50 text-sm font-medium flex items-center gap-2">
-            <span class="w-3 h-3 rounded-full bg-[#F4C44E] border-2 border-[#2A1E1A]"></span>
+    <div id="toast" class="hidden fixed top-28 sm:top-32 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+        <div class="hud-pill px-7 py-3.5 rounded-full text-amber-50 text-lg sm:text-xl font-semibold flex items-center gap-3 whitespace-nowrap">
+            <span class="w-4 h-4 rounded-full bg-[#F4C44E] border-2 border-[#2A1E1A]"></span>
             <span id="toast-text">Relique découverte !</span>
         </div>
     </div>
 
     <!-- Pop-up récolte de bois -->
-    <div id="wood-popup" class="hidden fixed top-36 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
-        <div class="hud-pill px-5 py-2.5 rounded-full text-amber-50 text-base font-bold flex items-center gap-2.5 shadow-xl">
-            <svg class="w-6 h-6 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6">
+    <div id="wood-popup" class="hidden fixed top-44 sm:top-52 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+        <div class="hud-pill px-7 py-3.5 rounded-full text-amber-50 text-xl sm:text-2xl font-bold flex items-center gap-3 shadow-xl whitespace-nowrap">
+            <svg class="w-9 h-9 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6">
                 <path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/>
                 <circle cx="8" cy="16" r="1.4" fill="#8a5230"/>
             </svg>
@@ -160,20 +160,20 @@
     </div>
 
     <!-- Écran d'accueil -->
-    <div id="start-overlay" class="fixed inset-0 z-40 flex flex-col items-center justify-between py-12 px-6 text-center">
+    <div id="start-overlay" class="fixed inset-0 z-40 flex flex-col items-center justify-between py-10 sm:py-12 px-5 text-center">
         <div class="mt-2">
-            <span class="inline-block hud-pill px-4 py-1 rounded-full text-[11px] uppercase tracking-[0.22em] text-[#F4C44E] font-bold mb-3">
+            <span class="inline-block hud-pill px-6 py-2 rounded-full text-sm sm:text-base uppercase tracking-[0.18em] text-[#F4C44E] font-bold mb-4">
                 Aventure Cartoon Cel-Shaded
             </span>
-            <h1 class="text-5xl sm:text-6xl font-bold text-[#fff8e7] drop-shadow-[0_5px_0_#2A1E1A]">
+            <h1 class="text-6xl sm:text-8xl font-bold text-[#fff8e7] drop-shadow-[0_6px_0_#2A1E1A] leading-tight">
                 Écho Sauvage
             </h1>
         </div>
-        <div class="flex flex-col items-center gap-5 mb-2">
-            <button id="btn-start" class="font-cartoon px-12 py-3.5 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[3px] border-[#2A1E1A] font-bold text-xl shadow-[0_6px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_2px_0_#2A1E1A] transition-all cursor-pointer">
+        <div class="flex flex-col items-center gap-6 mb-2">
+            <button id="btn-start" class="font-cartoon px-16 sm:px-20 py-5 sm:py-6 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-bold text-3xl sm:text-4xl shadow-[0_8px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_3px_0_#2A1E1A] transition-all cursor-pointer">
                 Explorer
             </button>
-            <div class="hud-pill rounded-2xl px-5 py-3 text-xs text-amber-50/95 max-w-md leading-relaxed">
+            <div class="hud-pill rounded-2xl px-6 py-4 text-base sm:text-lg text-amber-50/95 max-w-2xl leading-relaxed">
                 <span class="hidden sm:inline"><strong>Clavier :</strong> ZQSD / WASD / Flèches · Shift : Sprint · Espace : Saut · Glisser souris : Caméra</span>
                 <span class="sm:hidden"><strong>Tactile :</strong> Joystick gauche · Glisser à droite : Caméra · Boutons Objet &amp; Saut</span>
             </div>
@@ -182,17 +182,17 @@
 
     <!-- Bannière de victoire -->
     <div id="victory-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#2A1E1A]/45 backdrop-blur-sm">
-        <div class="bg-[#fff7e6] border-[3px] border-[#2A1E1A] rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-[0_10px_0_#2A1E1A]">
-            <div class="text-4xl mb-2">✨</div>
-            <h2 class="font-cartoon text-2xl sm:text-3xl font-bold text-[#2A1E1A] mb-2">Clairière Éveillée !</h2>
-            <p class="text-sm text-[#5c3d2e] mb-6 leading-relaxed">
+        <div class="bg-[#fff7e6] border-[4px] border-[#2A1E1A] rounded-3xl p-7 sm:p-10 max-w-lg w-full text-center shadow-[0_12px_0_#2A1E1A]">
+            <div class="text-6xl mb-3">✨</div>
+            <h2 class="font-cartoon text-4xl sm:text-5xl font-bold text-[#2A1E1A] mb-3">Clairière Éveillée !</h2>
+            <p class="text-lg sm:text-xl text-[#5c3d2e] mb-8 leading-relaxed">
                 Tu as retrouvé les 5 reliques dorées de la clairière des ruines !
             </p>
-            <div class="flex gap-3 justify-center">
-                <button id="btn-continue" class="font-cartoon px-5 py-2.5 rounded-full bg-[#DFC48C] hover:bg-[#ebd5a7] text-[#2A1E1A] border-2 border-[#2A1E1A] font-semibold text-sm shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
+            <div class="flex flex-wrap gap-4 justify-center">
+                <button id="btn-continue" class="font-cartoon px-8 py-4 rounded-full bg-[#DFC48C] hover:bg-[#ebd5a7] text-[#2A1E1A] border-[3px] border-[#2A1E1A] font-semibold text-xl shadow-[0_4px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
                     Continuer
                 </button>
-                <button id="btn-replay" class="font-cartoon px-6 py-2.5 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-2 border-[#2A1E1A] font-semibold text-sm shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
+                <button id="btn-replay" class="font-cartoon px-9 py-4 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[3px] border-[#2A1E1A] font-semibold text-xl shadow-[0_4px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
                     Rejouer
                 </button>
             </div>
@@ -201,23 +201,23 @@
 
     <!-- HUD flottant cartoon -->
     <div id="hud" class="fixed inset-0 z-20 pointer-events-none opacity-0 transition-opacity duration-500">
-        <div class="flex flex-wrap items-start justify-end p-3 sm:p-4 gap-2">
+        <div class="flex flex-wrap items-start justify-end p-3 sm:p-5 gap-2">
             <!-- Sélecteur d'heure + Marche auto + Recentrer caméra -->
-            <div class="flex flex-wrap items-center justify-end gap-1.5 pointer-events-auto">
-                <div class="hud-pill rounded-full p-1 flex items-center gap-1">
-                    <button data-time="0" class="time-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-amber-50 hover:bg-white/15 transition cursor-pointer">Aube</button>
-                    <button data-time="1" class="time-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer bg-[#F4C44E] text-[#2A1E1A]">Midi</button>
-                    <button data-time="2" class="time-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-amber-50 hover:bg-white/15 transition cursor-pointer">Heure dorée</button>
-                    <button data-time="3" class="time-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-amber-50 hover:bg-white/15 transition cursor-pointer">Crépuscule</button>
+            <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5 pointer-events-auto">
+                <div class="hud-pill rounded-full p-1.5 flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
+                    <button data-time="0" class="time-btn px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-sm sm:text-lg font-semibold text-amber-50 hover:bg-white/15 transition cursor-pointer">Aube</button>
+                    <button data-time="1" class="time-btn px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-sm sm:text-lg font-semibold transition cursor-pointer bg-[#F4C44E] text-[#2A1E1A]">Midi</button>
+                    <button data-time="2" class="time-btn px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-sm sm:text-lg font-semibold text-amber-50 hover:bg-white/15 transition cursor-pointer">Heure dorée</button>
+                    <button data-time="3" class="time-btn px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-sm sm:text-lg font-semibold text-amber-50 hover:bg-white/15 transition cursor-pointer">Crépuscule</button>
                 </div>
-                <button id="btn-autowalk" class="hud-pill rounded-full p-2 text-amber-50 hover:bg-white/15 active:scale-95 transition cursor-pointer" title="Marche automatique">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <button id="btn-autowalk" class="hud-pill rounded-full p-3 sm:p-4 text-amber-50 hover:bg-white/15 active:scale-95 transition cursor-pointer" title="Marche automatique">
+                    <svg class="w-6 h-6 sm:w-8 sm:h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="5" r="2"></circle>
                         <path d="M9 20l3-6 3 6M6 12l6-2 6 2M12 10v4"></path>
                     </svg>
                 </button>
-                <button id="btn-reset-cam" class="hud-pill rounded-full p-2 text-amber-50 hover:bg-white/15 active:scale-95 transition cursor-pointer" title="Recentrer la caméra">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <button id="btn-reset-cam" class="hud-pill rounded-full p-3 sm:p-4 text-amber-50 hover:bg-white/15 active:scale-95 transition cursor-pointer" title="Recentrer la caméra">
+                    <svg class="w-6 h-6 sm:w-8 sm:h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
                         <path d="M3 3v5h5"></path>
                     </svg>
@@ -226,27 +226,27 @@
         </div>
 
         <!-- Joystick virtuel mobile -->
-        <div id="joystick-zone" class="pointer-events-auto md:opacity-65 md:hover:opacity-100 transition-opacity">
+        <div id="joystick-zone" class="pointer-events-auto md:opacity-70 md:hover:opacity-100 transition-opacity">
             <div id="joystick-knob"></div>
         </div>
 
         <!-- Boutons tactiles Objet & Saut -->
-        <div class="fixed right-5 bottom-6 flex items-end gap-3.5 pointer-events-auto">
-            <button id="btn-item" class="action-btn w-16 h-16 rounded-full flex items-center justify-center cursor-pointer" title="Objet équipé">
-                <svg id="item-icon-dot" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="fixed right-5 bottom-6 flex items-end gap-4 sm:gap-5 pointer-events-auto">
+            <button id="btn-item" class="action-btn w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center cursor-pointer" title="Objet équipé">
+                <svg id="item-icon-dot" class="w-11 h-11 sm:w-12 sm:h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path>
                     <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"></path>
                     <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path>
                     <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
                 </svg>
-                <svg id="item-icon-axe" class="w-7 h-7 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg id="item-icon-axe" class="w-11 h-11 sm:w-12 sm:h-12 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M14 12l-8.5 8.5a2.12 2.12 0 1 1-3-3L11 9"></path>
                     <path d="M15 13l-4-4"></path>
                     <path d="M14.5 3.5l6 6c-1.5 2-4 3.5-6.5 3.5l-4-4c0-2.5 1.5-5 4.5-5.5z"></path>
                 </svg>
             </button>
-            <button id="btn-jump" class="action-btn w-16 h-16 rounded-full flex items-center justify-center cursor-pointer" title="Saut (Espace)">
-                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <button id="btn-jump" class="action-btn w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center cursor-pointer" title="Saut (Espace)">
+                <svg class="w-11 h-11 sm:w-12 sm:h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 19V5"></path>
                     <path d="M5 12l7-7 7 7"></path>
                 </svg>
@@ -1816,6 +1816,7 @@
                 const rect = joyZone.getBoundingClientRect();
                 joystick.originX = rect.left + rect.width / 2;
                 joystick.originY = rect.top + rect.height / 2;
+                joystick.maxRadius = Math.max(48, Math.round(rect.width * 0.36));
                 joyKnob.classList.add('dragging');
             });
             window.addEventListener('pointermove', e => {
