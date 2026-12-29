@@ -237,11 +237,11 @@
 
     <!-- HUD flottant cartoon -->
     <div id="hud" class="fixed inset-0 z-20 pointer-events-none opacity-0 transition-opacity duration-500">
-        <!-- Inventaire des matériaux (boîte en bois en haut à gauche) -->
-        <div class="fixed left-5 top-5 z-30 flex flex-col items-start gap-3 pointer-events-auto">
-            <button id="btn-inventory" type="button" class="action-btn w-[clamp(76px,11vw,108px)] h-[clamp(76px,11vw,108px)] rounded-2xl flex items-center justify-center cursor-pointer" style="border-width: 4px;" aria-label="Inventaire" aria-expanded="false">
+        <!-- Inventaire des matériaux (boîte en bois ×2 en haut à gauche) -->
+        <div class="fixed left-5 top-5 z-30 flex flex-row items-start gap-4 pointer-events-auto">
+            <button id="btn-inventory" type="button" class="action-btn w-[clamp(112px,18vw,216px)] h-[clamp(112px,18vw,216px)] rounded-3xl flex items-center justify-center cursor-pointer shrink-0" style="border-width: 6px;" aria-label="Inventaire" aria-expanded="false">
                 <!-- Icône boîte en bois cel-shaded -->
-                <svg class="w-[68%] h-[68%]" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg class="w-[70%] h-[70%]" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <rect x="6" y="10" width="52" height="44" rx="6" fill="#9c6234" stroke="#2A1E1A" stroke-width="4.5"/>
                     <rect x="12" y="16" width="40" height="32" rx="2" fill="#c98b52" stroke="#2A1E1A" stroke-width="3.5"/>
                     <line x1="12" y1="27" x2="52" y2="27" stroke="#2A1E1A" stroke-width="3.2"/>
@@ -255,34 +255,34 @@
                 </svg>
             </button>
 
-            <div id="inventory-panel" class="hidden hud-pill rounded-3xl px-4 py-3 sm:px-5 sm:py-4 flex flex-col gap-3">
+            <div id="inventory-panel" class="hidden hud-pill rounded-[2rem] px-6 py-5 sm:px-9 sm:py-7 flex flex-col gap-5 sm:gap-6">
                 <!-- Bois (logo sans texte) -->
-                <div class="flex items-center gap-3.5" aria-label="Bois">
-                    <svg class="w-11 h-11 sm:w-14 sm:h-14 shrink-0 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6">
+                <div class="flex items-center gap-6 sm:gap-7" aria-label="Bois">
+                    <svg class="w-20 h-20 sm:w-28 sm:h-28 shrink-0 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6">
                         <path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/>
                         <circle cx="8" cy="16" r="1.4" fill="#8a5230"/>
                     </svg>
-                    <span id="inv-wood-count" class="font-cartoon text-3xl sm:text-4xl font-bold text-amber-50 tabular-nums leading-none">0</span>
+                    <span id="inv-wood-count" class="font-cartoon text-5xl sm:text-7xl font-bold text-amber-50 tabular-nums leading-none">0</span>
                 </div>
                 <!-- Pierre (logo sans texte) -->
-                <div class="flex items-center gap-3.5" aria-label="Pierre">
-                    <svg class="w-11 h-11 sm:w-14 sm:h-14 shrink-0" viewBox="0 0 24 24" fill="none">
+                <div class="flex items-center gap-6 sm:gap-7" aria-label="Pierre">
+                    <svg class="w-20 h-20 sm:w-28 sm:h-28 shrink-0" viewBox="0 0 24 24" fill="none">
                         <path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.8" stroke-linejoin="round"/>
                         <path d="M5.5 9.5L11 11.5L18 7.5" stroke="#2A1E1A" stroke-width="1.4" stroke-linejoin="round"/>
                         <path d="M11 11.5L15.5 19.5" stroke="#2A1E1A" stroke-width="1.4" stroke-linejoin="round"/>
                         <path d="M7.5 10L11.2 6.8L15.8 8.4L11 10.6L7.5 10Z" fill="#cfd5d9"/>
                     </svg>
-                    <span id="inv-stone-count" class="font-cartoon text-3xl sm:text-4xl font-bold text-amber-50 tabular-nums leading-none">0</span>
+                    <span id="inv-stone-count" class="font-cartoon text-5xl sm:text-7xl font-bold text-amber-50 tabular-nums leading-none">0</span>
                 </div>
                 <!-- Fer (logo sans texte) -->
-                <div class="flex items-center gap-3.5" aria-label="Fer">
-                    <svg class="w-11 h-11 sm:w-14 sm:h-14 shrink-0" viewBox="0 0 24 24" fill="none">
+                <div class="flex items-center gap-6 sm:gap-7" aria-label="Fer">
+                    <svg class="w-20 h-20 sm:w-28 sm:h-28 shrink-0" viewBox="0 0 24 24" fill="none">
                         <path d="M4 16.5L5.8 9L11.5 4.8L18.2 7.8L20 15L15.2 19.5H7.2L4 16.5Z" fill="#52565c" stroke="#2A1E1A" stroke-width="1.8" stroke-linejoin="round"/>
                         <polygon points="8.5,11 10.5,8.5 13,10 11.8,12.8" fill="#d98a4e" stroke="#2A1E1A" stroke-width="1.2"/>
                         <polygon points="13.5,13 15.8,11.2 17.5,13.5 15.5,15.8" fill="#d6e2e9" stroke="#2A1E1A" stroke-width="1.2"/>
                         <polygon points="8,15.2 10.2,14.2 11.5,16.5 9,17.2" fill="#d6e2e9" stroke="#2A1E1A" stroke-width="1.1"/>
                     </svg>
-                    <span id="inv-iron-count" class="font-cartoon text-3xl sm:text-4xl font-bold text-amber-50 tabular-nums leading-none">0</span>
+                    <span id="inv-iron-count" class="font-cartoon text-5xl sm:text-7xl font-bold text-amber-50 tabular-nums leading-none">0</span>
                 </div>
             </div>
         </div>
