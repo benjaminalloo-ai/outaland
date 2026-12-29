@@ -84,11 +84,11 @@
             position: fixed;
             left: 20px;
             bottom: 24px;
-            width: clamp(148px, 24vw, 196px);
-            height: clamp(148px, 24vw, 196px);
+            width: clamp(222px, 36vw, 294px);
+            height: clamp(222px, 36vw, 294px);
             border-radius: 50%;
             background: rgba(42, 30, 26, 0.28);
-            border: 3.5px solid #DFC48C;
+            border: 5px solid #DFC48C;
             backdrop-filter: blur(6px);
             -webkit-backdrop-filter: blur(6px);
             display: flex;
@@ -98,12 +98,12 @@
             touch-action: none;
         }
         #joystick-knob {
-            width: clamp(60px, 10vw, 80px);
-            height: clamp(60px, 10vw, 80px);
+            width: clamp(90px, 15vw, 120px);
+            height: clamp(90px, 15vw, 120px);
             border-radius: 50%;
             background: linear-gradient(145deg, #fff6df, #DFC48C);
-            border: 3.5px solid #2A1E1A;
-            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.30);
+            border: 5px solid #2A1E1A;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.32);
             pointer-events: none;
             transform: translate3d(0, 0, 0);
             transition: transform 0.08s ease-out;
@@ -139,26 +139,26 @@
 <body>
 
     <!-- Bannière d'erreur visible en cas de souci WebGL / Three.js -->
-    <div id="error-banner" class="hidden fixed inset-x-4 top-4 z-50 bg-red-900/95 text-amber-50 border-2 border-red-300 rounded-2xl p-5 shadow-2xl text-base sm:text-lg">
-        <p class="font-bold mb-1">Erreur d'exécution WebGL / Three.js</p>
-        <p id="error-text" class="font-mono text-sm break-words opacity-90"></p>
+    <div id="error-banner" class="hidden fixed inset-x-4 top-4 z-50 bg-red-900/95 text-amber-50 border-4 border-red-300 rounded-3xl p-6 shadow-2xl text-2xl sm:text-4xl">
+        <p class="font-bold mb-2">Erreur d'exécution WebGL / Three.js</p>
+        <p id="error-text" class="font-mono text-xl sm:text-2xl break-words opacity-90"></p>
     </div>
 
     <!-- Conteneur WebGL -->
     <div id="canvas-container"></div>
 
     <!-- Notification Toast -->
-    <div id="toast" class="hidden fixed top-28 sm:top-32 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
-        <div class="hud-pill px-7 py-3.5 rounded-full text-amber-50 text-lg sm:text-xl font-semibold flex items-center gap-3 whitespace-nowrap">
-            <span class="w-4 h-4 rounded-full bg-[#F4C44E] border-2 border-[#2A1E1A]"></span>
+    <div id="toast" class="hidden fixed top-24 sm:top-28 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+        <div class="hud-pill px-10 py-5 rounded-full text-amber-50 text-3xl sm:text-4xl font-semibold flex items-center gap-4 whitespace-nowrap">
+            <span class="w-6 h-6 rounded-full bg-[#F4C44E] border-[3px] border-[#2A1E1A]"></span>
             <span id="toast-text">Relique découverte !</span>
         </div>
     </div>
 
     <!-- Pop-up récolte de bois -->
-    <div id="wood-popup" class="hidden fixed top-44 sm:top-52 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
-        <div class="hud-pill px-7 py-3.5 rounded-full text-amber-50 text-xl sm:text-2xl font-bold flex items-center gap-3 shadow-xl whitespace-nowrap">
-            <svg class="w-9 h-9 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6">
+    <div id="wood-popup" class="hidden fixed top-48 sm:top-56 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+        <div class="hud-pill px-10 py-5 rounded-full text-amber-50 text-4xl sm:text-5xl font-bold flex items-center gap-4 shadow-xl whitespace-nowrap">
+            <svg class="w-14 h-14 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6">
                 <path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/>
                 <circle cx="8" cy="16" r="1.4" fill="#8a5230"/>
             </svg>
@@ -168,19 +168,19 @@
 
     <!-- Pop-up mise à jour PWA disponible (GitHub Pages) -->
     <div id="update-banner" class="hidden fixed inset-x-4 top-4 sm:left-1/2 sm:-translate-x-1/2 sm:right-auto z-50 pointer-events-auto">
-        <div class="hud-pill rounded-3xl px-5 py-4 sm:px-7 sm:py-5 text-amber-50 flex flex-col sm:flex-row items-center gap-3.5 sm:gap-5 max-w-2xl shadow-2xl">
-            <div class="flex items-center gap-3 text-left">
-                <span class="w-4 h-4 rounded-full bg-[#F4C44E] border-2 border-[#2A1E1A] shrink-0"></span>
+        <div class="hud-pill rounded-3xl px-6 py-5 sm:px-8 sm:py-6 text-amber-50 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 max-w-4xl shadow-2xl">
+            <div class="flex items-center gap-4 text-left">
+                <span class="w-6 h-6 rounded-full bg-[#F4C44E] border-[3px] border-[#2A1E1A] shrink-0"></span>
                 <div>
-                    <p class="font-cartoon text-lg sm:text-xl font-bold leading-tight text-[#F4C44E]">Mise à jour disponible !</p>
-                    <p id="update-banner-text" class="text-sm sm:text-base text-amber-50/90 leading-snug">Une nouvelle version a été publiée sur GitHub.</p>
+                    <p class="font-cartoon text-3xl sm:text-4xl font-bold leading-tight text-[#F4C44E]">Mise à jour disponible !</p>
+                    <p id="update-banner-text" class="text-xl sm:text-2xl text-amber-50/90 leading-snug">Une nouvelle version a été publiée sur GitHub.</p>
                 </div>
             </div>
-            <div class="flex items-center gap-2.5 shrink-0">
-                <button id="btn-update-later" type="button" class="font-cartoon px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-amber-50 border-2 border-[#DFC48C] font-semibold text-base sm:text-lg cursor-pointer">
+            <div class="flex flex-wrap items-center justify-center gap-3 shrink-0">
+                <button id="btn-update-later" type="button" class="font-cartoon px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 text-amber-50 border-[3px] border-[#DFC48C] font-semibold text-2xl sm:text-3xl cursor-pointer">
                     Plus tard
                 </button>
-                <button id="btn-update-now" type="button" class="font-cartoon px-5 py-2.5 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[3px] border-[#2A1E1A] font-bold text-base sm:text-lg shadow-[0_4px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
+                <button id="btn-update-now" type="button" class="font-cartoon px-7 py-3 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-bold text-2xl sm:text-3xl shadow-[0_5px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
                     Mettre à jour
                 </button>
             </div>
@@ -188,28 +188,28 @@
     </div>
 
     <!-- Écran d'accueil -->
-    <div id="start-overlay" class="fixed inset-0 z-40 flex flex-col items-center justify-between py-10 sm:py-12 px-5 text-center">
-        <div class="mt-2">
-            <span class="inline-block hud-pill px-6 py-2 rounded-full text-sm sm:text-base uppercase tracking-[0.18em] text-[#F4C44E] font-bold mb-4">
+    <div id="start-overlay" class="fixed inset-0 z-40 flex flex-col items-center justify-between py-8 sm:py-10 px-5 text-center">
+        <div class="mt-1">
+            <span class="inline-block hud-pill px-7 py-2.5 rounded-full text-xl sm:text-3xl uppercase tracking-[0.14em] text-[#F4C44E] font-bold mb-4">
                 Aventure Cartoon Cel-Shaded
             </span>
-            <h1 class="text-6xl sm:text-8xl font-bold text-[#fff8e7] drop-shadow-[0_6px_0_#2A1E1A] leading-tight">
+            <h1 class="text-[clamp(3.4rem,10.5vw,9.2rem)] font-bold text-[#fff8e7] drop-shadow-[0_8px_0_#2A1E1A] leading-[1.02]">
                 Écho Sauvage
             </h1>
         </div>
         <div class="flex flex-col items-center gap-5 mb-2">
             <div class="flex flex-wrap items-center justify-center gap-4">
-                <button id="btn-start" class="font-cartoon px-16 sm:px-20 py-5 sm:py-6 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-bold text-3xl sm:text-4xl shadow-[0_8px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_3px_0_#2A1E1A] transition-all cursor-pointer">
+                <button id="btn-start" class="font-cartoon px-16 sm:px-20 py-5 sm:py-6 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[5px] border-[#2A1E1A] font-bold text-5xl sm:text-6xl shadow-[0_9px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_3px_0_#2A1E1A] transition-all cursor-pointer">
                     Explorer
                 </button>
-                <button id="btn-install" type="button" class="hidden font-cartoon px-7 py-4 sm:py-5 rounded-full bg-[#fff7e6] hover:bg-[#DFC48C] text-[#2A1E1A] border-[3px] border-[#2A1E1A] font-bold text-xl sm:text-2xl shadow-[0_6px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_2px_0_#2A1E1A] transition-all cursor-pointer">
+                <button id="btn-install" type="button" class="hidden font-cartoon px-9 py-4 sm:py-5 rounded-full bg-[#fff7e6] hover:bg-[#DFC48C] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-bold text-3xl sm:text-4xl shadow-[0_7px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_2px_0_#2A1E1A] transition-all cursor-pointer">
                     📲 Installer
                 </button>
             </div>
-            <p id="ios-install-tip" class="hidden hud-pill rounded-2xl px-5 py-3 text-sm sm:text-base text-amber-50 max-w-md">
+            <p id="ios-install-tip" class="hidden hud-pill rounded-2xl px-6 py-4 text-xl sm:text-3xl text-amber-50 max-w-3xl">
                 Sur iPhone/iPad : appuie sur <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.
             </p>
-            <div class="hud-pill rounded-2xl px-6 py-4 text-base sm:text-lg text-amber-50/95 max-w-2xl leading-relaxed">
+            <div class="hud-pill rounded-2xl px-7 py-4 text-xl sm:text-3xl text-amber-50/95 max-w-5xl leading-snug">
                 <span class="hidden sm:inline"><strong>Clavier :</strong> ZQSD / WASD / Flèches · Shift : Sprint · Espace : Saut · Glisser souris : Caméra</span>
                 <span class="sm:hidden"><strong>Tactile :</strong> Joystick gauche · Glisser à droite : Caméra · Boutons Objet &amp; Saut</span>
             </div>
@@ -218,17 +218,17 @@
 
     <!-- Bannière de victoire -->
     <div id="victory-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#2A1E1A]/45 backdrop-blur-sm">
-        <div class="bg-[#fff7e6] border-[4px] border-[#2A1E1A] rounded-3xl p-7 sm:p-10 max-w-lg w-full text-center shadow-[0_12px_0_#2A1E1A]">
-            <div class="text-6xl mb-3">✨</div>
-            <h2 class="font-cartoon text-4xl sm:text-5xl font-bold text-[#2A1E1A] mb-3">Clairière Éveillée !</h2>
-            <p class="text-lg sm:text-xl text-[#5c3d2e] mb-8 leading-relaxed">
+        <div class="bg-[#fff7e6] border-[5px] border-[#2A1E1A] rounded-3xl p-8 sm:p-12 max-w-3xl w-full text-center shadow-[0_14px_0_#2A1E1A]">
+            <div class="text-7xl mb-4">✨</div>
+            <h2 class="font-cartoon text-5xl sm:text-7xl font-bold text-[#2A1E1A] mb-4">Clairière Éveillée !</h2>
+            <p class="text-2xl sm:text-4xl text-[#5c3d2e] mb-8 leading-snug">
                 Tu as retrouvé les 5 reliques dorées de la clairière des ruines !
             </p>
-            <div class="flex flex-wrap gap-4 justify-center">
-                <button id="btn-continue" class="font-cartoon px-8 py-4 rounded-full bg-[#DFC48C] hover:bg-[#ebd5a7] text-[#2A1E1A] border-[3px] border-[#2A1E1A] font-semibold text-xl shadow-[0_4px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
+            <div class="flex flex-wrap gap-5 justify-center">
+                <button id="btn-continue" class="font-cartoon px-10 py-5 rounded-full bg-[#DFC48C] hover:bg-[#ebd5a7] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-semibold text-3xl sm:text-4xl shadow-[0_5px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
                     Continuer
                 </button>
-                <button id="btn-replay" class="font-cartoon px-9 py-4 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[3px] border-[#2A1E1A] font-semibold text-xl shadow-[0_4px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
+                <button id="btn-replay" class="font-cartoon px-12 py-5 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-semibold text-3xl sm:text-4xl shadow-[0_5px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
                     Rejouer
                 </button>
             </div>
