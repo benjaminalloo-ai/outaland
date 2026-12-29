@@ -134,6 +134,155 @@
         .toast-anim {
             animation: toastPop 2.4s ease forwards;
         }
+
+        /* Ajustement automatique en mode paysage sur téléphone (portrait et PC inchangés) */
+        @media (orientation: landscape) and (max-height: 520px) {
+            #joystick-zone {
+                left: max(14px, env(safe-area-inset-left));
+                bottom: max(12px, env(safe-area-inset-bottom));
+                width: clamp(118px, 34vh, 152px);
+                height: clamp(118px, 34vh, 152px);
+                border-width: 3.5px;
+            }
+            #joystick-knob {
+                width: clamp(48px, 14vh, 62px);
+                height: clamp(48px, 14vh, 62px);
+                border-width: 3.5px;
+            }
+            #action-buttons {
+                right: max(14px, env(safe-area-inset-right));
+                bottom: max(12px, env(safe-area-inset-bottom));
+                gap: 12px;
+            }
+            #btn-item, #btn-jump {
+                width: clamp(92px, 26vh, 120px) !important;
+                height: clamp(92px, 26vh, 120px) !important;
+                border-width: 4px !important;
+                box-shadow: 0 5px 0 rgba(42, 30, 26, 0.55);
+            }
+            #inventory-wrap {
+                left: max(14px, env(safe-area-inset-left));
+                top: max(10px, env(safe-area-inset-top));
+                gap: 10px;
+            }
+            #btn-inventory {
+                width: clamp(64px, 19vh, 84px) !important;
+                height: clamp(64px, 19vh, 84px) !important;
+                border-width: 3.5px !important;
+                border-radius: 16px;
+                box-shadow: 0 4px 0 rgba(42, 30, 26, 0.55);
+            }
+            #inventory-panel {
+                padding: 8px 16px;
+                gap: 16px;
+                border-radius: 20px;
+                max-width: calc(100vw - 120px);
+            }
+            #inventory-panel > div {
+                gap: 8px;
+            }
+            #inventory-panel svg {
+                width: 34px;
+                height: 34px;
+            }
+            #inventory-panel span {
+                font-size: 1.65rem;
+            }
+            #start-overlay {
+                padding: 12px 20px;
+            }
+            #start-overlay > div:first-child > span {
+                font-size: 0.85rem;
+                padding: 6px 16px;
+                margin-bottom: 6px;
+            }
+            #start-overlay h1 {
+                font-size: clamp(2.2rem, 11vh, 3.6rem);
+            }
+            #start-overlay > div:last-child {
+                gap: 10px;
+                margin-bottom: 0;
+            }
+            #btn-start {
+                font-size: 1.65rem;
+                padding: 10px 36px;
+                border-width: 3.5px;
+                box-shadow: 0 5px 0 #2A1E1A;
+            }
+            #btn-install {
+                font-size: 1.2rem;
+                padding: 9px 22px;
+                border-width: 3px;
+                box-shadow: 0 4px 0 #2A1E1A;
+            }
+            #ios-install-tip,
+            #start-overlay > div:last-child > .hud-pill {
+                font-size: 0.9rem;
+                padding: 8px 16px;
+                max-width: 90vw;
+            }
+            #toast {
+                top: 14px;
+            }
+            #toast > .hud-pill {
+                padding: 8px 18px;
+                font-size: 1.05rem;
+                gap: 8px;
+            }
+            #wood-popup {
+                top: 62px;
+            }
+            #wood-popup > .hud-pill {
+                padding: 8px 18px;
+                font-size: 1.15rem;
+                gap: 10px;
+            }
+            #wood-popup svg {
+                width: 26px;
+                height: 26px;
+            }
+            #update-banner > .hud-pill {
+                padding: 10px 18px;
+                gap: 12px;
+                flex-direction: row;
+                border-radius: 20px;
+            }
+            #update-banner p.font-cartoon {
+                font-size: 1.15rem;
+            }
+            #update-banner-text {
+                font-size: 0.85rem;
+            }
+            #btn-update-later, #btn-update-now {
+                font-size: 0.95rem;
+                padding: 7px 14px;
+                border-width: 2.5px;
+            }
+            #victory-overlay > div {
+                padding: 18px 24px;
+                max-width: 460px;
+            }
+            #victory-overlay h2 {
+                font-size: 2rem;
+                margin-bottom: 6px;
+            }
+            #victory-overlay p {
+                font-size: 1.05rem;
+                margin-bottom: 14px;
+            }
+            #btn-continue, #btn-replay {
+                font-size: 1.15rem;
+                padding: 10px 22px;
+                border-width: 3px;
+            }
+            #error-banner {
+                font-size: 0.95rem;
+                padding: 12px 16px;
+            }
+            #error-text {
+                font-size: 0.8rem;
+            }
+        }
     </style>
 </head>
 <body>
@@ -238,7 +387,7 @@
     <!-- HUD flottant cartoon -->
     <div id="hud" class="fixed inset-0 z-20 pointer-events-none opacity-0 transition-opacity duration-500">
         <!-- Inventaire des matériaux (boîte en bois ×2 en haut à gauche) -->
-        <div class="fixed left-5 top-5 z-30 flex flex-row items-start gap-4 pointer-events-auto">
+        <div id="inventory-wrap" class="fixed left-5 top-5 z-30 flex flex-row items-start gap-4 pointer-events-auto">
             <button id="btn-inventory" type="button" class="action-btn w-[clamp(112px,18vw,216px)] h-[clamp(112px,18vw,216px)] rounded-3xl flex items-center justify-center cursor-pointer shrink-0" style="border-width: 6px;" aria-label="Inventaire" aria-expanded="false">
                 <!-- Icône boîte en bois cel-shaded -->
                 <svg class="w-[70%] h-[70%]" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -293,7 +442,7 @@
         </div>
 
         <!-- Boutons tactiles Objet & Saut (×2) -->
-        <div class="fixed right-5 bottom-6 flex items-end gap-4 sm:gap-6 pointer-events-auto">
+        <div id="action-buttons" class="fixed right-5 bottom-6 flex items-end gap-4 sm:gap-6 pointer-events-auto">
             <button id="btn-item" class="action-btn w-[clamp(116px,21vw,224px)] h-[clamp(116px,21vw,224px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 5px;" title="Objet équipé">
                 <svg id="item-icon-dot" class="w-[46%] h-[46%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path>

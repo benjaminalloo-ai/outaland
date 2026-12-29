@@ -1,5 +1,5 @@
 {
-  "version": "1.0.5",
-  "updatedAt": "2026-12-29T05:30:00Z",
-  "notes": "Ombres nettement améliorées et animation de nage en eau profonde."
+  "version": "1.0.6",
+  "updatedAt": "2026-12-29T05:38:00Z",
+  "notes": "Affichage paysage sur téléphone ajusté (boutons, joystick, inventaire et textes)."
 }
