@@ -1,5 +1,5 @@
 {
-  "version": "1.0.6",
-  "updatedAt": "2026-12-29T05:38:00Z",
-  "notes": "Affichage paysage sur téléphone ajusté (boutons, joystick, inventaire et textes)."
+  "version": "1.0.7",
+  "updatedAt": "2026-12-29T05:46:00Z",
+  "notes": "Monde agrandi (6000×6000 m), 11 biomes réels avec flore et faune animée."
 }

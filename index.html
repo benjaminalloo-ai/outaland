@@ -495,15 +495,15 @@
                 path: 0xDFC48C
             };
 
-            const WORLD_SIZE = 3000;
-            const WORLD_RADIUS = 1480;
+            const WORLD_SIZE = 6000;
+            const WORLD_RADIUS = 2950;
             const WATER_LEVEL = 0.2;
             const POND_X = -14;
             const POND_Z = 8;
             const POND_RADIUS = 7.2;
-            const VOLCANO_X = 760;
-            const VOLCANO_Z = -480;
-            const VOLCANO_RADIUS = 380;
+            const VOLCANO_X = 1480;
+            const VOLCANO_Z = -760;
+            const VOLCANO_RADIUS = 480;
             const CHOP_DURATION = 10.0;
 
             let gameStarted = false;
@@ -556,6 +556,21 @@
             const dustPuffs = [];
             const waterRipples = [];
             const volcanoSmoke = [];
+            const animals = [];
+            let currentBiome = 'plains';
+            const BIOME_LABELS = {
+                plains: 'Plaines verdoyantes',
+                beach: 'Plage tropicale',
+                desert: 'Désert aride',
+                savanna: 'Savane dorée',
+                jungle: 'Jungle tropicale',
+                volcano: 'Terres volcaniques',
+                mountain: 'Montagnes alpines',
+                tundra: 'Toundra boréale',
+                arctic: 'Banquise polaire',
+                swamp: 'Marécage brumeux',
+                ocean: 'Océan ouvert'
+            };
 
             const TIME_PRESETS = [
                 { sky: 0xf2c6b8, fog: 0xf5d6c6, sunColor: 0xffd5a8, sunIntensity: 0.58, hemiSky: 0xffdfd3, hemiGround: 0x7c6152, hemiIntensity: 0.36 },
@@ -569,9 +584,9 @@
             // =================================================================
             const container = document.getElementById('canvas-container');
             const scene = new THREE.Scene();
-            scene.fog = new THREE.FogExp2(0xc2e2f5, 0.00085);
+            scene.fog = new THREE.FogExp2(0xc2e2f5, 0.00052);
 
-            const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 4200);
+            const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 7500);
             const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -608,7 +623,7 @@
                 uSunColor: { value: new THREE.Color(0xfff8e6) },
                 uSunDir: { value: sunLight.position.clone().normalize() }
             };
-            const skyGeo = new THREE.SphereGeometry(2800, 24, 16);
+            const skyGeo = new THREE.SphereGeometry(5400, 24, 16);
             const skyMat = new THREE.ShaderMaterial({
                 uniforms: skyUniforms,
                 side: THREE.BackSide,
@@ -683,28 +698,34 @@
             // 4. HAUTEUR DU TERRAIN PROCÉDURAL (3000×3000m, BIOMES)
             // =================================================================
             function getRiverFactor(x, z) {
-                // Rivière sinueuse traversant la plaine vers la mer à l'ouest
-                const rz = Math.sin(x * 0.0045) * 140 + Math.cos(x * 0.009) * 55;
+                // Grande rivière sinueuse traversant la plaine et le marécage vers l'océan à l'ouest
+                const rz = Math.sin(x * 0.0024) * 240 + Math.cos(x * 0.0052) * 90;
                 const d = Math.abs(z - rz);
-                if (x < -1250 || x > 550) return 0;
-                return Math.max(0, 1 - d / 52);
+                if (x < -2300 || x > 1100) return 0;
+                return Math.max(0, 1 - d / 64);
             }
 
             function getBiome(x, z, h) {
                 const dv = Math.hypot(x - VOLCANO_X, z - VOLCANO_Z);
                 if (dv < VOLCANO_RADIUS * 0.92) return 'volcano';
+                if (h < WATER_LEVEL - 0.6) return 'ocean';
                 if (h < WATER_LEVEL + 1.8) return 'beach';
-                if (x < -160 && z > -260) return 'desert';
-                if (h > 42 || z < -280) return 'mountain';
+                if (z < -1280) return 'arctic';
+                if (x < -550 && z < -520) return 'tundra';
+                if (x < -750 && z > 850) return 'swamp';
+                if (x > 420 && z > 320) return 'jungle';
+                if (z > 420 && x >= -650 && x <= 950) return 'savanna';
+                if (x < -420 && z > -420) return 'desert';
+                if (h > 44 || (z < -520 && x >= -550 && x <= 1050)) return 'mountain';
                 return 'plains';
             }
 
             function getHeight(x, z) {
-                // Base continentale douce (descente vers l'océan sur les bords)
+                // Base continentale douce (descente vers l'océan sur les bords du monde 6000×6000m)
                 const distCenter = Math.hypot(x, z);
-                let h = 6.0
-                    + Math.sin(x * 0.0065) * Math.cos(z * 0.006) * 14.0
-                    + Math.sin(x * 0.015 + z * 0.012) * 5.5;
+                let h = 6.5
+                    + Math.sin(x * 0.0042) * Math.cos(z * 0.0038) * 16.0
+                    + Math.sin(x * 0.012 + z * 0.010) * 6.0;
 
                 // Plaine centrale plate autour du point de départ
                 if (distCenter < 95) {
@@ -726,47 +747,78 @@
                     h -= rf * rf * 16.0;
                 }
 
-                // Chaîne de montagnes au Nord
-                if (z < -260) {
-                    const mt = Math.min(1, (-z - 260) / 520);
-                    const ridge = Math.abs(Math.sin(x * 0.007 + Math.cos(z * 0.006) * 1.6));
-                    h += mt * mt * (55 + ridge * 95);
+                // Chaîne de montagnes alpines au Nord
+                if (z < -520 && x >= -550 && x <= 1050 && z >= -1280) {
+                    const mt = Math.min(1, (-z - 520) / 560);
+                    const ridge = Math.abs(Math.sin(x * 0.006 + Math.cos(z * 0.0055) * 1.6));
+                    h += mt * mt * (58 + ridge * 105);
                 }
 
-                // Désert de dunes à l'Ouest / Sud-Ouest
-                if (x < -160 && z > -260) {
-                    const dt = Math.min(1, (-x - 160) / 380);
-                    const dunes = Math.sin(x * 0.018 + z * 0.01) * 7.5 + Math.cos(z * 0.022) * 4.5;
-                    h = h * (1 - dt * 0.5) + (8 + dunes) * (dt * 0.5);
+                // Banquise & glaciers polaires tout au Nord
+                if (z < -1280) {
+                    const at = Math.min(1, (-z - 1280) / 500);
+                    const ice = Math.sin(x * 0.012) * Math.cos(z * 0.014) * 5.0;
+                    h = h * (1 - at * 0.7) + (11.0 + ice) * (at * 0.7);
                 }
 
-                // Grand Volcan actif à l'Est / Nord-Est
+                // Toundra boréale (Nord-Ouest)
+                if (x < -550 && z < -520) {
+                    const tt = Math.min(1, Math.min((-x - 550) / 400, (-z - 520) / 400));
+                    h += tt * (Math.sin(x * 0.009) * 8.0 + 4.0);
+                }
+
+                // Désert de dunes à l'Ouest
+                if (x < -420 && z > -420 && z <= 850) {
+                    const dt = Math.min(1, (-x - 420) / 420);
+                    const dunes = Math.sin(x * 0.014 + z * 0.009) * 9.0 + Math.cos(z * 0.018) * 5.0;
+                    h = h * (1 - dt * 0.55) + (9.5 + dunes) * (dt * 0.55);
+                }
+
+                // Savane dorée (plateaux ondulés au Sud)
+                if (z > 420 && x >= -650 && x <= 950) {
+                    const st = Math.min(1, (z - 420) / 420);
+                    const plainsWave = Math.sin(x * 0.008) * Math.cos(z * 0.007) * 5.5;
+                    h = h * (1 - st * 0.6) + (7.0 + plainsWave) * (st * 0.6);
+                }
+
+                // Jungle tropicale luxuriante (Sud-Est)
+                if (x > 420 && z > 320) {
+                    const jt = Math.min(1, Math.min((x - 420) / 400, (z - 320) / 400));
+                    h += jt * (Math.sin(x * 0.011 + z * 0.009) * 11.0 + 6.0);
+                }
+
+                // Marécage / Mangrove (Sud-Ouest) — zone basse et humide
+                if (x < -750 && z > 850) {
+                    const sw = Math.min(1, Math.min((-x - 750) / 360, (z - 850) / 360));
+                    h = h * (1 - sw * 0.72) + (1.2 + Math.sin(x * 0.028) * Math.cos(z * 0.025) * 2.1) * (sw * 0.72);
+                }
+
+                // Grand Volcan actif à l'Est
                 const dv = Math.hypot(x - VOLCANO_X, z - VOLCANO_Z);
                 if (dv < VOLCANO_RADIUS) {
                     const vt = 1 - dv / VOLCANO_RADIUS;
-                    let cone = Math.pow(vt, 1.35) * 210;
-                    // Cratère creusé au sommet
-                    if (dv < 72) {
-                        const ct = 1 - dv / 72;
-                        cone -= ct * ct * 78;
+                    let cone = Math.pow(vt, 1.35) * 235;
+                    if (dv < 84) {
+                        const ct = 1 - dv / 84;
+                        cone -= ct * ct * 88;
                     }
                     h += cone;
                 }
 
-                // Océan entourant le continent de 3000×3000m
-                if (distCenter > 1050) {
-                    const ot = Math.min(1, (distCenter - 1050) / 320);
-                    h -= ot * ot * 48;
+                // Océan entourant le continent de 6000×6000m
+                if (distCenter > 2250) {
+                    const ot = Math.min(1, (distCenter - 2250) / 480);
+                    h -= ot * ot * 54;
                 }
 
                 return h;
             }
 
             // =================================================================
-            // 5. SOL PEINT (3000×3000m PAR BIOMES) & OCÉAN GLOBAL
+            // 5. SOL PEINT (6000×6000m, 11 BIOMES RÉELS) & OCÉAN GLOBAL
             // =================================================================
             const groundSize = WORLD_SIZE;
-            const groundGeo = new THREE.PlaneGeometry(groundSize, groundSize, 160, 160);
+            const groundGeo = new THREE.PlaneGeometry(groundSize, groundSize, 180, 180);
             groundGeo.rotateX(-Math.PI / 2);
             const gPos = groundGeo.attributes.position;
             const gColors = new Float32Array(gPos.count * 3);
@@ -785,15 +837,25 @@
                     tmpColor.setHex(0xd4b26f); // sable de plage
                 } else if (biome === 'desert') {
                     tmpColor.setHex(0xd4a454); // dunes dorées
+                } else if (biome === 'savanna') {
+                    tmpColor.setHex(0xb8a24a); // herbe sèche dorée
+                } else if (biome === 'jungle') {
+                    tmpColor.setHex(0x2d6e32); // vert tropical profond
+                } else if (biome === 'swamp') {
+                    tmpColor.setHex(0x4a5434); // boue et mousse humide
+                } else if (biome === 'tundra') {
+                    tmpColor.setHex(vy > 18 ? 0xdde8ee : 0x6f8773); // toundra givrée
+                } else if (biome === 'arctic') {
+                    tmpColor.setHex(vy > 13 ? 0xebf3f8 : 0x9ed0ea); // banquise et glacier
                 } else if (biome === 'volcano') {
                     const dv = Math.hypot(vx - VOLCANO_X, vz - VOLCANO_Z);
-                    if (dv < 52) tmpColor.setHex(0xff521b); // lave ardente
-                    else if (vy > 85) tmpColor.setHex(0x3a3230); // basalte sommet
+                    if (dv < 60) tmpColor.setHex(0xff521b); // lave ardente
+                    else if (vy > 95) tmpColor.setHex(0x3a3230); // basalte sommet
                     else tmpColor.setHex(0x524540); // cendres volcaniques
                 } else if (biome === 'mountain') {
-                    if (vy > 95) tmpColor.setHex(0xf4f7fb); // neiges éternelles
+                    if (vy > 98) tmpColor.setHex(0xf4f7fb); // neiges éternelles
                     else if (vy > 52) tmpColor.setHex(0x8a8780); // roche
-                    else tmpColor.setHex(0x4B7542); // forêt d'altitude adoucie
+                    else tmpColor.setHex(0x4b7542); // forêt d'altitude
                 } else {
                     // Plaine centrale & chemin ocre
                     const onPath = Math.hypot(vx, vz) < 42 && Math.abs(vx - vz * 0.25) < 4.5;
@@ -1143,50 +1205,496 @@
                 return true;
             }
 
+            // Matériaux partagés pour la flore des nouveaux biomes
+            const palmTrunkMat = makeToonMat(0x9a6d43);
+            const palmLeafMat = makeToonMat(0x4aa844);
+            const acaciaCanopyMat = makeToonMat(0x6d9938);
+            const baobabTrunkMat = makeToonMat(0x8c7056);
+            const jungleLeafMat = makeToonMat(0x1f7a38);
+            const jungleTrunkMat = makeToonMat(0x5b3b24);
+            const snowLeafMat = makeToonMat(0xeef6fb);
+            const tundraLeafMat = makeToonMat(0x3a6152);
+            const iceMat = makeToonMat(0x99d9f2);
+            const iceLightMat = makeToonMat(0xe8f6fc);
+            const swampTrunkMat = makeToonMat(0x4f4634);
+            const swampMossMat = makeToonMat(0x5f7d3a);
+            const obsidianMat = makeToonMat(0x2a242c);
+            const cactusMat = makeToonMat(0x5b8f42);
+
+            const sharedPalmSegGeo = new THREE.CylinderGeometry(0.18, 0.28, 4.4, 7);
+            const sharedPalmLeafGeo = new THREE.BoxGeometry(0.45, 0.12, 2.4);
+            const sharedAcaciaGeo = new THREE.CylinderGeometry(2.8, 1.4, 0.65, 9);
+            const sharedBaobabTrunkGeo = new THREE.CylinderGeometry(0.65, 1.15, 4.8, 9);
+            const sharedIceGeo = new THREE.ConeGeometry(1.4, 4.6, 5);
+            const sharedObsidianGeo = new THREE.ConeGeometry(0.95, 4.8, 5);
+
+            function registerFloraGroup(group, tx, tz, s, colR) {
+                scene.add(group);
+                const colObj = { x: tx, z: tz, r: colR };
+                colliders.push(colObj);
+                trees.push({ group: group, x: tx, z: tz, scale: s, chopped: false, collider: colObj });
+            }
+
             let treesPlaced = 0, tries = 0;
-            while (treesPlaced < 750 && tries < 6000) {
+            while (treesPlaced < 1250 && tries < 10500) {
                 tries++;
                 const angle = Math.random() * Math.PI * 2;
-                const rad = 12 + Math.random() * 1160;
+                const rad = 12 + Math.random() * 2380;
                 const tx = Math.cos(angle) * rad;
                 const tz = Math.sin(angle) * rad;
                 const ty = getHeight(tx, tz);
-                if (ty < WATER_LEVEL + 1.2) continue;
+                if (ty < WATER_LEVEL + 0.7) continue;
                 if (rad < 70 && !isSpotClearForTree(tx, tz)) continue;
 
                 const biome = getBiome(tx, tz, ty);
-                if (biome === 'volcano' || biome === 'beach') continue;
+                if (biome === 'ocean') continue;
 
-                let species = 0;
+                if (biome === 'beach') {
+                    // Palmier tropical penché
+                    if (Math.random() > 0.35) continue;
+                    const palm = new THREE.Group();
+                    const s = 0.95 + Math.random() * 0.55;
+                    palm.position.set(tx, ty - 0.15, tz);
+                    palm.rotation.y = Math.random() * Math.PI * 2;
+                    const trunk = new THREE.Mesh(sharedPalmSegGeo, palmTrunkMat);
+                    trunk.position.set(0, 2.1 * s, 0.25 * s);
+                    trunk.rotation.x = 0.14;
+                    trunk.scale.setScalar(s);
+                    addOutline(trunk, 0.06);
+                    palm.add(trunk);
+                    const crown = new THREE.Group();
+                    crown.position.set(0, 4.15 * s, 0.58 * s);
+                    for (let f = 0; f < 6; f++) {
+                        const leaf = new THREE.Mesh(sharedPalmLeafGeo, palmLeafMat);
+                        const fa = (f / 6) * Math.PI * 2;
+                        leaf.rotation.y = fa;
+                        leaf.rotation.x = 0.42;
+                        leaf.position.set(Math.sin(fa) * 1.15 * s, -0.1 * s, Math.cos(fa) * 1.15 * s);
+                        leaf.scale.setScalar(s);
+                        addOutline(leaf, 0.05);
+                        crown.add(leaf);
+                    }
+                    palm.add(crown);
+                    registerFloraGroup(palm, tx, tz, s, 0.5 * s);
+                    treesPlaced++;
+                    continue;
+                }
+
                 if (biome === 'desert') {
-                    // Cactus / végétation désertique
+                    // Cactus saguaro
                     const cactus = new THREE.Group();
                     cactus.position.set(tx, ty - 0.1, tz);
                     const s = 1.2 + Math.random() * 1.4;
-                    const cMat = makeToonMat(0x5b8f42);
-                    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.35 * s, 0.42 * s, 3.8 * s, 8), cMat);
+                    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.35 * s, 0.42 * s, 3.8 * s, 8), cactusMat);
                     stem.position.y = 1.9 * s;
                     addOutline(stem, 0.06);
                     cactus.add(stem);
-                    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * s, 0.28 * s, 1.8 * s, 7), cMat);
+                    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * s, 0.28 * s, 1.8 * s, 7), cactusMat);
                     arm.position.set(0.65 * s, 2.2 * s, 0);
                     arm.rotation.z = -0.8;
                     addOutline(arm, 0.06);
                     cactus.add(arm);
-                    scene.add(cactus);
-                    const colObj = { x: tx, z: tz, r: 0.55 * s };
-                    colliders.push(colObj);
-                    trees.push({ group: cactus, x: tx, z: tz, scale: s, chopped: false, collider: colObj });
+                    registerFloraGroup(cactus, tx, tz, s, 0.55 * s);
                     treesPlaced++;
                     continue;
-                } else if (biome === 'mountain') {
-                    species = 1; // Sapins en altitude
-                } else {
-                    species = [0, 2, 3, 4][treesPlaced % 4]; // Chêne, bouleau, automne, cerisier
                 }
 
+                if (biome === 'savanna') {
+                    // Acacia parasol ou Baobab géant
+                    const g = new THREE.Group();
+                    const s = 1.0 + Math.random() * 0.65;
+                    g.position.set(tx, ty - 0.15, tz);
+                    g.rotation.y = Math.random() * Math.PI * 2;
+                    if (Math.random() < 0.3) {
+                        const trunk = new THREE.Mesh(sharedBaobabTrunkGeo, baobabTrunkMat);
+                        trunk.position.y = 2.3 * s;
+                        trunk.scale.setScalar(s);
+                        addOutline(trunk, 0.05);
+                        g.add(trunk);
+                        const puff = new THREE.Mesh(sharedPuffGeo, acaciaCanopyMat);
+                        puff.position.y = 5.1 * s;
+                        puff.scale.set(2.4 * s, 0.95 * s, 2.1 * s);
+                        addOutline(puff, 0.04);
+                        g.add(puff);
+                        registerFloraGroup(g, tx, tz, s, 1.1 * s);
+                    } else {
+                        const trunk = new THREE.Mesh(sharedOakTrunkGeo, trunkOakMat);
+                        trunk.position.y = 1.8 * s;
+                        trunk.scale.set(0.85 * s, 1.25 * s, 0.85 * s);
+                        addOutline(trunk, 0.055);
+                        g.add(trunk);
+                        const disc = new THREE.Mesh(sharedAcaciaGeo, acaciaCanopyMat);
+                        disc.position.y = 3.9 * s;
+                        disc.scale.setScalar(s);
+                        addOutline(disc, 0.04);
+                        g.add(disc);
+                        registerFloraGroup(g, tx, tz, s, 0.65 * s);
+                    }
+                    treesPlaced++;
+                    continue;
+                }
+
+                if (biome === 'jungle') {
+                    // Grand arbre tropical luxuriant
+                    const g = new THREE.Group();
+                    const s = 1.2 + Math.random() * 0.85;
+                    g.position.set(tx, ty - 0.2, tz);
+                    const trunk = new THREE.Mesh(sharedOakTrunkGeo, jungleTrunkMat);
+                    trunk.position.y = 2.2 * s;
+                    trunk.scale.set(1.1 * s, 1.45 * s, 1.1 * s);
+                    addOutline(trunk, 0.05);
+                    g.add(trunk);
+                    [[0, 4.9, 0, 2.1], [-1.3, 4.2, 0.7, 1.45], [1.3, 4.3, -0.6, 1.45], [0.2, 5.9, 0.2, 1.35]].forEach(p => {
+                        const puff = new THREE.Mesh(sharedPuffGeo, jungleLeafMat);
+                        puff.position.set(p[0] * s, p[1] * s, p[2] * s);
+                        puff.scale.set(p[3] * s, p[3] * 0.78 * s, p[3] * s);
+                        addOutline(puff, 0.045);
+                        g.add(puff);
+                    });
+                    registerFloraGroup(g, tx, tz, s, 0.85 * s);
+                    treesPlaced++;
+                    continue;
+                }
+
+                if (biome === 'tundra') {
+                    // Sapin boréal enneigé
+                    const g = new THREE.Group();
+                    const s = 0.95 + Math.random() * 0.65;
+                    g.position.set(tx, ty - 0.15, tz);
+                    const trunk = new THREE.Mesh(sharedPineTrunkGeo, trunkPineMat);
+                    trunk.position.y = 2.1 * s;
+                    trunk.scale.setScalar(s);
+                    addOutline(trunk, 0.06);
+                    g.add(trunk);
+                    for (let t = 0; t < 3; t++) {
+                        const r = (2.1 - t * 0.48) * s;
+                        const h = (2.0 - t * 0.2) * s;
+                        const cone = new THREE.Mesh(sharedPineConeGeo, t === 2 ? snowLeafMat : tundraLeafMat);
+                        cone.position.y = (2.4 + t * 1.15) * s;
+                        cone.scale.set(r, h, r);
+                        addOutline(cone, 0.045);
+                        g.add(cone);
+                    }
+                    registerFloraGroup(g, tx, tz, s, 0.58 * s);
+                    treesPlaced++;
+                    continue;
+                }
+
+                if (biome === 'arctic') {
+                    // Cristal de glace / petit iceberg
+                    if (Math.random() > 0.32) continue;
+                    const g = new THREE.Group();
+                    const s = 1.1 + Math.random() * 1.4;
+                    g.position.set(tx, ty - 0.25, tz);
+                    g.rotation.y = Math.random() * Math.PI * 2;
+                    const shard1 = new THREE.Mesh(sharedIceGeo, iceMat);
+                    shard1.position.y = 2.1 * s;
+                    shard1.scale.setScalar(s);
+                    addOutline(shard1, 0.045);
+                    g.add(shard1);
+                    const shard2 = new THREE.Mesh(sharedIceGeo, iceLightMat);
+                    shard2.position.set(1.0 * s, 1.3 * s, 0.4 * s);
+                    shard2.rotation.z = -0.35;
+                    shard2.scale.setScalar(s * 0.65);
+                    addOutline(shard2, 0.045);
+                    g.add(shard2);
+                    registerFloraGroup(g, tx, tz, s, 1.1 * s);
+                    treesPlaced++;
+                    continue;
+                }
+
+                if (biome === 'swamp') {
+                    // Cyprès chauve moussu
+                    const g = new THREE.Group();
+                    const s = 1.0 + Math.random() * 0.7;
+                    g.position.set(tx, ty - 0.2, tz);
+                    const trunk = new THREE.Mesh(sharedOakTrunkGeo, swampTrunkMat);
+                    trunk.position.y = 1.8 * s;
+                    trunk.scale.set(1.2 * s, 1.3 * s, 1.2 * s);
+                    addOutline(trunk, 0.055);
+                    g.add(trunk);
+                    [[0, 4.1, 0, 1.7], [-0.9, 3.6, 0.5, 1.2], [0.95, 3.55, -0.4, 1.15]].forEach(p => {
+                        const puff = new THREE.Mesh(sharedPuffGeo, swampMossMat);
+                        puff.position.set(p[0] * s, p[1] * s, p[2] * s);
+                        puff.scale.set(p[3] * s, p[3] * 1.15 * s, p[3] * s);
+                        addOutline(puff, 0.045);
+                        g.add(puff);
+                    });
+                    registerFloraGroup(g, tx, tz, s, 0.78 * s);
+                    treesPlaced++;
+                    continue;
+                }
+
+                if (biome === 'volcano') {
+                    // Aiguilles d'obsidienne noire sur les flancs du volcan
+                    if (Math.random() > 0.22 || ty > 110) continue;
+                    const g = new THREE.Group();
+                    const s = 0.9 + Math.random() * 1.3;
+                    g.position.set(tx, ty - 0.2, tz);
+                    const spike = new THREE.Mesh(sharedObsidianGeo, obsidianMat);
+                    spike.position.y = 2.0 * s;
+                    spike.rotation.z = (Math.random() - 0.5) * 0.25;
+                    spike.scale.setScalar(s);
+                    addOutline(spike, 0.05);
+                    g.add(spike);
+                    registerFloraGroup(g, tx, tz, s, 0.8 * s);
+                    treesPlaced++;
+                    continue;
+                }
+
+                const species = biome === 'mountain' ? 1 : [0, 2, 3, 4][treesPlaced % 4];
                 if (createTree(tx, tz, 0.9 + Math.random() * 0.7, species)) treesPlaced++;
             }
+
+            // =================================================================
+            // 6b. FAUNE ANIMÉE DE CHAQUE BIOME (LAPINS, CRABES, DROMADAIRES,
+            //     GIRAFES, ÉLÉPHANTS, PERROQUETS, CERFS, RENARDS, PINGOUINS,
+            //     OURS POLAIRES, CROCODILES, DAUPHINS)
+            // =================================================================
+            function makeQuadruped(bodyColor, bellyColor, scale, opts) {
+                const g = new THREE.Group();
+                const bMat = makeToonMat(bodyColor);
+                const lMat = makeToonMat(bellyColor || bodyColor);
+                const o = opts || {};
+
+                const body = new THREE.Mesh(new THREE.BoxGeometry(o.bw || 0.9, o.bh || 0.7, o.bl || 1.4), bMat);
+                body.position.y = (o.legH || 0.65) + (o.bh || 0.7) * 0.5;
+                addOutline(body, 0.05);
+                g.add(body);
+
+                if (o.hump) {
+                    const hump = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), bMat);
+                    hump.position.set(0, body.position.y + 0.42, 0);
+                    hump.scale.set(0.85, 1.0, 1.15);
+                    addOutline(hump, 0.05);
+                    g.add(hump);
+                }
+
+                const neckH = o.neckH || 0.45;
+                const head = new THREE.Mesh(new THREE.BoxGeometry(o.hw || 0.52, o.hh || 0.48, o.hl || 0.62), bMat);
+                head.position.set(0, body.position.y + neckH, (o.bl || 1.4) * 0.5 + (o.headF || 0.25));
+                if (o.neckH && o.neckH > 0.9) {
+                    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, neckH + 0.2, 7), bMat);
+                    neck.position.set(0, body.position.y + neckH * 0.5, (o.bl || 1.4) * 0.42);
+                    neck.rotation.x = 0.16;
+                    addOutline(neck, 0.05);
+                    g.add(neck);
+                }
+                addOutline(head, 0.05);
+                g.add(head);
+
+                if (o.trunk) {
+                    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.18, 1.15, 7), bMat);
+                    trunk.position.set(0, head.position.y - 0.35, head.position.z + 0.52);
+                    trunk.rotation.x = 0.35;
+                    addOutline(trunk, 0.05);
+                    g.add(trunk);
+                    [-0.48, 0.48].forEach(ex => {
+                        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.38, 7, 5), lMat);
+                        ear.scale.set(0.28, 0.95, 0.8);
+                        ear.position.set(ex, head.position.y + 0.08, head.position.z - 0.08);
+                        addOutline(ear, 0.045);
+                        g.add(ear);
+                    });
+                }
+
+                if (o.ears) {
+                    [-0.16, 0.16].forEach(ex => {
+                        const ear = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.12), lMat);
+                        ear.position.set(ex, head.position.y + 0.38, head.position.z - 0.05);
+                        addOutline(ear, 0.05);
+                        g.add(ear);
+                    });
+                }
+
+                if (o.horns) {
+                    [-0.18, 0.18].forEach(hx => {
+                        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.48, 5), makeToonMat(0xd9cdb8));
+                        horn.position.set(hx, head.position.y + 0.38, head.position.z - 0.08);
+                        horn.rotation.z = hx > 0 ? -0.35 : 0.35;
+                        addOutline(horn, 0.05);
+                        g.add(horn);
+                    });
+                }
+
+                const legs = [];
+                const legGeo = new THREE.CylinderGeometry(0.10, 0.09, o.legH || 0.65, 6);
+                const lx = (o.bw || 0.9) * 0.34;
+                const lz = (o.bl || 1.4) * 0.34;
+                [[-lx, lz], [lx, lz], [-lx, -lz], [lx, -lz]].forEach(lp => {
+                    const leg = new THREE.Mesh(legGeo, lMat);
+                    leg.position.set(lp[0], (o.legH || 0.65) * 0.5, lp[1]);
+                    addOutline(leg, 0.05);
+                    g.add(leg);
+                    legs.push(leg);
+                });
+
+                g.scale.setScalar(scale || 1);
+                return { group: g, legs: legs };
+            }
+
+            function spawnAnimal(type, x, z) {
+                const y = getHeight(x, z);
+                let built = null;
+                let speed = 1.6;
+                let radius = 14 + Math.random() * 18;
+                let mode = 'walk';
+                let baseY = y;
+
+                if (type === 'rabbit') {
+                    built = makeQuadruped(0xded7ce, 0xffffff, 0.42, { ears: true, legH: 0.42, bl: 0.95 });
+                    mode = 'hop'; speed = 2.2; radius = 10 + Math.random() * 8;
+                } else if (type === 'crab') {
+                    const g = new THREE.Group();
+                    const cMat = makeToonMat(0xd94c38);
+                    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), cMat);
+                    shell.scale.set(1.25, 0.55, 0.9);
+                    shell.position.y = 0.28;
+                    addOutline(shell, 0.06);
+                    g.add(shell);
+                    [-0.45, 0.45].forEach(cx => {
+                        const claw = new THREE.Mesh(new THREE.SphereGeometry(0.20, 6, 5), cMat);
+                        claw.position.set(cx, 0.25, 0.42);
+                        addOutline(claw, 0.06);
+                        g.add(claw);
+                    });
+                    built = { group: g, legs: [] };
+                    mode = 'scuttle'; speed = 1.4; radius = 7;
+                } else if (type === 'camel') {
+                    built = makeQuadruped(0xcfa56b, 0xb5894f, 1.35, { hump: true, neckH: 0.72, legH: 1.05, bl: 1.65 });
+                    speed = 1.3;
+                } else if (type === 'giraffe') {
+                    built = makeQuadruped(0xe8be5d, 0x8f5b28, 1.25, { neckH: 2.35, legH: 1.65, bl: 1.5, headF: 0.2 });
+                    speed = 1.1;
+                } else if (type === 'elephant') {
+                    built = makeQuadruped(0x888f96, 0x70777e, 1.85, { trunk: true, bw: 1.15, bh: 0.95, bl: 1.85, legH: 0.85, hw: 0.72, hh: 0.68 });
+                    speed = 0.9;
+                } else if (type === 'parrot') {
+                    const g = new THREE.Group();
+                    const pMat = makeToonMat([0xe63946, 0x2ec4b6, 0xffbe0b][Math.floor(Math.random() * 3)]);
+                    const body = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.75, 6), pMat);
+                    body.rotation.x = Math.PI / 2;
+                    addOutline(body, 0.06);
+                    g.add(body);
+                    const lw = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.30), makeToonMat(0xffe066));
+                    lw.position.x = -0.35;
+                    const rw = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.30), makeToonMat(0xffe066));
+                    rw.position.x = 0.35;
+                    g.add(lw, rw);
+                    built = { group: g, legs: [], lw: lw, rw: rw };
+                    mode = 'fly'; baseY = y + 8 + Math.random() * 8; speed = 2.6; radius = 24;
+                } else if (type === 'deer') {
+                    built = makeQuadruped(0x9e6f43, 0xcab08c, 0.95, { horns: true, neckH: 0.72, legH: 0.95, bl: 1.35 });
+                    speed = 1.8;
+                } else if (type === 'fox') {
+                    built = makeQuadruped(0xebf2f7, 0xc9d7e2, 0.75, { ears: true, neckH: 0.35, legH: 0.58, bl: 1.25 });
+                    speed = 2.0;
+                } else if (type === 'penguin') {
+                    const g = new THREE.Group();
+                    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.95, 8), makeToonMat(0x23262e));
+                    body.position.y = 0.52;
+                    addOutline(body, 0.06);
+                    g.add(body);
+                    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.26, 7, 6), makeToonMat(0xf7fbff));
+                    belly.scale.set(0.95, 1.3, 0.55);
+                    belly.position.set(0, 0.50, 0.22);
+                    g.add(belly);
+                    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.24, 5), makeToonMat(0xf49d37));
+                    beak.rotation.x = Math.PI / 2;
+                    beak.position.set(0, 0.85, 0.34);
+                    g.add(beak);
+                    built = { group: g, legs: [] };
+                    mode = 'waddle'; speed = 1.1; radius = 9;
+                } else if (type === 'polarbear') {
+                    built = makeQuadruped(0xf0f5f9, 0xdbe6ee, 1.45, { bw: 1.05, bh: 0.82, bl: 1.75, legH: 0.72 });
+                    speed = 1.0;
+                } else if (type === 'croc') {
+                    const g = new THREE.Group();
+                    const cMat = makeToonMat(0x3f6b32);
+                    const body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.35, 2.3), cMat);
+                    body.position.y = 0.24;
+                    addOutline(body, 0.06);
+                    g.add(body);
+                    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.24, 1.05), cMat);
+                    snout.position.set(0, 0.22, 1.48);
+                    addOutline(snout, 0.06);
+                    g.add(snout);
+                    built = { group: g, legs: [] };
+                    speed = 1.2;
+                } else if (type === 'dolphin') {
+                    const g = new THREE.Group();
+                    const dMat = makeToonMat(0x5292b8);
+                    const body = new THREE.Mesh(new THREE.SphereGeometry(0.45, 9, 7), dMat);
+                    body.scale.set(0.68, 0.78, 2.25);
+                    addOutline(body, 0.05);
+                    g.add(body);
+                    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.48, 4), dMat);
+                    fin.position.set(0, 0.45, -0.1);
+                    fin.rotation.x = -0.35;
+                    addOutline(fin, 0.05);
+                    g.add(fin);
+                    built = { group: g, legs: [] };
+                    mode = 'swim'; baseY = WATER_LEVEL - 0.15; speed = 3.2; radius = 28;
+                }
+
+                if (!built) return;
+                built.group.position.set(x, baseY, z);
+                scene.add(built.group);
+                animals.push({
+                    type: type,
+                    mode: mode,
+                    group: built.group,
+                    legs: built.legs || [],
+                    lw: built.lw || null,
+                    rw: built.rw || null,
+                    homeX: x,
+                    homeZ: z,
+                    baseY: baseY,
+                    radius: radius,
+                    speed: speed,
+                    angle: Math.random() * Math.PI * 2,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            // Quelques animaux proches du départ pour donner vie immédiatement à la clairière
+            spawnAnimal('rabbit', 8, 5);
+            spawnAnimal('rabbit', -6, 14);
+            spawnAnimal('crab', POND_X + 7.5, POND_Z + 1.5);
+
+            // Génération procédurale de la faune adaptée à chaque climat
+            const faunaTargets = [
+                { type: 'rabbit', biome: 'plains', count: 10 },
+                { type: 'crab', biome: 'beach', count: 10 },
+                { type: 'camel', biome: 'desert', count: 7 },
+                { type: 'giraffe', biome: 'savanna', count: 7 },
+                { type: 'elephant', biome: 'savanna', count: 6 },
+                { type: 'parrot', biome: 'jungle', count: 10 },
+                { type: 'deer', biome: 'mountain', count: 7 },
+                { type: 'fox', biome: 'tundra', count: 7 },
+                { type: 'penguin', biome: 'arctic', count: 9 },
+                { type: 'polarbear', biome: 'arctic', count: 4 },
+                { type: 'croc', biome: 'swamp', count: 7 },
+                { type: 'dolphin', biome: 'ocean', count: 9 }
+            ];
+            faunaTargets.forEach(ft => {
+                let placed = 0, ftries = 0;
+                while (placed < ft.count && ftries < 900) {
+                    ftries++;
+                    const a = Math.random() * Math.PI * 2;
+                    const r = ft.biome === 'ocean' ? (2150 + Math.random() * 580) : (60 + Math.random() * 2280);
+                    const ax = Math.cos(a) * r;
+                    const az = Math.sin(a) * r;
+                    const ay = getHeight(ax, az);
+                    if (ft.biome === 'ocean' && ay < WATER_LEVEL - 2.0) {
+                        spawnAnimal(ft.type, ax, az);
+                        placed++;
+                    } else if (ay >= WATER_LEVEL + 0.5 && getBiome(ax, az, ay) === ft.biome) {
+                        spawnAnimal(ft.type, ax, az);
+                        placed++;
+                    }
+                }
+            });
 
             // Buissons cartoon denses adaptés aux plaines et montagnes
             const bushGeo = new THREE.SphereGeometry(0.85, 8, 6);
@@ -2460,6 +2968,17 @@
                 sunLight.target.position.set(snapX, player.y, snapZ);
                 sunLight.position.set(snapX + sunOffset.x, player.y + sunOffset.y, snapZ + sunOffset.z);
 
+                // Notification de découverte de biome
+                if (gameStarted) {
+                    const nextBiome = getBiome(player.x, player.z, terrainY);
+                    if (nextBiome !== currentBiome) {
+                        currentBiome = nextBiome;
+                        if (BIOME_LABELS[nextBiome]) {
+                            showToast(BIOME_LABELS[nextBiome] + ' !');
+                        }
+                    }
+                }
+
                 // Ramassage de la hache
                 if (gameStarted && !hasAxe && pickupTimer <= 0 && Math.hypot(player.x - axeX, player.z - axeZ) < 1.85) {
                     pickupTimer = 0.72;
@@ -2513,6 +3032,40 @@
                         const flap = Math.sin(elapsed * 18 + b.phase) * 0.85;
                         b.lw.rotation.y = flap;
                         b.rw.rotation.y = -flap;
+                    });
+                    animals.forEach(an => {
+                        an.angle += (an.speed / Math.max(4, an.radius)) * dt;
+                        const ax = an.homeX + Math.cos(an.angle) * an.radius;
+                        const az = an.homeZ + Math.sin(an.angle) * an.radius;
+                        let ay = an.baseY;
+                        if (an.mode === 'fly') {
+                            ay = an.baseY + Math.sin(elapsed * 1.9 + an.phase) * 1.8;
+                            if (an.lw && an.rw) {
+                                const flap = Math.sin(elapsed * 14 + an.phase) * 0.7;
+                                an.lw.rotation.z = flap;
+                                an.rw.rotation.z = -flap;
+                            }
+                        } else if (an.mode === 'swim') {
+                            const arc = Math.sin(elapsed * 1.7 + an.phase);
+                            ay = WATER_LEVEL - 0.1 + Math.max(0, arc) * 1.65;
+                            an.group.rotation.x = -Math.cos(elapsed * 1.7 + an.phase) * 0.45;
+                        } else if (an.mode === 'hop') {
+                            ay = getHeight(ax, az) + Math.abs(Math.sin(elapsed * 5.2 + an.phase)) * 0.55;
+                        } else if (an.mode === 'waddle') {
+                            ay = getHeight(ax, az);
+                            an.group.rotation.z = Math.sin(elapsed * 6.5 + an.phase) * 0.14;
+                        } else {
+                            ay = getHeight(ax, az);
+                            if (an.legs.length === 4) {
+                                const stride = Math.sin(elapsed * 4.5 + an.phase) * 0.45;
+                                an.legs[0].rotation.x = stride;
+                                an.legs[1].rotation.x = -stride;
+                                an.legs[2].rotation.x = -stride;
+                                an.legs[3].rotation.x = stride;
+                            }
+                        }
+                        an.group.position.set(ax, ay, az);
+                        an.group.rotation.y = -an.angle + (an.mode === 'scuttle' ? Math.PI * 0.5 : 0);
                     });
                     goldenSpores.forEach(s => {
                         s.mesh.position.y = s.by + Math.sin(elapsed * s.speed + s.phase) * 0.65;
