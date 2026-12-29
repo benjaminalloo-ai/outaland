@@ -237,52 +237,28 @@
 
     <!-- HUD flottant cartoon -->
     <div id="hud" class="fixed inset-0 z-20 pointer-events-none opacity-0 transition-opacity duration-500">
-        <div class="flex flex-wrap items-start justify-end p-3 sm:p-5 gap-2">
-            <!-- Sélecteur d'heure + Marche auto + Recentrer caméra -->
-            <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5 pointer-events-auto">
-                <div class="hud-pill rounded-full p-1.5 flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
-                    <button data-time="0" class="time-btn px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-sm sm:text-lg font-semibold text-amber-50 hover:bg-white/15 transition cursor-pointer">Aube</button>
-                    <button data-time="1" class="time-btn px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-sm sm:text-lg font-semibold transition cursor-pointer bg-[#F4C44E] text-[#2A1E1A]">Midi</button>
-                    <button data-time="2" class="time-btn px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-sm sm:text-lg font-semibold text-amber-50 hover:bg-white/15 transition cursor-pointer">Heure dorée</button>
-                    <button data-time="3" class="time-btn px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-sm sm:text-lg font-semibold text-amber-50 hover:bg-white/15 transition cursor-pointer">Crépuscule</button>
-                </div>
-                <button id="btn-autowalk" class="hud-pill rounded-full p-3 sm:p-4 text-amber-50 hover:bg-white/15 active:scale-95 transition cursor-pointer" title="Marche automatique">
-                    <svg class="w-6 h-6 sm:w-8 sm:h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="5" r="2"></circle>
-                        <path d="M9 20l3-6 3 6M6 12l6-2 6 2M12 10v4"></path>
-                    </svg>
-                </button>
-                <button id="btn-reset-cam" class="hud-pill rounded-full p-3 sm:p-4 text-amber-50 hover:bg-white/15 active:scale-95 transition cursor-pointer" title="Recentrer la caméra">
-                    <svg class="w-6 h-6 sm:w-8 sm:h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                        <path d="M3 3v5h5"></path>
-                    </svg>
-                </button>
-            </div>
-        </div>
-
         <!-- Joystick virtuel mobile -->
         <div id="joystick-zone" class="pointer-events-auto md:opacity-70 md:hover:opacity-100 transition-opacity">
             <div id="joystick-knob"></div>
         </div>
 
-        <!-- Boutons tactiles Objet & Saut -->
-        <div class="fixed right-5 bottom-6 flex items-end gap-4 sm:gap-5 pointer-events-auto">
-            <button id="btn-item" class="action-btn w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center cursor-pointer" title="Objet équipé">
-                <svg id="item-icon-dot" class="w-11 h-11 sm:w-12 sm:h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Boutons tactiles Objet & Saut (×2) -->
+        <div class="fixed right-5 bottom-6 flex items-end gap-4 sm:gap-6 pointer-events-auto">
+            <button id="btn-item" class="action-btn w-[clamp(116px,21vw,224px)] h-[clamp(116px,21vw,224px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 5px;" title="Objet équipé">
+                <svg id="item-icon-dot" class="w-[46%] h-[46%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path>
                     <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"></path>
                     <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path>
                     <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
                 </svg>
-                <svg id="item-icon-axe" class="w-11 h-11 sm:w-12 sm:h-12 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg id="item-icon-axe" class="w-[46%] h-[46%] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M14 12l-8.5 8.5a2.12 2.12 0 1 1-3-3L11 9"></path>
                     <path d="M15 13l-4-4"></path>
                     <path d="M14.5 3.5l6 6c-1.5 2-4 3.5-6.5 3.5l-4-4c0-2.5 1.5-5 4.5-5.5z"></path>
                 </svg>
             </button>
-            <button id="btn-jump" class="action-btn w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center cursor-pointer" title="Saut (Espace)">
-                <svg class="w-11 h-11 sm:w-12 sm:h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <button id="btn-jump" class="action-btn w-[clamp(116px,21vw,224px)] h-[clamp(116px,21vw,224px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 5px;" title="Saut (Espace)">
+                <svg class="w-[46%] h-[46%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 19V5"></path>
                     <path d="M5 12l7-7 7 7"></path>
                 </svg>
@@ -1764,17 +1740,8 @@
                 sunLight.position.copy(sunLight.target.position).add(sunOffset);
                 skyUniforms.uSunDir.value.copy(sunDirs[idx]).normalize();
                 waterUniforms.uSunDir.value.copy(sunDirs[idx]).normalize();
-                document.querySelectorAll('.time-btn').forEach(btn => {
-                    const active = Number(btn.dataset.time) === idx;
-                    btn.classList.toggle('bg-[#F4C44E]', active);
-                    btn.classList.toggle('text-[#2A1E1A]', active);
-                    btn.classList.toggle('text-amber-50', !active);
-                });
             }
 
-            document.querySelectorAll('.time-btn').forEach(btn => {
-                btn.addEventListener('click', () => applyTimePreset(Number(btn.dataset.time)));
-            });
             const startBtn = document.getElementById('btn-start');
             function startGame(e) {
                 if (gameStarted) return;
@@ -1786,14 +1753,6 @@
             startBtn.addEventListener('click', startGame);
             startBtn.addEventListener('pointerup', startGame);
             startBtn.addEventListener('touchend', startGame, { passive: false });
-            document.getElementById('btn-autowalk').addEventListener('click', e => {
-                autoWalk = !autoWalk;
-                e.currentTarget.classList.toggle('active-toggle', autoWalk);
-            });
-            document.getElementById('btn-reset-cam').addEventListener('click', () => {
-                camState.targetYaw = player.rotY + Math.PI;
-                camState.targetPitch = 0.28;
-            });
             document.getElementById('btn-continue').addEventListener('click', () => {
                 document.getElementById('victory-overlay').classList.add('hidden');
             });

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
-  "updatedAt": "2026-12-29T05:06:00Z",
-  "notes": "Application PWA installable avec détection automatique des mises à jour GitHub."
+  "version": "1.0.1",
+  "updatedAt": "2026-12-29T05:12:00Z",
+  "notes": "Boutons du bas ×2 et HUD épuré sans barre du haut."
 }
