@@ -1,5 +1,5 @@
 {
-  "version": "1.0.10",
-  "updatedAt": "2026-12-30T08:15:00Z",
-  "notes": "Optimisation FPS de la végétation dense, des arbres fruitiers et de la faune."
+  "version": "1.1.0",
+  "updatedAt": "2026-12-30T08:21:00Z",
+  "notes": "Ombres dynamiques, pelage éclairci, cueillette à la main des fruits et baies, pioche pour miner et petites pierres au sol."
 }

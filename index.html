@@ -173,20 +173,25 @@
                 box-shadow: 0 4px 0 rgba(42, 30, 26, 0.55);
             }
             #inventory-panel {
-                padding: 8px 16px;
-                gap: 16px;
+                padding: 8px 14px;
+                gap: 12px;
                 border-radius: 20px;
-                max-width: calc(100vw - 120px);
+                max-width: calc(100vw - 110px);
             }
             #inventory-panel > div {
-                gap: 8px;
+                gap: 6px;
             }
             #inventory-panel svg {
-                width: 34px;
-                height: 34px;
+                width: 30px;
+                height: 30px;
             }
             #inventory-panel span {
-                font-size: 1.65rem;
+                font-size: 1.45rem;
+            }
+            #btn-tool-swap {
+                width: clamp(50px, 14vh, 66px) !important;
+                height: clamp(50px, 14vh, 66px) !important;
+                border-width: 3px !important;
             }
             #start-overlay {
                 padding: 12px 20px;
@@ -433,6 +438,30 @@
                     </svg>
                     <span id="inv-iron-count" class="font-cartoon text-5xl sm:text-7xl font-bold text-amber-50 tabular-nums leading-none">0</span>
                 </div>
+                <!-- Fruits (logo sans texte) -->
+                <div class="flex items-center gap-6 sm:gap-7" aria-label="Fruits">
+                    <svg class="w-20 h-20 sm:w-28 sm:h-28 shrink-0" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 6.5C12 4.5 13.5 3 15.5 2.5" stroke="#52311b" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M12.5 5.8C14.5 4.2 17 4.4 17.8 6.2C15.8 7 13.8 6.8 12.5 5.8Z" fill="#5cb84d" stroke="#2A1E1A" stroke-width="1.3" stroke-linejoin="round"/>
+                        <path d="M12 7.2C9.2 5.8 5.2 7.4 5.2 12.2C5.2 16.8 8.3 20.5 10.8 20.5C11.5 20.5 11.8 20.1 12 20.1C12.2 20.1 12.5 20.5 13.2 20.5C15.7 20.5 18.8 16.8 18.8 12.2C18.8 7.4 14.8 5.8 12 7.2Z" fill="#e64545" stroke="#2A1E1A" stroke-width="1.8" stroke-linejoin="round"/>
+                        <ellipse cx="9" cy="11.2" rx="1.4" ry="2.2" transform="rotate(-18 9 11.2)" fill="#ff9494" opacity="0.75"/>
+                    </svg>
+                    <span id="inv-fruit-count" class="font-cartoon text-5xl sm:text-7xl font-bold text-amber-50 tabular-nums leading-none">0</span>
+                </div>
+                <!-- Baies (logo sans texte) -->
+                <div class="flex items-center gap-6 sm:gap-7" aria-label="Baies">
+                    <svg class="w-20 h-20 sm:w-28 sm:h-28 shrink-0" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 4.5C9.8 3.2 7.5 3.6 6.8 5.5C9 6.4 11 6.1 12 4.5Z" fill="#5cb84d" stroke="#2A1E1A" stroke-width="1.3" stroke-linejoin="round"/>
+                        <path d="M12 4.5C14.2 3.2 16.5 3.6 17.2 5.5C15 6.4 13 6.1 12 4.5Z" fill="#4e9a3d" stroke="#2A1E1A" stroke-width="1.3" stroke-linejoin="round"/>
+                        <circle cx="8.2" cy="12" r="4.2" fill="#8b4be0" stroke="#2A1E1A" stroke-width="1.7"/>
+                        <circle cx="15.8" cy="12" r="4.2" fill="#7c3fd1" stroke="#2A1E1A" stroke-width="1.7"/>
+                        <circle cx="12" cy="16.2" r="4.4" fill="#d93870" stroke="#2A1E1A" stroke-width="1.7"/>
+                        <circle cx="6.8" cy="10.6" r="1.1" fill="#d5b3ff" opacity="0.8"/>
+                        <circle cx="14.5" cy="10.6" r="1.1" fill="#d5b3ff" opacity="0.8"/>
+                        <circle cx="10.5" cy="14.8" r="1.2" fill="#ff9ebb" opacity="0.85"/>
+                    </svg>
+                    <span id="inv-berry-count" class="font-cartoon text-5xl sm:text-7xl font-bold text-amber-50 tabular-nums leading-none">0</span>
+                </div>
             </div>
         </div>
 
@@ -441,8 +470,14 @@
             <div id="joystick-knob"></div>
         </div>
 
-        <!-- Boutons tactiles Objet & Saut (×2) -->
+        <!-- Boutons tactiles Changer d'outil, Objet & Saut (×2) -->
         <div id="action-buttons" class="fixed right-5 bottom-6 flex items-end gap-4 sm:gap-6 pointer-events-auto">
+            <button id="btn-tool-swap" type="button" class="action-btn hidden w-[clamp(68px,11vw,108px)] h-[clamp(68px,11vw,108px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 4px;" title="Changer d'outil" aria-label="Changer d'outil">
+                <svg class="w-[52%] h-[52%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                    <polyline points="21 3 21 9 15 9"></polyline>
+                </svg>
+            </button>
             <button id="btn-item" class="action-btn w-[clamp(116px,21vw,224px)] h-[clamp(116px,21vw,224px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 5px;" title="Objet équipé">
                 <svg id="item-icon-dot" class="w-[46%] h-[46%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path>
@@ -454,6 +489,11 @@
                     <path d="M14 12l-8.5 8.5a2.12 2.12 0 1 1-3-3L11 9"></path>
                     <path d="M15 13l-4-4"></path>
                     <path d="M14.5 3.5l6 6c-1.5 2-4 3.5-6.5 3.5l-4-4c0-2.5 1.5-5 4.5-5.5z"></path>
+                </svg>
+                <svg id="item-icon-pickaxe" class="w-[46%] h-[46%] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.5 9.5L4 20"></path>
+                    <path d="M4.5 6.5C8 3.5 14 3.5 19.5 8.5C16.5 8.8 14.5 9.5 12 12C10.5 9.5 8 7.5 4.5 6.5Z"></path>
+                    <path d="M19.5 8.5L21 10"></path>
                 </svg>
             </button>
             <button id="btn-jump" class="action-btn w-[clamp(116px,21vw,224px)] h-[clamp(116px,21vw,224px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 5px;" title="Saut (Espace)">
@@ -505,18 +545,30 @@
             const VOLCANO_Z = -760;
             const VOLCANO_RADIUS = 480;
             const CHOP_DURATION = 10.0;
+            const MINE_DURATION = 4.5;
+            const REGROW_DURATION = 45.0;
 
             let gameStarted = false;
             let autoWalk = false;
             let hasAxe = false;
+            let hasPickaxe = false;
+            let equippedTool = 'hand'; // 'hand' | 'axe' | 'pickaxe'
             let isHoldingItem = false;
             let woodCount = 0;
             let stoneCount = 0;
             let ironCount = 0;
+            let fruitCount = 0;
+            let berryCount = 0;
 
             let attackTimer = 0;
             let pickupTimer = 0;
             let pickupPhase = 0;
+            let pickupKind = null; // 'axe' | 'pickaxe' | 'pebble'
+            let pickupPebble = null;
+            let pickTimer = 0;
+            let pickType = null; // 'fruit' | 'berry'
+            let pickTarget = null;
+            let pickGranted = false;
             let landingSquash = 0;
             let happyTimer = 0;
             let blinkTimer = 3.2;
@@ -527,6 +579,9 @@
             let chopTarget = null;
             let chopProgress = 0;
             let chopSwingTime = 0;
+            let mineTarget = null;
+            let mineProgress = 0;
+            let mineSwingTime = 0;
 
             const keys = { forward: false, backward: false, left: false, right: false, sprint: false, jump: false };
             const joystick = { active: false, id: null, originX: 0, originY: 0, x: 0, y: 0, maxRadius: 48 };
@@ -548,6 +603,9 @@
             const trees = [];
             const fallingTrees = [];
             const mines = [];
+            const fallingMines = [];
+            const harvestables = [];
+            const pebbles = [];
             const clouds = [];
             const grassTufts = [];
             const butterflies = [];
@@ -598,7 +656,8 @@
             const hemiLight = new THREE.HemisphereLight(0xbde0fe, 0x5c7f4e, 0.28);
             scene.add(hemiLight);
 
-            const sunOffset = new THREE.Vector3(24, 34, 20);
+            const baseSunOffset = new THREE.Vector3(24, 34, 20);
+            const sunOffset = baseSunOffset.clone();
             const sunLight = new THREE.DirectionalLight(0xfff8e6, 0.74);
             sunLight.position.copy(sunOffset);
             sunLight.castShadow = true;
@@ -1308,6 +1367,7 @@
                 });
 
                 // 8 fruits bien visibles autour du feuillage (sans ombre portée coûteuse)
+                const fruitMeshes = [];
                 for (let f = 0; f < 8; f++) {
                     const ang = (f / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
                     const fy = (f % 2 === 0 ? 3.55 : 4.25) + (Math.random() - 0.5) * 0.35;
@@ -1317,7 +1377,19 @@
                     fruit.scale.set(ft.scale[0] * scale, ft.scale[1] * scale, ft.scale[2] * scale);
                     addOutline(fruit, 0.07, false);
                     g.add(fruit);
+                    fruitMeshes.push(fruit);
                 }
+
+                harvestables.push({
+                    type: 'fruit',
+                    x: x,
+                    z: z,
+                    meshes: fruitMeshes,
+                    hasItems: true,
+                    regrowTimer: 0,
+                    amount: 3,
+                    radius: 2.35 * scale
+                });
 
                 registerFloraGroup(g, x, z, scale, 0.72 * scale);
                 return true;
@@ -1882,11 +1954,23 @@
                     // Petites baies colorées sur une partie des buissons de plaine
                     if (biome === 'plains' && bushesPlaced % 3 === 0) {
                         const bMat = bushesPlaced % 2 === 0 ? berryMat : berryPurpleMat;
+                        const berryMeshes = [];
                         [[-0.35, 0.38, 0.72], [0.22, 0.52, 0.62], [0.68, 0.16, 0.64], [-0.08, 0.18, 0.86]].forEach(bp => {
                             const berry = new THREE.Mesh(sharedBerryGeo, bMat);
                             berry.position.set(bp[0] * s, bp[1] * s, bp[2] * s);
                             berry.scale.setScalar(s);
                             bg.add(berry);
+                            berryMeshes.push(berry);
+                        });
+                        harvestables.push({
+                            type: 'berry',
+                            x: bx,
+                            z: bz,
+                            meshes: berryMeshes,
+                            hasItems: true,
+                            regrowTimer: 0,
+                            amount: 2,
+                            radius: 1.95 * s
                         });
                     }
                 }
@@ -2026,6 +2110,42 @@
                 if (createMine(mx, mz, 'iron')) ironMinesPlaced++;
             }
 
+            // Petites pierres ramassables au sol sans outil
+            const sharedPebbleGeo = new THREE.DodecahedronGeometry(0.28, 0);
+            const pebbleMats = [makeToonMat(0x9ea4a8), makeToonMat(0x889096), makeToonMat(0xb4b9bd)];
+            function createPebble(px, pz) {
+                const py = getRenderedGroundY(px, pz);
+                if (py < WATER_LEVEL + 0.35) return false;
+                const pg = new THREE.Group();
+                const s = 0.85 + Math.random() * 0.45;
+                pg.position.set(px, py + 0.09 * s, pz);
+                pg.rotation.y = Math.random() * Math.PI * 2;
+                const mainP = new THREE.Mesh(sharedPebbleGeo, pebbleMats[Math.floor(Math.random() * pebbleMats.length)]);
+                mainP.scale.set(1.25 * s, 0.58 * s, 0.98 * s);
+                mainP.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * Math.PI, (Math.random() - 0.5) * 0.4);
+                addOutline(mainP, 0.075, true);
+                pg.add(mainP);
+                const subP = new THREE.Mesh(sharedPebbleGeo, pebbleMats[Math.floor(Math.random() * pebbleMats.length)]);
+                subP.position.set(0.24 * s, -0.02 * s, 0.14 * s);
+                subP.scale.set(0.68 * s, 0.44 * s, 0.62 * s);
+                addOutline(subP, 0.08, false);
+                pg.add(subP);
+                scene.add(pg);
+                pebbles.push({ group: pg, x: px, z: pz, collected: false });
+                return true;
+            }
+            // Quelques cailloux bien visibles près du point de départ
+            [[1.8, 3.2], [-2.6, 2.4], [4.2, 0.8], [-4.8, -1.2], [0.8, -4.4], [5.5, 4.5]].forEach(pt => createPebble(pt[0], pt[1]));
+            let pebblesPlaced = 0, pebbleTries = 0;
+            while (pebblesPlaced < 70 && pebbleTries < 1600) {
+                pebbleTries++;
+                const a = Math.random() * Math.PI * 2;
+                const r = 8 + Math.random() * 680;
+                const px = Math.cos(a) * r, pz = Math.sin(a) * r;
+                if (Math.hypot(px - POND_X, pz - POND_Z) < POND_RADIUS + 1.0) continue;
+                if (createPebble(px, pz)) pebblesPlaced++;
+            }
+
             // Arche de ruines anciennes
             const archGroup = new THREE.Group();
             archGroup.position.set(15, getHeight(15, -14), -14);
@@ -2130,8 +2250,8 @@
                 c.height = 512;
                 const ctx = c.getContext('2d');
 
-                // Aplat uni brun chaud
-                ctx.fillStyle = '#734224';
+                // Aplat uni brun chaud (éclairci)
+                ctx.fillStyle = '#9e6138';
                 ctx.fillRect(0, 0, 512, 512);
 
                 // Quelques traits noirs verticaux pour simuler les poils
@@ -2198,9 +2318,9 @@
                 map: createForearmHairTexture(),
                 gradientMap: gradientMap
             });
-            const furMat = makeToonMat(0x6e3d20);
-            const furDarkMat = makeToonMat(0x522b14);
-            const furLightMat = makeToonMat(0x8d522e);
+            const furMat = makeToonMat(0x9a5d34);
+            const furDarkMat = makeToonMat(0x784522);
+            const furLightMat = makeToonMat(0xb87648);
             const skinMat = makeToonMat(0xe2a889);
             const footMat = makeToonMat(0xc48668);
             const noseMat = makeToonMat(0xd97362);
@@ -2535,6 +2655,66 @@
             equippedAxe.visible = false;
             rightArm.wrist.add(equippedAxe);
 
+            // Pioche cartoon cel-shaded posée au sol + version équipée dans la main droite
+            function buildPickaxeMesh() {
+                const g = new THREE.Group();
+                const handleMat = makeToonMat(0x8a5230);
+                const ironHeadMat = makeToonMat(0xb0bec5);
+                const tipMat = makeToonMat(0xffffff);
+                const bindMat = makeToonMat(0x52311b);
+
+                const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.048, 1.12, 10), handleMat);
+                handle.position.y = 0.28;
+                addOutline(handle, 0.08);
+                g.add(handle);
+
+                const socket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.16), bindMat);
+                socket.position.set(0, 0.72, 0);
+                addOutline(socket, 0.07);
+                g.add(socket);
+
+                // Deux pointes courbées symétriques en fer
+                [-1, 1].forEach(dir => {
+                    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.11, 0.34), ironHeadMat);
+                    arm.position.set(0, 0.70, dir * 0.22);
+                    arm.rotation.x = dir * 0.22;
+                    addOutline(arm, 0.07);
+                    g.add(arm);
+
+                    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 5), tipMat);
+                    tip.position.set(0, 0.62, dir * 0.44);
+                    tip.rotation.x = dir * (Math.PI * 0.5 + 0.36);
+                    addOutline(tip, 0.07);
+                    g.add(tip);
+                });
+
+                return g;
+            }
+
+            const groundPickaxe = buildPickaxeMesh();
+            const pickX = -3.8;
+            const pickZ = -2.8;
+            groundPickaxe.position.set(pickX, 0, pickZ);
+            groundPickaxe.rotation.order = 'YXZ';
+            groundPickaxe.rotation.set(0.14, -0.75, Math.PI / 2);
+            scene.add(groundPickaxe);
+            groundPickaxe.updateMatrixWorld(true);
+            const pickRay = new THREE.Raycaster(
+                new THREE.Vector3(pickX, 200, pickZ),
+                new THREE.Vector3(0, -1, 0)
+            );
+            const pickHits = pickRay.intersectObject(groundMesh, false);
+            const pickSurfaceY = pickHits.length > 0 ? pickHits[0].point.y : getHeight(pickX, pickZ);
+            const pickBounds = new THREE.Box3().setFromObject(groundPickaxe);
+            groundPickaxe.position.y += (pickSurfaceY + 0.025) - pickBounds.min.y;
+
+            const equippedPickaxe = buildPickaxeMesh();
+            equippedPickaxe.position.set(0.0, -0.08, 0.14);
+            equippedPickaxe.rotation.set(Math.PI / 2 + 0.25, 0, -0.15);
+            equippedPickaxe.scale.setScalar(0.92);
+            equippedPickaxe.visible = false;
+            rightArm.wrist.add(equippedPickaxe);
+
             const player = { x: 0, y: getRenderedGroundY(0, 0) + PLAYER_FOOT_OFFSET, z: 0, vy: 0, rotY: 0, speed: 0, animTime: 0, grounded: true };
 
             // =================================================================
@@ -2649,9 +2829,13 @@
                 const w = document.getElementById('inv-wood-count');
                 const s = document.getElementById('inv-stone-count');
                 const f = document.getElementById('inv-iron-count');
+                const fr = document.getElementById('inv-fruit-count');
+                const b = document.getElementById('inv-berry-count');
                 if (w) w.textContent = String(woodCount);
                 if (s) s.textContent = String(stoneCount);
                 if (f) f.textContent = String(ironCount);
+                if (fr) fr.textContent = String(fruitCount);
+                if (b) b.textContent = String(berryCount);
             }
             if (invBtn && invPanel) {
                 invBtn.addEventListener('pointerdown', e => e.stopPropagation());
@@ -2670,13 +2854,23 @@
             });
             document.getElementById('btn-replay').addEventListener('click', () => {
                 hasAxe = false;
+                hasPickaxe = false;
+                equippedTool = 'hand';
                 woodCount = 0;
                 stoneCount = 0;
                 ironCount = 0;
+                fruitCount = 0;
+                berryCount = 0;
                 updateInventoryUI();
                 groundAxe.visible = true;
-                equippedAxe.visible = false;
-                updateItemButton();
+                groundPickaxe.visible = true;
+                syncToolVisuals();
+                pebbles.forEach(p => { p.collected = false; p.group.visible = true; });
+                harvestables.forEach(h => {
+                    h.hasItems = true;
+                    h.regrowTimer = 0;
+                    h.meshes.forEach(m => { m.visible = true; });
+                });
                 document.getElementById('victory-overlay').classList.add('hidden');
                 player.x = 0; player.z = 0; player.y = getRenderedGroundY(0, 0) + PLAYER_FOOT_OFFSET; player.vy = 0;
             });
@@ -2754,41 +2948,109 @@
             btnJump.addEventListener('pointercancel', () => { keys.jump = false; btnJump.classList.remove('active'); });
 
             const btnItem = document.getElementById('btn-item');
+            const btnToolSwap = document.getElementById('btn-tool-swap');
+
+            function findNearbyPebble(maxDist) {
+                let best = null, bestD = maxDist;
+                for (let i = 0; i < pebbles.length; i++) {
+                    const p = pebbles[i];
+                    if (p.collected) continue;
+                    const d = Math.hypot(p.x - player.x, p.z - player.z);
+                    if (d < bestD) { bestD = d; best = p; }
+                }
+                return best;
+            }
+
+            function findNearbyHarvestable() {
+                let best = null, bestD = Infinity;
+                for (let i = 0; i < harvestables.length; i++) {
+                    const h = harvestables[i];
+                    if (!h.hasItems) continue;
+                    const d = Math.hypot(h.x - player.x, h.z - player.z);
+                    if (d <= h.radius + 1.35 && d < bestD) {
+                        bestD = d;
+                        best = h;
+                    }
+                }
+                return best;
+            }
+
+            function syncToolVisuals() {
+                equippedAxe.visible = equippedTool === 'axe';
+                equippedPickaxe.visible = equippedTool === 'pickaxe';
+                updateItemButton();
+            }
+
+            function cycleTool() {
+                const owned = ['hand'];
+                if (hasAxe) owned.push('axe');
+                if (hasPickaxe) owned.push('pickaxe');
+                if (owned.length <= 1) return;
+                const idx = owned.indexOf(equippedTool);
+                equippedTool = owned[(idx + 1) % owned.length];
+                chopTarget = null;
+                chopProgress = 0;
+                mineTarget = null;
+                mineProgress = 0;
+                syncToolVisuals();
+                const labels = { hand: 'Mains nues', axe: 'Hache équipée', pickaxe: 'Pioche équipée' };
+                showToast(labels[equippedTool]);
+            }
+
+            if (btnToolSwap) {
+                btnToolSwap.addEventListener('pointerdown', e => e.stopPropagation());
+                btnToolSwap.addEventListener('click', e => {
+                    e.stopPropagation();
+                    if (!gameStarted) return;
+                    cycleTool();
+                });
+            }
+
             btnItem.addEventListener('pointerdown', e => {
                 e.stopPropagation();
                 isHoldingItem = true;
-                if (!gameStarted || attackTimer > 0 || pickupTimer > 0) return;
-                attackTimer = hasAxe ? 0.42 : 0.30;
+                if (!gameStarted || attackTimer > 0 || pickupTimer > 0 || pickTimer > 0) return;
+                if (equippedTool === 'hand') {
+                    const peb = findNearbyPebble(2.15);
+                    if (peb) {
+                        pickupKind = 'pebble';
+                        pickupPebble = peb;
+                        pickupTimer = 0.52;
+                        btnItem.classList.add('active');
+                        return;
+                    }
+                    const harv = findNearbyHarvestable();
+                    if (harv) {
+                        pickTarget = harv;
+                        pickType = harv.type;
+                        pickGranted = false;
+                        pickTimer = harv.type === 'fruit' ? 0.95 : 0.85;
+                        btnItem.classList.add('active');
+                        return;
+                    }
+                }
+                attackTimer = equippedTool === 'hand' ? 0.30 : 0.42;
                 btnItem.classList.add('active');
             });
-            btnItem.addEventListener('pointerup', () => {
+            const releaseItemBtn = () => {
                 isHoldingItem = false;
-                chopTarget = null;
-                chopProgress = 0;
-                btnItem.classList.toggle('active', hasAxe);
-            });
-            btnItem.addEventListener('pointercancel', () => {
-                isHoldingItem = false;
-                chopTarget = null;
-                chopProgress = 0;
-                btnItem.classList.toggle('active', hasAxe);
-            });
-            window.addEventListener('pointerup', () => {
-                isHoldingItem = false;
-            });
-            btnItem.addEventListener('pointerup', () => { btnItem.classList.toggle('active', hasAxe); });
-            btnItem.addEventListener('pointercancel', () => { btnItem.classList.toggle('active', hasAxe); });
+                if (chopTarget) { chopTarget.group.rotation.z = 0; chopTarget = null; chopProgress = 0; }
+                if (mineTarget) { mineTarget.group.rotation.z = 0; mineTarget = null; mineProgress = 0; }
+                btnItem.classList.toggle('active', equippedTool !== 'hand');
+            };
+            btnItem.addEventListener('pointerup', releaseItemBtn);
+            btnItem.addEventListener('pointercancel', releaseItemBtn);
+            window.addEventListener('pointerup', () => { isHoldingItem = false; });
 
             function updateItemButton() {
                 const dotIcon = document.getElementById('item-icon-dot');
                 const axeIcon = document.getElementById('item-icon-axe');
-                if (dotIcon && axeIcon) {
-                    dotIcon.classList.toggle('hidden', hasAxe);
-                    axeIcon.classList.toggle('hidden', !hasAxe);
-                }
-                if (btnItem) {
-                    btnItem.classList.toggle('active', hasAxe);
-                }
+                const pickIcon = document.getElementById('item-icon-pickaxe');
+                if (dotIcon) dotIcon.classList.toggle('hidden', equippedTool !== 'hand');
+                if (axeIcon) axeIcon.classList.toggle('hidden', equippedTool !== 'axe');
+                if (pickIcon) pickIcon.classList.toggle('hidden', equippedTool !== 'pickaxe');
+                if (btnItem) btnItem.classList.toggle('active', equippedTool !== 'hand');
+                if (btnToolSwap) btnToolSwap.classList.toggle('hidden', !(hasAxe || hasPickaxe));
             }
 
             // =================================================================
@@ -2917,10 +3179,11 @@
                 torsoPivot.rotation.x = isSwimming ? 0 : (isMoving ? 0.12 * moveRatio * (sprinting ? 1.55 : 1.0) : 0);
                 crestGroup.rotation.x = (isMoving ? -0.15 * moveRatio : 0) + Math.sin(elapsed * 3.8) * 0.05;
 
-                // Animation de ramassage d'un objet (se baisse, tend le bras droit et se redresse)
+                // Animation de ramassage d'un objet au sol (hache, pioche ou petit caillou sans outil)
                 if (pickupTimer > 0) {
+                    const pDur = pickupKind === 'pebble' ? 0.52 : 0.72;
                     pickupTimer = Math.max(0, pickupTimer - dt);
-                    pickupPhase = 1 - (pickupTimer / 0.72);
+                    pickupPhase = Math.min(1, 1 - (pickupTimer / pDur));
                     const bend = Math.sin(pickupPhase * Math.PI);
                     torsoPivot.rotation.x = bend * 0.85;
                     playerBody.position.y = -bend * 0.32;
@@ -2932,21 +3195,91 @@
                     rightLeg.hip.rotation.x = -bend * 0.35;
                     leftLeg.knee.rotation.x = bend * 0.65;
                     rightLeg.knee.rotation.x = bend * 0.65;
-                    if (pickupPhase >= 0.48 && !hasAxe) {
-                        hasAxe = true;
-                        groundAxe.visible = false;
-                        equippedAxe.visible = true;
-                        updateItemButton();
-                        happyTimer = 1.6;
-                        showToast('Hache équipée !');
+                    if (pickupPhase >= 0.48) {
+                        if (pickupKind === 'axe' && !hasAxe) {
+                            hasAxe = true;
+                            equippedTool = 'axe';
+                            groundAxe.visible = false;
+                            syncToolVisuals();
+                            happyTimer = 1.6;
+                            showToast('Hache équipée !');
+                        } else if (pickupKind === 'pickaxe' && !hasPickaxe) {
+                            hasPickaxe = true;
+                            equippedTool = 'pickaxe';
+                            groundPickaxe.visible = false;
+                            syncToolVisuals();
+                            happyTimer = 1.6;
+                            showToast('Pioche équipée !');
+                        } else if (pickupKind === 'pebble' && pickupPebble && !pickupPebble.collected) {
+                            pickupPebble.collected = true;
+                            pickupPebble.group.visible = false;
+                            stoneCount += 1;
+                            updateInventoryUI();
+                            happyTimer = 0.7;
+                            showToast('+1 Pierre !');
+                            pickupPebble = null;
+                        }
+                    }
+                    if (pickupTimer === 0) {
+                        pickupKind = null;
+                        pickupPebble = null;
                     }
                 } else {
                     playerBody.position.y = 0;
                 }
 
-                // Animation de coup (poing si mains vides, grand coup de hache si équipé)
-                if (gameStarted && hasAxe && isHoldingItem && pickupTimer <= 0 && player.grounded) {
-                    // Recherche d'un arbre face et contre le personnage
+                // Animation de cueillette à la main (fruits en hauteur ou baies sur buisson)
+                if (pickTimer > 0 && pickupTimer <= 0) {
+                    const dur = pickType === 'fruit' ? 0.95 : 0.85;
+                    pickTimer = Math.max(0, pickTimer - dt);
+                    const p = Math.min(1, 1 - (pickTimer / dur));
+                    const reach = Math.sin(p * Math.PI);
+                    const pluck = Math.sin(p * Math.PI * 3) * 0.14 * reach;
+                    if (pickType === 'fruit') {
+                        // Bras tendu vers le haut pour cueillir dans l'arbre fruitier
+                        torsoPivot.rotation.x = -0.18 * reach;
+                        rightArm.shoulder.rotation.x = -2.45 * reach + pluck;
+                        rightArm.shoulder.rotation.z = -0.18 * reach;
+                        rightArm.elbow.rotation.x = -0.25 * reach;
+                        leftArm.shoulder.rotation.x = -1.75 * reach - pluck;
+                        leftArm.shoulder.rotation.z = 0.2 * reach;
+                        leftArm.elbow.rotation.x = -0.45 * reach;
+                    } else {
+                        // Penché vers l'avant pour cueillir les baies du buisson à la main
+                        torsoPivot.rotation.x = 0.45 * reach;
+                        rightArm.shoulder.rotation.x = -1.35 * reach + pluck;
+                        rightArm.elbow.rotation.x = -0.4 * reach;
+                        leftArm.shoulder.rotation.x = -1.15 * reach - pluck;
+                        leftArm.elbow.rotation.x = -0.48 * reach;
+                    }
+                    if (p >= 0.52 && !pickGranted && pickTarget && pickTarget.hasItems) {
+                        pickGranted = true;
+                        pickTarget.hasItems = false;
+                        pickTarget.regrowTimer = REGROW_DURATION;
+                        pickTarget.meshes.forEach(m => { m.visible = false; });
+                        if (pickTarget.type === 'fruit') {
+                            fruitCount += pickTarget.amount;
+                            showToast('+' + pickTarget.amount + ' Fruits !');
+                        } else {
+                            berryCount += pickTarget.amount;
+                            showToast('+' + pickTarget.amount + ' Baies !');
+                        }
+                        updateInventoryUI();
+                        happyTimer = 1.1;
+                        spawnDust(pickTarget.x, getHeight(pickTarget.x, pickTarget.z) + (pickTarget.type === 'fruit' ? 2.4 : 0.7), pickTarget.z, 0.75);
+                    }
+                    if (pickTimer === 0) {
+                        pickTarget = null;
+                        pickType = null;
+                        pickGranted = false;
+                        rightArm.shoulder.rotation.z = 0;
+                        leftArm.shoulder.rotation.z = 0;
+                        btnItem.classList.toggle('active', equippedTool !== 'hand');
+                    }
+                }
+
+                // Animation de coupe d'arbre (hache équipée)
+                if (gameStarted && equippedTool === 'axe' && isHoldingItem && pickupTimer <= 0 && pickTimer <= 0 && player.grounded) {
                     let found = null;
                     const fwdX = Math.sin(player.rotY);
                     const fwdZ = Math.cos(player.rotY);
@@ -2975,7 +3308,6 @@
                         chopProgress += dt;
                         chopSwingTime += dt * 7.5;
                         const swing = Math.sin(chopSwingTime);
-                        // Animation de coupe horizontale à deux mains en boucle
                         rightArm.shoulder.rotation.x = -1.35;
                         leftArm.shoulder.rotation.x = -1.35;
                         rightArm.shoulder.rotation.y = swing * 0.75;
@@ -2983,7 +3315,6 @@
                         rightArm.elbow.rotation.x = -0.35;
                         leftArm.elbow.rotation.x = -0.4;
                         torsoPivot.rotation.y = swing * 0.42;
-                        // Légère vibration de l'arbre à chaque impact
                         found.group.rotation.z = Math.sin(chopSwingTime * 2) * 0.035;
 
                         if (chopProgress >= CHOP_DURATION) {
@@ -3013,19 +3344,99 @@
                         chopProgress = 0;
                     }
                 } else {
-                    if (chopTarget) {
-                        chopTarget.group.rotation.z = 0;
-                    }
+                    if (chopTarget) chopTarget.group.rotation.z = 0;
                     chopTarget = null;
                     chopProgress = 0;
                 }
 
-                if (!chopTarget && attackTimer > 0 && pickupTimer <= 0) {
-                    const dur = hasAxe ? 0.42 : 0.30;
+                // Animation de minage de pierre / fer (pioche équipée)
+                if (gameStarted && equippedTool === 'pickaxe' && isHoldingItem && pickupTimer <= 0 && pickTimer <= 0 && player.grounded) {
+                    let foundMine = null;
+                    const fwdX = Math.sin(player.rotY);
+                    const fwdZ = Math.cos(player.rotY);
+                    for (let i = 0; i < mines.length; i++) {
+                        const mn = mines[i];
+                        if (mn.mined) continue;
+                        const dx = mn.x - player.x;
+                        const dz = mn.z - player.z;
+                        const dist = Math.hypot(dx, dz);
+                        const hitRange = (mn.collider ? mn.collider.r : 1.45) + 1.85;
+                        if (dist <= hitRange && dist > 0.001) {
+                            const dot = (dx * fwdX + dz * fwdZ) / dist;
+                            if (dot > 0.4) {
+                                foundMine = mn;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (foundMine) {
+                        if (mineTarget !== foundMine) {
+                            mineTarget = foundMine;
+                            mineProgress = 0;
+                            mineSwingTime = 0;
+                        }
+                        const prevSwing = Math.sin(mineSwingTime);
+                        mineProgress += dt;
+                        mineSwingTime += dt * 7.2;
+                        const swing = Math.sin(mineSwingTime);
+                        // Frappe verticale de pioche à deux mains
+                        rightArm.shoulder.rotation.x = -1.65 + swing * 0.95;
+                        leftArm.shoulder.rotation.x = -1.55 + swing * 0.85;
+                        rightArm.elbow.rotation.x = -0.35;
+                        leftArm.elbow.rotation.x = -0.45;
+                        torsoPivot.rotation.x += swing * 0.25;
+                        foundMine.group.rotation.z = Math.sin(mineSwingTime * 2) * 0.04;
+                        if (prevSwing < 0 && swing >= 0) {
+                            spawnDust(foundMine.x, getHeight(foundMine.x, foundMine.z) + 0.7, foundMine.z, 0.9);
+                        }
+
+                        if (mineProgress >= MINE_DURATION) {
+                            foundMine.mined = true;
+                            if (foundMine.collider) {
+                                const cIdx = colliders.indexOf(foundMine.collider);
+                                if (cIdx !== -1) colliders.splice(cIdx, 1);
+                            }
+                            const isIron = foundMine.type === 'iron';
+                            const amount = isIron ? 3 : 4;
+                            if (isIron) ironCount += amount;
+                            else stoneCount += amount;
+                            updateInventoryUI();
+                            showToast('+' + amount + (isIron ? ' Fer !' : ' Pierre !'));
+                            happyTimer = 1.2;
+                            spawnDust(foundMine.x, getHeight(foundMine.x, foundMine.z) + 0.5, foundMine.z, 2.0);
+                            const fadeMats = [];
+                            foundMine.group.traverse(child => {
+                                if (child.isMesh && child.material) {
+                                    const mat = child.material.clone();
+                                    mat.transparent = true;
+                                    mat.opacity = 1;
+                                    child.material = mat;
+                                    fadeMats.push(mat);
+                                }
+                            });
+                            fallingMines.push({ group: foundMine.group, timer: 0, fadeMats: fadeMats });
+                            mineTarget = null;
+                            mineProgress = 0;
+                        }
+                    } else {
+                        if (mineTarget) mineTarget.group.rotation.z = 0;
+                        mineTarget = null;
+                        mineProgress = 0;
+                    }
+                } else {
+                    if (mineTarget) mineTarget.group.rotation.z = 0;
+                    mineTarget = null;
+                    mineProgress = 0;
+                }
+
+                const busyAction = !!chopTarget || !!mineTarget || pickTimer > 0;
+                if (!busyAction && attackTimer > 0 && pickupTimer <= 0) {
+                    const hasTool = equippedTool !== 'hand';
+                    const dur = hasTool ? 0.42 : 0.30;
                     attackTimer = Math.max(0, attackTimer - dt);
                     const p = 1 - (attackTimer / dur);
-                    if (hasAxe) {
-                        // Élan arrière puis frappe rapide vers le bas avec la hache
+                    if (hasTool) {
                         const swing = p < 0.35
                             ? -(p / 0.35) * 0.9
                             : -0.9 + ((p - 0.35) / 0.65) * 2.55;
@@ -3034,14 +3445,13 @@
                         torsoPivot.rotation.x += Math.sin(p * Math.PI) * 0.28;
                         torsoPivot.rotation.y = Math.sin(p * Math.PI) * -0.32;
                     } else {
-                        // Coup de poing direct en avant
                         const punch = Math.sin(p * Math.PI);
                         rightArm.shoulder.rotation.x = -punch * 1.55;
                         rightArm.elbow.rotation.x = -0.15 * (1 - punch);
                         torsoPivot.rotation.y = -punch * 0.25;
                     }
                     if (attackTimer === 0) torsoPivot.rotation.y = 0;
-                } else if (!chopTarget && pickupTimer <= 0 && isSwimming) {
+                } else if (!busyAction && pickupTimer <= 0 && isSwimming) {
                     if (isMoving) {
                         // Crawl bien visible de dos : grands mouvements de bras alternés écartés + battements de jambes
                         const stroke = player.animTime;
@@ -3079,7 +3489,7 @@
                         leftLeg.knee.rotation.x = 0.34;
                         rightLeg.knee.rotation.x = 0.34;
                     }
-                } else if (!chopTarget && pickupTimer <= 0 && !player.grounded) {
+                } else if (!busyAction && pickupTimer <= 0 && !player.grounded) {
                     torsoPivot.rotation.z = 0;
                     torsoPivot.rotation.y = 0;
                     leftArm.shoulder.rotation.y = 0;
@@ -3094,7 +3504,7 @@
                     rightLeg.hip.rotation.x = -0.25;
                     leftLeg.knee.rotation.x = 0.5;
                     rightLeg.knee.rotation.x = 0.4;
-                } else if (!chopTarget && pickupTimer <= 0 && isMoving) {
+                } else if (!busyAction && pickupTimer <= 0 && isMoving) {
                     torsoPivot.rotation.z = 0;
                     torsoPivot.rotation.y = 0;
                     leftArm.shoulder.rotation.y = 0;
@@ -3110,7 +3520,7 @@
                     rightLeg.hip.rotation.x = -swing;
                     leftLeg.knee.rotation.x = Math.max(0, -swing) * 0.85;
                     rightLeg.knee.rotation.x = Math.max(0, swing) * 0.85;
-                } else if (!chopTarget && pickupTimer <= 0) {
+                } else if (!busyAction && pickupTimer <= 0) {
                     // Repos : bras & jambes 100% immobiles
                     torsoPivot.rotation.z = 0;
                     torsoPivot.rotation.y = 0;
@@ -3200,9 +3610,22 @@
                     }
                 }
 
-                // Ramassage de la hache
-                if (gameStarted && !hasAxe && pickupTimer <= 0 && Math.hypot(player.x - axeX, player.z - axeZ) < 1.85) {
-                    pickupTimer = 0.72;
+                // Ramassage de la hache, de la pioche et des petits cailloux (sans outil)
+                if (gameStarted && pickupTimer <= 0 && pickTimer <= 0) {
+                    if (!hasAxe && Math.hypot(player.x - axeX, player.z - axeZ) < 1.85) {
+                        pickupKind = 'axe';
+                        pickupTimer = 0.72;
+                    } else if (!hasPickaxe && Math.hypot(player.x - pickX, player.z - pickZ) < 1.85) {
+                        pickupKind = 'pickaxe';
+                        pickupTimer = 0.72;
+                    } else if (equippedTool === 'hand') {
+                        const nearPeb = findNearbyPebble(1.35);
+                        if (nearPeb) {
+                            pickupKind = 'pebble';
+                            pickupPebble = nearPeb;
+                            pickupTimer = 0.52;
+                        }
+                    }
                 }
             }
 
@@ -3235,6 +3658,46 @@
                     requestAnimationFrame(animate);
                     const dt = Math.min(clock.getDelta(), 0.05);
                     const elapsed = clock.elapsedTime;
+
+                    // Mouvement dynamique doux du soleil pour des ombres vivantes
+                    const sunDrift = elapsed * 0.045;
+                    const cosD = Math.cos(sunDrift);
+                    const sinD = Math.sin(sunDrift);
+                    sunOffset.set(
+                        baseSunOffset.x * cosD - baseSunOffset.z * sinD,
+                        baseSunOffset.y + Math.sin(elapsed * 0.03) * 6.0,
+                        baseSunOffset.x * sinD + baseSunOffset.z * cosD
+                    );
+                    const sunDirNorm = sunOffset.clone().normalize();
+                    skyUniforms.uSunDir.value.copy(sunDirNorm);
+                    waterUniforms.uSunDir.value.copy(sunDirNorm);
+
+                    // Repousse progressive des fruits et baies cueillis
+                    for (let i = 0; i < harvestables.length; i++) {
+                        const h = harvestables[i];
+                        if (!h.hasItems && h.regrowTimer > 0) {
+                            h.regrowTimer -= dt;
+                            if (h.regrowTimer <= 0) {
+                                h.hasItems = true;
+                                h.meshes.forEach(m => { m.visible = true; });
+                            }
+                        }
+                    }
+
+                    // Fondu des mines brisées
+                    for (let i = fallingMines.length - 1; i >= 0; i--) {
+                        const fm = fallingMines[i];
+                        fm.timer += dt;
+                        const op = Math.max(0, 1 - fm.timer / 1.4);
+                        const shrink = Math.max(0.25, 1 - (fm.timer / 1.4) * 0.45);
+                        fm.group.scale.set(shrink, shrink, shrink);
+                        fm.fadeMats.forEach(mat => { mat.opacity = op; });
+                        if (fm.timer >= 1.4) {
+                            scene.remove(fm.group);
+                            fm.fadeMats.forEach(mat => mat.dispose());
+                            fallingMines.splice(i, 1);
+                        }
+                    }
 
                     updatePlayer(dt, elapsed);
                     updateCamera(dt, elapsed);
