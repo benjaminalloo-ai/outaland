@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Écho Sauvage — Aventure Cartoon Cel-Shaded</title>
+    <title>Écho Sauvage v2 — Textures Réalistes</title>
     <link rel="manifest" href="./manifest.webmanifest">
     <meta name="theme-color" content="#2A1E1A">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -365,8 +365,11 @@
     <div id="start-overlay" class="fixed inset-0 z-40 flex flex-col items-center justify-between py-8 sm:py-10 px-5 text-center">
         <div class="mt-1">
             <span class="inline-block hud-pill px-7 py-2.5 rounded-full text-xl sm:text-3xl uppercase tracking-[0.14em] text-[#F4C44E] font-bold mb-4">
-                Aventure Cartoon Cel-Shaded
+                Version 2 · Textures Réalistes
             </span>
+            <a href="./v1.html" class="block mt-2 text-base sm:text-xl font-semibold text-amber-100/90 hover:text-[#F4C44E] underline underline-offset-4 drop-shadow-[0_2px_0_#2A1E1A]">
+                Accéder à la version 1 sauvegardée (Cartoon)
+            </a>
             <h1 class="text-[clamp(3.4rem,10.5vw,9.2rem)] font-bold text-[#fff8e7] drop-shadow-[0_8px_0_#2A1E1A] leading-[1.02]">
                 Écho Sauvage
             </h1>
@@ -721,14 +724,16 @@
             renderer.setClearColor(0x7dc4ed, 1);
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.04;
             container.appendChild(renderer.domElement);
 
-            const hemiLight = new THREE.HemisphereLight(0xbde0fe, 0x6f8f5c, 0.46);
+            const hemiLight = new THREE.HemisphereLight(0xd0e8ff, 0x627352, 0.62);
             scene.add(hemiLight);
 
             const baseSunOffset = new THREE.Vector3(24, 34, 20);
             const sunOffset = baseSunOffset.clone();
-            const sunLight = new THREE.DirectionalLight(0xfff8e6, 0.44);
+            const sunLight = new THREE.DirectionalLight(0xfff4df, 0.82);
             sunLight.position.copy(sunOffset);
             sunLight.castShadow = true;
             sunLight.shadow.mapSize.set(2048, 2048);
@@ -788,42 +793,193 @@
             scene.add(skyDome);
 
             // =================================================================
-            // 3. HELPERS CEL-SHADING (3 PALIERS) & CONTOURS ENCRÉS #2A1E1A
+            // 3. VERSION 2 : TEXTURES PROCÉDURALES PBR RÉALISTES (SANS CONTOURS)
             // =================================================================
-            const gradData = new Uint8Array([
-                158, 158, 158,
-                212, 212, 212,
-                255, 255, 255
-            ]);
-            const gradientMap = new THREE.DataTexture(gradData, 3, 1, THREE.RGBFormat);
-            gradientMap.minFilter = THREE.NearestFilter;
-            gradientMap.magFilter = THREE.NearestFilter;
-            gradientMap.generateMipmaps = false;
-            gradientMap.needsUpdate = true;
+            function makePBRTexture(size, mode, rx, ry) {
+                const c = document.createElement('canvas');
+                c.width = size;
+                c.height = size;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#d4d4d4';
+                ctx.fillRect(0, 0, size, size);
 
+                if (mode === 'bark') {
+                    // Écorce fibreuse verticale avec fissures et relief
+                    for (let i = 0; i < 160; i++) {
+                        const x = Math.random() * size;
+                        const w = 1.5 + Math.random() * 5.5;
+                        const shade = Math.round(135 + (Math.random() - 0.5) * 95);
+                        ctx.fillStyle = `rgb(${shade},${shade - 3},${shade - 6})`;
+                        ctx.fillRect(x, 0, w, size);
+                    }
+                    ctx.strokeStyle = 'rgba(40,32,26,0.42)';
+                    for (let i = 0; i < 95; i++) {
+                        const x = Math.random() * size;
+                        const y = Math.random() * size;
+                        ctx.lineWidth = 0.8 + Math.random() * 2.2;
+                        ctx.beginPath();
+                        ctx.moveTo(x, y);
+                        ctx.lineTo(x + (Math.random() - 0.5) * 7, y + 25 + Math.random() * 80);
+                        ctx.stroke();
+                    }
+                } else if (mode === 'foliage') {
+                    // Texture organique de feuilles / aiguilles superposées
+                    for (let i = 0; i < 650; i++) {
+                        const x = Math.random() * size;
+                        const y = Math.random() * size;
+                        const r = 3 + Math.random() * 8;
+                        const shade = Math.round(170 + (Math.random() - 0.5) * 110);
+                        ctx.fillStyle = `rgba(${shade},${shade},${shade},0.55)`;
+                        ctx.beginPath();
+                        ctx.ellipse(x, y, r, r * (0.45 + Math.random() * 0.4), Math.random() * Math.PI, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                } else if (mode === 'rock') {
+                    // Grain minéral de roche avec strates et micro-fissures
+                    for (let i = 0; i < 420; i++) {
+                        const x = Math.random() * size;
+                        const y = Math.random() * size;
+                        const r = 4 + Math.random() * 18;
+                        const shade = Math.round(175 + (Math.random() - 0.5) * 105);
+                        ctx.fillStyle = `rgba(${shade},${shade},${shade},0.34)`;
+                        ctx.beginPath();
+                        ctx.arc(x, y, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.strokeStyle = 'rgba(50,48,46,0.35)';
+                    for (let i = 0; i < 45; i++) {
+                        let x = Math.random() * size, y = Math.random() * size;
+                        ctx.lineWidth = 0.8 + Math.random() * 1.8;
+                        ctx.beginPath();
+                        ctx.moveTo(x, y);
+                        for (let s = 0; s < 4; s++) {
+                            x += (Math.random() - 0.5) * 28;
+                            y += (Math.random() - 0.5) * 28;
+                            ctx.lineTo(x, y);
+                        }
+                        ctx.stroke();
+                    }
+                } else if (mode === 'ground') {
+                    // Sol naturel multi-échelles (herbe, terre, sable, micro-cailloux)
+                    ctx.fillStyle = '#e6e6e6';
+                    ctx.fillRect(0, 0, size, size);
+                    for (let i = 0; i < 1800; i++) {
+                        const x = Math.random() * size;
+                        const y = Math.random() * size;
+                        const r = 2 + Math.random() * 10;
+                        const shade = Math.round(205 + (Math.random() - 0.5) * 78);
+                        ctx.fillStyle = `rgba(${shade},${shade},${shade},0.28)`;
+                        ctx.beginPath();
+                        ctx.arc(x, y, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    for (let i = 0; i < 1100; i++) {
+                        const x = Math.random() * size;
+                        const y = Math.random() * size;
+                        const s = 1 + Math.random() * 2.5;
+                        const shade = Math.round(160 + (Math.random() - 0.5) * 90);
+                        ctx.fillStyle = `rgba(${shade},${shade},${shade},0.45)`;
+                        ctx.fillRect(x, y, s, s * (1 + Math.random() * 1.4));
+                    }
+                } else if (mode === 'snow') {
+                    // Grain fin cristallin pour neige et glace
+                    ctx.fillStyle = '#f2f2f2';
+                    ctx.fillRect(0, 0, size, size);
+                    for (let i = 0; i < 900; i++) {
+                        const x = Math.random() * size;
+                        const y = Math.random() * size;
+                        const shade = Math.round(225 + (Math.random() - 0.5) * 45);
+                        ctx.fillStyle = `rgba(${shade},${shade},${shade},0.4)`;
+                        ctx.fillRect(x, y, 2, 2);
+                    }
+                } else {
+                    // Grain doux brossé (métal, peau, organique)
+                    ctx.fillStyle = '#e8e8e8';
+                    ctx.fillRect(0, 0, size, size);
+                    for (let i = 0; i < 240; i++) {
+                        const y = Math.random() * size;
+                        const shade = Math.round(220 + (Math.random() - 0.5) * 35);
+                        ctx.fillStyle = `rgba(${shade},${shade},${shade},0.25)`;
+                        ctx.fillRect(0, y, size, 1.5);
+                    }
+                }
+
+                const tex = new THREE.CanvasTexture(c);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                if (rx || ry) tex.repeat.set(rx || 1, ry || 1);
+                tex.needsUpdate = true;
+                return tex;
+            }
+
+            const pbrTextures = {
+                ground: makePBRTexture(512, 'ground', 180, 180),
+                bark: makePBRTexture(256, 'bark', 1, 2),
+                foliage: makePBRTexture(256, 'foliage', 2, 2),
+                rock: makePBRTexture(256, 'rock', 2, 2),
+                snow: makePBRTexture(256, 'snow', 3, 3),
+                metal: makePBRTexture(128, 'metal', 1, 1)
+            };
+
+            // Conserve le nom makeToonMat pour compatibilité, mais génère des matériaux PBR réalistes
             function makeToonMat(color) {
-                return new THREE.MeshToonMaterial({
+                const col = new THREE.Color(color);
+                const hsl = {};
+                col.getHSL(hsl);
+                let map = null, bumpMap = null, bumpScale = 0.05, roughness = 0.86, metalness = 0.02;
+
+                if (col.r > 0.85 && col.g > 0.85 && col.b > 0.85) {
+                    // Neige / glace / blanc lumineux
+                    map = pbrTextures.snow;
+                    bumpMap = pbrTextures.snow;
+                    bumpScale = 0.03;
+                    roughness = 0.72;
+                } else if (hsl.s > 0.16 && hsl.h >= 0.19 && hsl.h <= 0.45) {
+                    // Feuillages, herbes, mousses, lianes
+                    map = pbrTextures.foliage;
+                    bumpMap = pbrTextures.foliage;
+                    bumpScale = 0.075;
+                    roughness = 0.88;
+                } else if (hsl.s >= 0.18 && hsl.h >= 0.02 && hsl.h <= 0.11 && hsl.l < 0.48) {
+                    // Écorces, troncs, bois, cuir
+                    map = pbrTextures.bark;
+                    bumpMap = pbrTextures.bark;
+                    bumpScale = 0.11;
+                    roughness = 0.92;
+                } else if (hsl.s < 0.16 && hsl.l >= 0.18 && hsl.l <= 0.78) {
+                    // Rochers, pierre, basalte, falaises, fer
+                    map = pbrTextures.rock;
+                    bumpMap = pbrTextures.rock;
+                    bumpScale = 0.12;
+                    roughness = 0.86;
+                    if (hsl.l < 0.34) metalness = 0.15;
+                } else if (color === 0xcfd8dc || color === 0xb0bec5 || color === 0xffffff) {
+                    map = pbrTextures.metal;
+                    bumpMap = pbrTextures.metal;
+                    bumpScale = 0.03;
+                    roughness = 0.35;
+                    metalness = 0.72;
+                } else {
+                    // Matières organiques (pelage, fruits, sable chaud, peau)
+                    roughness = 0.78;
+                    metalness = 0.03;
+                }
+
+                return new THREE.MeshStandardMaterial({
                     color: color,
-                    gradientMap: gradientMap
+                    map: map,
+                    bumpMap: bumpMap,
+                    bumpScale: bumpScale,
+                    roughness: roughness,
+                    metalness: metalness
                 });
             }
 
-            const outlineMat = new THREE.MeshBasicMaterial({
-                color: PALETTE.ink,
-                side: THREE.BackSide
-            });
-
+            // Version 2 réaliste : plus de contours noirs cartoon, mais on conserve ombres portées/reçues
             function addOutline(mesh, thickness, castShadow) {
                 const shouldCast = castShadow !== false;
                 mesh.castShadow = shouldCast;
                 mesh.receiveShadow = shouldCast;
-                const outline = new THREE.Mesh(mesh.geometry, outlineMat);
-                outline.castShadow = false;
-                outline.receiveShadow = false;
-                outline.userData.isOutline = true;
-                const s = 1 + (thickness || 0.055);
-                outline.scale.set(s, s, s);
-                mesh.add(outline);
             }
 
             const mainPathPts = [[0, 26], [2, 14], [0, 0], [5, -6], [11, -11], [15, -14], [22, -22]];
@@ -1136,7 +1292,14 @@
             }
             groundGeo.setAttribute('color', new THREE.BufferAttribute(gColors, 3));
             groundGeo.computeVertexNormals();
-            const groundMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradientMap });
+            const groundMat = new THREE.MeshStandardMaterial({
+                vertexColors: true,
+                map: pbrTextures.ground,
+                bumpMap: pbrTextures.ground,
+                bumpScale: 0.16,
+                roughness: 0.94,
+                metalness: 0.02
+            });
             const groundMesh = new THREE.Mesh(groundGeo, groundMat);
             groundMesh.receiveShadow = true;
             scene.add(groundMesh);
@@ -3132,32 +3295,32 @@
             // =================================================================
             // 7. PERSONNAGE 3D CEL-SHADED (PROMPT FIDÈLE : POIRE, 5 ORTEILS, PAUPIÈRES)
             // =================================================================
-            // Texture de pelage unie avec quelques traits noirs verticaux (Canvas 2D)
+            // Texture de pelage réaliste multicouche (Canvas 2D)
             function createFurTexture() {
                 const c = document.createElement('canvas');
                 c.width = 512;
                 c.height = 512;
                 const ctx = c.getContext('2d');
 
-                // Aplat uni brun chaud (éclairci)
-                ctx.fillStyle = '#9e6138';
+                ctx.fillStyle = '#8e5530';
                 ctx.fillRect(0, 0, 512, 512);
 
-                // Quelques traits noirs verticaux pour simuler les poils
-                ctx.strokeStyle = '#1c120e';
+                const shades = ['#6e3c1f', '#824a28', '#9e6138', '#b5764a', '#592e16', '#c68a5c'];
                 ctx.lineCap = 'round';
-                const strokes = 48;
-                for (let i = 0; i < strokes; i++) {
+                for (let i = 0; i < 950; i++) {
                     const x = Math.random() * 512;
-                    const y = Math.random() * 440;
-                    const len = 28 + Math.random() * 52;
-                    const curve = (Math.random() - 0.5) * 10;
-                    ctx.lineWidth = 2.5 + Math.random() * 2;
+                    const y = Math.random() * 512;
+                    const len = 18 + Math.random() * 44;
+                    const curve = (Math.random() - 0.5) * 8;
+                    ctx.strokeStyle = shades[i % shades.length];
+                    ctx.globalAlpha = 0.35 + Math.random() * 0.45;
+                    ctx.lineWidth = 1.1 + Math.random() * 2.2;
                     ctx.beginPath();
                     ctx.moveTo(x, y);
                     ctx.quadraticCurveTo(x + curve, y + len * 0.5, x + curve * 0.3, y + len);
                     ctx.stroke();
                 }
+                ctx.globalAlpha = 1;
 
                 const tex = new THREE.CanvasTexture(c);
                 tex.wrapS = THREE.RepeatWrapping;
@@ -3168,29 +3331,42 @@
             }
 
             const furTexture = createFurTexture();
-            const furTexturedMat = new THREE.MeshToonMaterial({
+            const furTexturedMat = new THREE.MeshStandardMaterial({
                 map: furTexture,
-                gradientMap: gradientMap
+                bumpMap: furTexture,
+                bumpScale: 0.09,
+                roughness: 0.88,
+                metalness: 0.02
             });
-            // Texture couleur peau avec quelques traits noirs horizontaux pour les avant-bras
+            // Texture peau réaliste avec poils fins pour les avant-bras
             function createForearmHairTexture() {
                 const c = document.createElement('canvas');
                 c.width = 256;
                 c.height = 256;
                 const ctx = c.getContext('2d');
 
-                ctx.fillStyle = '#e2a889';
+                ctx.fillStyle = '#dfa585';
                 ctx.fillRect(0, 0, 256, 256);
 
-                ctx.strokeStyle = '#1c120e';
+                for (let i = 0; i < 420; i++) {
+                    const x = Math.random() * 256;
+                    const y = Math.random() * 256;
+                    const r = 1 + Math.random() * 4;
+                    const shade = Math.random() > 0.5 ? 'rgba(255,220,196,0.16)' : 'rgba(148,96,70,0.14)';
+                    ctx.fillStyle = shade;
+                    ctx.beginPath();
+                    ctx.arc(x, y, r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.strokeStyle = 'rgba(72,44,28,0.45)';
                 ctx.lineCap = 'round';
-                const strokes = 22;
-                for (let i = 0; i < strokes; i++) {
-                    const x = Math.random() * 210;
-                    const y = 24 + Math.random() * 208;
-                    const len = 18 + Math.random() * 28;
-                    const curve = (Math.random() - 0.5) * 6;
-                    ctx.lineWidth = 2.5 + Math.random() * 1.5;
+                for (let i = 0; i < 120; i++) {
+                    const x = Math.random() * 230;
+                    const y = 8 + Math.random() * 240;
+                    const len = 10 + Math.random() * 18;
+                    const curve = (Math.random() - 0.5) * 4;
+                    ctx.lineWidth = 0.8 + Math.random() * 1.1;
                     ctx.beginPath();
                     ctx.moveTo(x, y);
                     ctx.quadraticCurveTo(x + len * 0.5, y + curve, x + len, y + curve * 0.4);
@@ -3203,9 +3379,13 @@
                 tex.needsUpdate = true;
                 return tex;
             }
-            const forearmHairMat = new THREE.MeshToonMaterial({
-                map: createForearmHairTexture(),
-                gradientMap: gradientMap
+            const forearmTex = createForearmHairTexture();
+            const forearmHairMat = new THREE.MeshStandardMaterial({
+                map: forearmTex,
+                bumpMap: forearmTex,
+                bumpScale: 0.035,
+                roughness: 0.72,
+                metalness: 0.02
             });
             const furMat = makeToonMat(0x9a5d34);
             const furDarkMat = makeToonMat(0x784522);

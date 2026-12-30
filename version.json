@@ -1,5 +1,5 @@
 {
-  "version": "1.3.3",
-  "updatedAt": "2026-12-30T23:03:00Z",
-  "notes": "Nuages répartis sur toute la carte (120 nuages) sauf au-dessus du désert qui reste dégagé."
+  "version": "2.0.0",
+  "updatedAt": "2026-12-30T23:12:00Z",
+  "notes": "Version 2 : textures procédurales PBR réalistes (sol, écorce, feuillage, roches, neige, métal, fourrure) et rendu ACES Filmic. La version 1 (cartoon) est sauvegardée dans v1.html."
 }
