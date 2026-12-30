@@ -568,6 +568,7 @@
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block border border-[#2A1E1A]" style="background:#ff5a1f"></i>Volcan</span>
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block border border-[#2A1E1A]" style="background:#b55d3c"></i>Canyons</span>
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block border border-[#2A1E1A]" style="background:#3a2824"></i>Falaises</span>
+                <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block border border-[#2A1E1A]" style="background:#4ee6d4"></i>Grottes</span>
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block border border-[#2A1E1A]" style="background:#eef6fb"></i>Pôle</span>
             </div>
         </div>
@@ -1618,6 +1619,9 @@
             const acaciaCanopyMat = makeToonMat(0x6d9938);
             const baobabTrunkMat = makeToonMat(0x8c7056);
             const jungleLeafMat = makeToonMat(0x1f7a38);
+            const jungleVineMat = makeToonMat(0x3f9142);
+            const sharedVineGeo = new THREE.CylinderGeometry(0.055, 0.035, 1.0, 5);
+            const caves = [];
             const jungleTrunkMat = makeToonMat(0x5b3b24);
             const snowLeafMat = makeToonMat(0xeef6fb);
             const tundraLeafMat = makeToonMat(0x3a6152);
@@ -1864,6 +1868,170 @@
                 if (createTree(tx, tz, 0.72 + Math.random() * 0.35, seqUnder % 3 === 0 ? 2 : 1)) seqUnder++;
             }
 
+            // Jungle tropicale massive : arbres géants à lianes supplémentaires
+            let jVinePlaced = 0, jVineTries = 0;
+            while (jVinePlaced < 160 && jVineTries < 1800) {
+                jVineTries++;
+                const tx = 440 + Math.random() * 1450;
+                const tz = 340 + Math.random() * 1450;
+                const ty = getMinGroundY(tx, tz, 1.0);
+                if (ty < WATER_LEVEL + 0.8 || getTerrainSlope(tx, tz) > 0.88) continue;
+                if (getBiome(tx, tz, ty) !== 'jungle') continue;
+                const g = new THREE.Group();
+                const s = 1.25 + Math.random() * 0.95;
+                g.position.set(tx, ty - 0.35 * s, tz);
+                const trunk = new THREE.Mesh(sharedOakTrunkGeo, jungleTrunkMat);
+                trunk.position.y = 2.4 * s;
+                trunk.scale.set(1.15 * s, 1.55 * s, 1.15 * s);
+                addOutline(trunk, 0.05, Math.hypot(tx, tz) < 280);
+                g.add(trunk);
+                [[0, 5.2, 0, 2.2], [-1.4, 4.4, 0.8, 1.55], [1.4, 4.5, -0.7, 1.55], [0.25, 6.2, 0.2, 1.4]].forEach(p => {
+                    const puff = new THREE.Mesh(sharedPuffGeo, jungleLeafMat);
+                    puff.position.set(p[0] * s, p[1] * s, p[2] * s);
+                    puff.scale.set(p[3] * s, p[3] * 0.78 * s, p[3] * s);
+                    addOutline(puff, 0.045, Math.hypot(tx, tz) < 280);
+                    g.add(puff);
+                });
+                // 5 lianes suspendues tombant du feuillage
+                for (let v = 0; v < 5; v++) {
+                    const va = (v / 5) * Math.PI * 2 + Math.random() * 0.6;
+                    const vr = (1.1 + Math.random() * 0.85) * s;
+                    const vLen = (2.6 + Math.random() * 2.4) * s;
+                    const vine = new THREE.Mesh(sharedVineGeo, jungleVineMat);
+                    vine.position.set(Math.cos(va) * vr, 4.25 * s - vLen * 0.5, Math.sin(va) * vr);
+                    vine.scale.set(s * 0.85, vLen, s * 0.85);
+                    g.add(vine);
+                }
+                registerFloraGroup(g, tx, tz, s, 0.9 * s);
+                jVinePlaced++;
+            }
+
+            // Grottes rocheuses explorables (jungle tropicale et montagnes alpines)
+            const caveStoneJungleMat = makeToonMat(0x5e6158);
+            const caveStoneMountainMat = makeToonMat(0x5a5d63);
+            const caveFloorMat = makeToonMat(0x3b3835);
+            const caveCrystalJungleMat = new THREE.MeshBasicMaterial({ color: 0x4ee6d4 });
+            const caveCrystalMountainMat = new THREE.MeshBasicMaterial({ color: 0x99dcff });
+            const caveCrystalGeo = new THREE.OctahedronGeometry(0.62, 0);
+            const caveBlockGeo = new THREE.DodecahedronGeometry(1, 0);
+            const caveTopGeo = new THREE.SphereGeometry(0.65, 7, 5);
+            const caveSnowCapMat = makeToonMat(0xf4f7fb);
+
+            function createCave(x, z, rotY, theme) {
+                const y = getMinGroundY(x, z, 5.2);
+                if (y < WATER_LEVEL + 1.0) return false;
+                const g = new THREE.Group();
+                g.position.set(x, y - 0.35, z);
+                g.rotation.y = rotY;
+
+                const sMat = theme === 'jungle' ? caveStoneJungleMat : caveStoneMountainMat;
+                const cMat = theme === 'jungle' ? caveCrystalJungleMat : caveCrystalMountainMat;
+
+                // Sol plat de la caverne (accessible à pied)
+                const floor = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.2, 0.8, 10), caveFloorMat);
+                floor.position.set(0, 0.05, 0);
+                g.add(floor);
+
+                // Parois rocheuses latérales + fond + voûte (entrée avant grande ouverte !)
+                const blocks = [
+                    // Piliers de l'entrée
+                    [-4.3, 2.8, 4.0, 2.1, 3.6, 2.1],
+                    [4.3, 2.8, 4.0, 2.1, 3.6, 2.1],
+                    // Murs latéraux
+                    [-5.1, 3.0, 0.8, 2.2, 3.8, 2.5],
+                    [5.1, 3.0, 0.8, 2.2, 3.8, 2.5],
+                    [-4.6, 3.1, -2.5, 2.3, 3.9, 2.4],
+                    [4.6, 3.1, -2.5, 2.3, 3.9, 2.4],
+                    // Mur du fond
+                    [0.0, 3.3, -4.6, 5.2, 4.2, 2.4],
+                    // Arche & toit voûté
+                    [-2.3, 6.4, 3.6, 2.4, 1.8, 2.3],
+                    [2.3, 6.4, 3.6, 2.4, 1.8, 2.3],
+                    [0.0, 6.9, 3.2, 3.6, 2.0, 2.4],
+                    [0.0, 7.1, -0.4, 5.6, 2.3, 4.4],
+                    [0.0, 6.6, -3.6, 4.8, 2.4, 2.6]
+                ];
+                blocks.forEach(b => {
+                    const m = new THREE.Mesh(caveBlockGeo, sMat);
+                    m.position.set(b[0], b[1], b[2]);
+                    m.scale.set(b[3], b[4], b[5]);
+                    addOutline(m, 0.03, Math.hypot(x, z) < 350);
+                    g.add(m);
+                });
+
+                // Détails extérieurs : mousse/lianes (jungle) ou neige (montagne)
+                if (theme === 'jungle') {
+                    const mossTop = new THREE.Mesh(caveTopGeo, mossMat);
+                    mossTop.position.set(0, 8.9, -0.2);
+                    mossTop.scale.set(7.2, 1.5, 5.8);
+                    g.add(mossTop);
+                    for (let v = -2; v <= 2; v++) {
+                        const vLen = 1.9 + Math.random() * 1.4;
+                        const vine = new THREE.Mesh(sharedVineGeo, jungleVineMat);
+                        vine.position.set(v * 1.25, 5.6 - vLen * 0.5, 5.1);
+                        vine.scale.set(1.1, vLen, 1.1);
+                        g.add(vine);
+                    }
+                } else {
+                    const snowTop = new THREE.Mesh(caveTopGeo, caveSnowCapMat);
+                    snowTop.position.set(0, 8.9, -0.2);
+                    snowTop.scale.set(7.2, 1.5, 5.8);
+                    g.add(snowTop);
+                }
+
+                // Cristaux lumineux à l'intérieur pour guider l'exploration
+                [[-1.6, 1.1, -2.2, 1.0], [1.4, 1.35, -2.5, 1.25], [0.1, 0.9, -2.8, 0.85]].forEach(c => {
+                    const crys = new THREE.Mesh(caveCrystalGeo, cMat);
+                    crys.position.set(c[0], c[1], c[2]);
+                    crys.scale.set(c[3] * 0.7, c[3] * 1.5, c[3] * 0.7);
+                    g.add(crys);
+                });
+
+                scene.add(g);
+
+                // Colliders uniquement sur les murs gauche/droite et le fond (entrée libre !)
+                const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+                const addLocalCol = (lx, lz, r) => {
+                    colliders.push({
+                        x: x + lx * cosR + lz * sinR,
+                        z: z - lx * sinR + lz * cosR,
+                        r: r
+                    });
+                };
+                addLocalCol(-4.6, 3.8, 1.9);
+                addLocalCol(4.6, 3.8, 1.9);
+                addLocalCol(-5.2, 0.5, 2.0);
+                addLocalCol(5.2, 0.5, 2.0);
+                addLocalCol(-4.4, -2.6, 2.0);
+                addLocalCol(4.4, -2.6, 2.0);
+                addLocalCol(0, -4.5, 3.4);
+
+                caves.push({ x: x, z: z, theme: theme });
+                return true;
+            }
+
+            // 6 grottes explorables dans la jungle tropicale (Sud-Est)
+            const jungleCaveSpots = [
+                [520, 420, -2.2],
+                [690, 610, -1.5],
+                [880, 480, 2.5],
+                [1060, 740, -0.8],
+                [760, 920, -2.8],
+                [1240, 1020, -1.9]
+            ];
+            jungleCaveSpots.forEach(s => createCave(s[0], s[1], s[2], 'jungle'));
+
+            // 6 grottes explorables dans les montagnes alpines (Nord)
+            const mountainCaveSpots = [
+                [-260, -610, 0.3],
+                [-40, -760, -0.2],
+                [210, -690, 0.6],
+                [480, -820, -0.5],
+                [-360, -960, 0.1],
+                [140, -1040, -0.4]
+            ];
+            mountainCaveSpots.forEach(s => createCave(s[0], s[1], s[2], 'mountain'));
+
             let treesPlaced = 0, tries = 0;
             while (treesPlaced < 1650 && tries < 15000) {
                 tries++;
@@ -1965,10 +2133,10 @@
                 }
 
                 if (biome === 'jungle') {
-                    // Grand arbre tropical luxuriant
+                    // Grand arbre tropical luxuriant avec lianes tombantes
                     const g = new THREE.Group();
-                    const s = 1.2 + Math.random() * 0.85;
-                    g.position.set(tx, ty - 0.2, tz);
+                    const s = 1.2 + Math.random() * 0.9;
+                    g.position.set(tx, ty - 0.32 * s, tz);
                     const trunk = new THREE.Mesh(sharedOakTrunkGeo, jungleTrunkMat);
                     trunk.position.y = 2.2 * s;
                     trunk.scale.set(1.1 * s, 1.45 * s, 1.1 * s);
@@ -1981,6 +2149,16 @@
                         addOutline(puff, 0.045);
                         g.add(puff);
                     });
+                    // 4 lianes tombantes sous le feuillage
+                    for (let v = 0; v < 4; v++) {
+                        const va = (v / 4) * Math.PI * 2 + Math.random() * 0.7;
+                        const vr = (1.15 + Math.random() * 0.65) * s;
+                        const vLen = (2.2 + Math.random() * 1.9) * s;
+                        const vine = new THREE.Mesh(sharedVineGeo, jungleVineMat);
+                        vine.position.set(Math.cos(va) * vr, 4.0 * s - vLen * 0.5, Math.sin(va) * vr);
+                        vine.scale.set(s * 0.85, vLen, s * 0.85);
+                        g.add(vine);
+                    }
                     registerFloraGroup(g, tx, tz, s, 0.85 * s);
                     treesPlaced++;
                     continue;
@@ -3662,6 +3840,21 @@
                 octx.arc(sqx, sqy, sqr, 0, Math.PI * 2);
                 octx.fill();
                 octx.stroke();
+
+                // Repères des grottes explorables (jungle & montagnes)
+                caves.forEach(cv => {
+                    const cx = toMapX(cv.x);
+                    const cy = toMapY(cv.z);
+                    octx.save();
+                    octx.translate(cx, cy);
+                    octx.rotate(Math.PI * 0.25);
+                    octx.fillStyle = cv.theme === 'jungle' ? '#4ee6d4' : '#99dcff';
+                    octx.strokeStyle = '#2A1E1A';
+                    octx.lineWidth = 1.6;
+                    octx.fillRect(-3.6, -3.6, 7.2, 7.2);
+                    octx.strokeRect(-3.6, -3.6, 7.2, 7.2);
+                    octx.restore();
+                });
 
                 // Petite mare de départ
                 octx.fillStyle = '#5ac0e0';
