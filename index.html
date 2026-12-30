@@ -975,11 +975,23 @@
                 });
             }
 
-            // Version 2 réaliste : plus de contours noirs cartoon, mais on conserve ombres portées/reçues
+            const outlineMat = new THREE.MeshBasicMaterial({
+                color: PALETTE.ink,
+                side: THREE.BackSide
+            });
+
+            // Version 2 : textures PBR réalistes + contours encrés sur tous les objets (ombres conservées)
             function addOutline(mesh, thickness, castShadow) {
                 const shouldCast = castShadow !== false;
                 mesh.castShadow = shouldCast;
                 mesh.receiveShadow = shouldCast;
+                const outline = new THREE.Mesh(mesh.geometry, outlineMat);
+                outline.castShadow = false;
+                outline.receiveShadow = false;
+                outline.userData.isOutline = true;
+                const s = 1 + (thickness || 0.055);
+                outline.scale.set(s, s, s);
+                mesh.add(outline);
             }
 
             const mainPathPts = [[0, 26], [2, 14], [0, 0], [5, -6], [11, -11], [15, -14], [22, -22]];

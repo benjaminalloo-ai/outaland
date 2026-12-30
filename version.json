@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
-  "updatedAt": "2026-12-30T23:12:00Z",
-  "notes": "Version 2 : textures procédurales PBR réalistes (sol, écorce, feuillage, roches, neige, métal, fourrure) et rendu ACES Filmic. La version 1 (cartoon) est sauvegardée dans v1.html."
+  "version": "2.0.1",
+  "updatedAt": "2026-12-30T23:16:00Z",
+  "notes": "Version 2 : ajout des contours encrés sur tous les objets en conservant les textures PBR réalistes."
 }
