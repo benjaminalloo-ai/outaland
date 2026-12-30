@@ -1,5 +1,5 @@
 {
-  "version": "2.1.0",
-  "updatedAt": "2026-12-30T23:37:00Z",
-  "notes": "Refonte complète de la carte : reliefs beaucoup plus prononcés et monuments naturels inspirés de Yosemite, Yellowstone, Monument Valley, la Vallée de la Mort, la Polynésie et l'Alaska."
+  "version": "2.2.0",
+  "updatedAt": "2026-12-30T23:46:00Z",
+  "notes": "Refonte organique complète du relief (déformation de domaine et transitions progressives non linéaires entre tous les paysages), fusion continue des couleurs sur le terrain et la carte, et suppression des noms sur la carte."
 }
