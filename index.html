@@ -1005,64 +1005,88 @@
             // =================================================================
             // 4. HAUTEUR DU TERRAIN PROCÉDURAL (3000×3000m, BIOMES)
             // =================================================================
+            // Réseau hydrographique naturel : sources en altitude -> confluences -> océan
+            // (Source unique de vérité utilisée par le relief, les cascades et la carte)
+            const RIVER_NETWORK = [
+                {
+                    name: 'Fleuve Ouest (Montagnes -> Plaine -> Grand Canyon -> Océan)',
+                    wStart: 14, wEnd: 58, depth: 0.96,
+                    pts: [[180,-820],[90,-560],[45,-310],[48,-110],[38,12],[-110,68],[-360,125],[-640,118],[-980,42],[-1360,125],[-1780,160],[-2260,140],[-2600,120]]
+                },
+                {
+                    name: 'Affluent Alpin (Nord -> Confluence Fleuve Ouest)',
+                    wStart: 11, wEnd: 24, depth: 0.84,
+                    pts: [[-240,-900],[-185,-690],[-145,-420],[-120,-180],[-110,68]]
+                },
+                {
+                    name: 'Ruisseau des Séquoias (Est -> Confluence Fleuve Ouest)',
+                    wStart: 9, wEnd: 16, depth: 0.74,
+                    pts: [[310,-240],[225,-175],[125,-135],[48,-110]]
+                },
+                {
+                    name: 'Fleuve Tropical (Montagnes Est -> Jungle -> Océan SE)',
+                    wStart: 13, wEnd: 46, depth: 0.92,
+                    pts: [[420,-840],[540,-520],[620,-180],[610,180],[612,480],[760,620],[980,740],[1280,960],[1620,1280],[2020,1660],[2350,1980]]
+                },
+                {
+                    name: 'Affluent de la Savane (Plateaux -> Confluence Fleuve Tropical)',
+                    wStart: 10, wEnd: 24, depth: 0.80,
+                    pts: [[60,1060],[180,880],[380,740],[580,670],[760,620]]
+                },
+                {
+                    name: 'Rivière Boréale (Toundra -> Océan NO)',
+                    wStart: 12, wEnd: 42, depth: 0.86,
+                    pts: [[-620,-980],[-780,-830],[-1080,-760],[-1420,-720],[-1780,-680],[-2220,-640],[-2580,-600]]
+                },
+                {
+                    name: 'Rivière du Marécage (Savane SO -> Océan SO)',
+                    wStart: 12, wEnd: 44, depth: 0.86,
+                    pts: [[-380,620],[-560,780],[-780,940],[-1080,1180],[-1420,1460],[-1780,1780],[-2120,2060]]
+                }
+            ];
+
+            // Pré-calcul des boîtes englobantes pour des requêtes terrain rapides
+            RIVER_NETWORK.forEach(r => {
+                let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                for (let i = 0; i < r.pts.length; i++) {
+                    const px = r.pts[i][0], pz = r.pts[i][1];
+                    if (px < minX) minX = px;
+                    if (px > maxX) maxX = px;
+                    if (pz < minZ) minZ = pz;
+                    if (pz > maxZ) maxZ = pz;
+                }
+                const pad = r.wEnd + 6;
+                r.minX = minX - pad;
+                r.maxX = maxX + pad;
+                r.minZ = minZ - pad;
+                r.maxZ = maxZ + pad;
+            });
+
+            function riverDistToSeg(px, pz, ax, az, bx, bz) {
+                const vx = bx - ax, vz = bz - az;
+                const wx = px - ax, wz = pz - az;
+                const lenSq = vx * vx + vz * vz;
+                const t = lenSq > 0 ? Math.max(0, Math.min(1, (wx * vx + wz * vz) / lenSq)) : 0;
+                return { d: Math.hypot(px - (ax + t * vx), pz - (az + t * vz)), t: t };
+            }
+
             function getRiverFactor(x, z) {
                 let rf = 0;
-
-                // 1. Grande rivière sinueuse traversant la plaine et le marécage vers l'océan à l'ouest
-                if (x >= -2300 && x <= 1100) {
-                    const rz = Math.sin(x * 0.0024) * 240 + Math.cos(x * 0.0052) * 90;
-                    const d = Math.abs(z - rz);
-                    rf = Math.max(rf, Math.max(0, 1 - d / 64));
+                for (let rIdx = 0; rIdx < RIVER_NETWORK.length; rIdx++) {
+                    const r = RIVER_NETWORK[rIdx];
+                    if (x < r.minX || x > r.maxX || z < r.minZ || z > r.maxZ) continue;
+                    const pts = r.pts;
+                    const segCount = pts.length - 1;
+                    for (let i = 0; i < segCount; i++) {
+                        const res = riverDistToSeg(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+                        const frac = (i + res.t) / segCount;
+                        const halfW = r.wStart + (r.wEnd - r.wStart) * frac;
+                        if (res.d < halfW) {
+                            const f = (1 - res.d / halfW) * r.depth;
+                            if (f > rf) rf = f;
+                        }
+                    }
                 }
-
-                // 2. Petit ruisseau de la clairière (passe près du départ vers le nord-est / sud)
-                if (z >= -260 && z <= 320) {
-                    const sx = 34 + Math.sin(z * 0.018) * 14 + Math.cos(z * 0.036) * 6;
-                    const ds = Math.abs(x - sx);
-                    const fade = Math.min(1, Math.min((z + 260) / 45, (320 - z) / 45));
-                    rf = Math.max(rf, Math.max(0, 1 - ds / 11.5) * fade * 0.72);
-                }
-
-                // 3. Ruisseau alpin (descend des montagnes du Nord vers la grande rivière)
-                if (z >= -860 && z <= 60) {
-                    const ax = -180 + Math.sin(z * 0.009) * 95 + Math.cos(z * 0.022) * 32;
-                    const da = Math.abs(x - ax);
-                    const fade = Math.min(1, Math.min((z + 860) / 80, (60 - z) / 70));
-                    rf = Math.max(rf, Math.max(0, 1 - da / 22) * fade * 0.80);
-                }
-
-                // 4. Rivière secondaire du Sud-Est (serpente entre savane et jungle vers la mer)
-                if (x >= 120 && x <= 1850) {
-                    const jz = 560 + Math.sin(x * 0.0042 + 1.1) * 130 + Math.cos(x * 0.01) * 42;
-                    const dj = Math.abs(z - jz);
-                    const fade = Math.min(1, Math.min((x - 120) / 90, (1850 - x) / 140));
-                    rf = Math.max(rf, Math.max(0, 1 - dj / 28) * fade * 0.84);
-                }
-
-                // 5. Rivière du Grand Canyon du Désert (Ouest)
-                if (x >= -1500 && x <= -320) {
-                    const cz = 80 + Math.sin(x * 0.0042) * 195 + Math.cos(x * 0.0095) * 65;
-                    const dc = Math.abs(z - cz);
-                    const fade = Math.min(1, Math.min((x + 1500) / 140, (-320 - x) / 140));
-                    rf = Math.max(rf, Math.max(0, 1 - dc / 26) * fade * 0.88);
-                }
-
-                // 6. Rivière boréale de la Toundra (Nord-Ouest -> mer)
-                if (x >= -1850 && x <= -480 && z >= -1180 && z <= -360) {
-                    const tz = -740 + Math.sin(x * 0.0046) * 135 + Math.cos(x * 0.011) * 40;
-                    const dt = Math.abs(z - tz);
-                    const fade = Math.min(1, Math.min((x + 1850) / 140, (-480 - x) / 120));
-                    rf = Math.max(rf, Math.max(0, 1 - dt / 24) * fade * 0.80);
-                }
-
-                // 7. Rivière du Marécage / Savane (Sud-Ouest)
-                if (z >= 460 && z <= 1650 && x >= -1450 && x <= -200) {
-                    const mx = -780 + Math.sin(z * 0.0048) * 145 + Math.cos(z * 0.009) * 45;
-                    const dm = Math.abs(x - mx);
-                    const fade = Math.min(1, Math.min((z - 460) / 110, (1650 - z) / 140));
-                    rf = Math.max(rf, Math.max(0, 1 - dm / 26) * fade * 0.78);
-                }
-
                 return rf;
             }
 
@@ -2328,17 +2352,30 @@
                 });
             }
 
-            // 8 cascades réparties dans les régions du monde
+            // Place une cascade exactement sur un segment du réseau hydrographique, orientée vers l'aval
+            function placeWaterfallOnRiver(riverIdx, segIdx, t, width, height, rockHex) {
+                const river = RIVER_NETWORK[riverIdx];
+                const a = river.pts[segIdx];
+                const b = river.pts[segIdx + 1];
+                const x = a[0] + (b[0] - a[0]) * t;
+                const z = a[1] + (b[1] - a[1]) * t;
+                const dx = b[0] - a[0];
+                const dz = b[1] - a[1];
+                const rotY = Math.atan2(dx, dz); // face locale +Z orientée dans le sens du courant
+                createWaterfall(x, z, rotY, width, height, rockHex);
+            }
+
+            // 8 cascades connectées au réseau de rivières (sources -> confluences -> océan)
             [
-                [56, -78, -0.6, 5.2, 13.5, 0x767a7e],      // Clairière / lisière des séquoias (proche départ)
-                [-640, 120, 0.2, 8.5, 22.0, 0xb85f3b],     // Grand Canyon du Désert (1)
-                [-980, 40, -0.3, 9.0, 24.0, 0x9e4b2e],     // Grand Canyon du Désert (2)
-                [-160, -680, 0.1, 10.5, 29.0, 0x6f7378],   // Montagnes alpines (1)
-                [280, -760, -0.4, 11.0, 32.0, 0x62666c],   // Montagnes alpines (2)
-                [610, 520, -2.1, 8.8, 21.0, 0x5c6356],     // Jungle tropicale (1)
-                [960, 690, -1.6, 9.5, 24.0, 0x545d4f],     // Jungle tropicale (2)
-                [120, 880, 2.8, 7.8, 18.0, 0xa8763e]       // Savane (plateaux)
-            ].forEach(w => createWaterfall(w[0], w[1], w[2], w[3], w[4], w[5]));
+                [2, 1, 0.52, 5.2, 13.5, 0x767a7e], // Ruisseau des Séquoias (affluent)
+                [0, 0, 0.65, 8.8, 24.0, 0x6f7378], // Fleuve Ouest (montagnes amont)
+                [1, 0, 0.78, 9.5, 27.0, 0x62666c], // Affluent Alpin (montagnes Nord)
+                [0, 6, 0.45, 9.0, 22.0, 0xb85f3b], // Fleuve Ouest (Grand Canyon Est)
+                [0, 7, 0.65, 9.5, 24.0, 0x9e4b2e], // Fleuve Ouest (Grand Canyon Ouest)
+                [3, 3, 0.60, 8.8, 21.0, 0x5c6356], // Fleuve Tropical (Jungle amont)
+                [3, 5, 0.55, 9.5, 24.0, 0x545d4f], // Fleuve Tropical (Jungle aval)
+                [4, 0, 0.72, 7.8, 18.0, 0xa8763e]  // Affluent de la Savane (plateaux)
+            ].forEach(w => placeWaterfallOnRiver(w[0], w[1], w[2], w[3], w[4], w[5]));
 
             let treesPlaced = 0, tries = 0;
             while (treesPlaced < 1650 && tries < 15000) {
@@ -4273,6 +4310,30 @@
                     octx.strokeRect(-3.6, -3.6, 7.2, 7.2);
                     octx.restore();
                 });
+
+                // Réseau hydrographique connecté (s'élargit naturellement vers la mer)
+                octx.save();
+                octx.lineCap = 'round';
+                octx.lineJoin = 'round';
+                const drawRiverNetworkPass = (color, extraW) => {
+                    octx.strokeStyle = color;
+                    RIVER_NETWORK.forEach(r => {
+                        const segCount = r.pts.length - 1;
+                        for (let i = 0; i < segCount; i++) {
+                            const frac = (i + 0.5) / segCount;
+                            const worldW = r.wStart + (r.wEnd - r.wStart) * frac;
+                            const mapW = Math.max(1.8, (worldW * 1.1 / span) * w) + extraW;
+                            octx.lineWidth = mapW;
+                            octx.beginPath();
+                            octx.moveTo(toMapX(r.pts[i][0]), toMapY(r.pts[i][1]));
+                            octx.lineTo(toMapX(r.pts[i + 1][0]), toMapY(r.pts[i + 1][1]));
+                            octx.stroke();
+                        }
+                    });
+                };
+                drawRiverNetworkPass('#1f5c78', 2.0);
+                drawRiverNetworkPass('#3da9e0', 0);
+                octx.restore();
 
                 // Repères des cascades dans les différentes régions
                 waterfalls.forEach(wf => {

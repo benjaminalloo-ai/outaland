@@ -1,5 +1,5 @@
 {
-  "version": "2.0.4",
-  "updatedAt": "2026-12-30T23:24:00Z",
-  "notes": "Ajout de 3 nouvelles rivières régionales (désert/canyon, toundra, marécage/savane) et 8 cascades animées avec brume et repères sur la carte."
+  "version": "2.0.5",
+  "updatedAt": "2026-12-30T23:30:00Z",
+  "notes": "Réseau hydrographique naturel : les 8 cascades sont désormais connectées directement à des rivières continues (sources, confluences et embouchures dans la mer) orientées vers l'aval."
 }
