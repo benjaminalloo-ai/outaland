@@ -1418,6 +1418,46 @@
                 if (createFruitTree(tx, tz, 0.9 + Math.random() * 0.45, typeIdx)) fruitTreesPlaced++;
             }
 
+            // Zones de forêts denses avec arbres de hauteurs très variées (petits, moyens et géants)
+            const forestZones = [
+                { x: 52, z: -38, r: 30, count: 56, speciesPool: [0, 1, 2, 3, 0, 1] },    // Bois du Levant (proche départ)
+                { x: -64, z: -46, r: 34, count: 60, speciesPool: [1, 1, 0, 2, 4] },     // Forêt des Pins (proche départ)
+                { x: 18, z: -115, r: 42, count: 48, speciesPool: [0, 1, 2, 0, 3] },     // Grande Chênaie du Nord
+                { x: 145, z: 42, r: 46, count: 46, speciesPool: [0, 2, 3, 3, 0] },      // Bois Doré d'Automne
+                { x: -135, z: 85, r: 40, count: 38, speciesPool: [0, 2, 4, 2] },        // Bosquet des Cerisiers
+                { x: 240, z: -185, r: 55, count: 44, speciesPool: [1, 1, 0, 1] },       // Taïga de la Crête
+                { x: -245, z: -165, r: 52, count: 40, speciesPool: [1, 2, 0, 1] },      // Bois Brumeux
+                { x: 95, z: 215, r: 48, count: 36, speciesPool: [0, 0, 2, 3, 4] },      // Clairière Profonde
+                { x: -340, z: -320, r: 60, count: 36, speciesPool: [1, 1, 2, 0] },      // Sapinière du Nord-Ouest
+                { x: 360, z: -90, r: 58, count: 36, speciesPool: [0, 1, 3, 2] }         // Forêt Ancienne de l'Est
+            ];
+            forestZones.forEach(zone => {
+                let placed = 0, fTries = 0;
+                while (placed < zone.count && fTries < zone.count * 12) {
+                    fTries++;
+                    const ang = Math.random() * Math.PI * 2;
+                    // Répartition naturelle plus dense au cœur de la forêt
+                    const dist = Math.sqrt(Math.random()) * zone.r;
+                    const tx = zone.x + Math.cos(ang) * dist;
+                    const tz = zone.z + Math.sin(ang) * dist;
+                    const ty = getHeight(tx, tz);
+                    if (ty < WATER_LEVEL + 0.7) continue;
+                    if (Math.hypot(tx, tz) < 75 && !isSpotClearForTree(tx, tz)) continue;
+                    const biome = getBiome(tx, tz, ty);
+                    if (biome === 'ocean' || biome === 'beach' || biome === 'volcano') continue;
+
+                    // Mélange volontaire de hauteurs : jeunes pousses, moyens et grands arbres centenaires
+                    const roll = Math.random();
+                    let hScale;
+                    if (roll < 0.28) hScale = 0.62 + Math.random() * 0.25;      // Petits arbres
+                    else if (roll < 0.68) hScale = 0.95 + Math.random() * 0.40; // Arbres moyens
+                    else hScale = 1.50 + Math.random() * 0.75;                  // Grands arbres hauts
+
+                    const sp = zone.speciesPool[Math.floor(Math.random() * zone.speciesPool.length)];
+                    if (createTree(tx, tz, hScale, sp)) placed++;
+                }
+            });
+
             let treesPlaced = 0, tries = 0;
             while (treesPlaced < 1650 && tries < 15000) {
                 tries++;
