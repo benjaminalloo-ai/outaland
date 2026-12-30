@@ -1738,18 +1738,21 @@
                 if (createFruitTree(tx, tz, 0.9 + Math.random() * 0.45, typeIdx)) fruitTreesPlaced++;
             }
 
-            // Zones de forêts denses avec arbres de hauteurs très variées (petits, moyens et géants)
+            // Grandes zones de forêts denses avec arbres de hauteurs très variées (petits, moyens et géants)
             const forestZones = [
-                { x: 52, z: -38, r: 30, count: 56, speciesPool: [0, 1, 2, 3, 0, 1] },    // Bois du Levant (proche départ)
-                { x: -64, z: -46, r: 34, count: 60, speciesPool: [1, 1, 0, 2, 4] },     // Forêt des Pins (proche départ)
-                { x: 18, z: -115, r: 42, count: 48, speciesPool: [0, 1, 2, 0, 3] },     // Grande Chênaie du Nord
-                { x: 145, z: 42, r: 46, count: 46, speciesPool: [0, 2, 3, 3, 0] },      // Bois Doré d'Automne
-                { x: -135, z: 85, r: 40, count: 38, speciesPool: [0, 2, 4, 2] },        // Bosquet des Cerisiers
-                { x: 240, z: -185, r: 55, count: 44, speciesPool: [1, 1, 0, 1] },       // Taïga de la Crête
-                { x: -245, z: -165, r: 52, count: 40, speciesPool: [1, 2, 0, 1] },      // Bois Brumeux
-                { x: 95, z: 215, r: 48, count: 36, speciesPool: [0, 0, 2, 3, 4] },      // Clairière Profonde
-                { x: -340, z: -320, r: 60, count: 36, speciesPool: [1, 1, 2, 0] },      // Sapinière du Nord-Ouest
-                { x: 360, z: -90, r: 58, count: 36, speciesPool: [0, 1, 3, 2] }         // Forêt Ancienne de l'Est
+                { x: 78, z: -56, r: 72, count: 95, speciesPool: [0, 1, 2, 3, 0, 1] },     // Bois du Levant (proche départ)
+                { x: -95, z: -72, r: 78, count: 105, speciesPool: [1, 1, 0, 2, 4] },     // Forêt des Pins (proche départ)
+                { x: 24, z: -185, r: 105, count: 90, speciesPool: [0, 1, 2, 0, 3] },     // Grande Chênaie du Nord
+                { x: 225, z: 65, r: 112, count: 86, speciesPool: [0, 2, 3, 3, 0] },      // Bois Doré d'Automne
+                { x: -205, z: 125, r: 96, count: 76, speciesPool: [0, 2, 4, 2] },        // Bosquet des Cerisiers
+                { x: 350, z: -265, r: 130, count: 82, speciesPool: [1, 1, 0, 1] },       // Taïga de la Crête
+                { x: -345, z: -245, r: 125, count: 78, speciesPool: [1, 2, 0, 1] },      // Bois Brumeux
+                { x: 145, z: 320, r: 115, count: 74, speciesPool: [0, 0, 2, 3, 4] },     // Clairière Profonde
+                { x: -490, z: -430, r: 140, count: 72, speciesPool: [1, 1, 2, 0] },      // Sapinière du Nord-Ouest
+                { x: 520, z: -130, r: 135, count: 72, speciesPool: [0, 1, 3, 2] },       // Forêt Ancienne de l'Est
+                { x: 640, z: 540, r: 145, count: 68, speciesPool: [0, 2, 1, 0] },        // Grande Sylve du Sud-Est
+                { x: -160, z: -560, r: 135, count: 68, speciesPool: [1, 1, 2, 1] },      // Forêt Boréale du Nord
+                { x: 460, z: 220, r: 118, count: 66, speciesPool: [0, 3, 2, 4] }         // Vallon des Érables
             ];
             forestZones.forEach(zone => {
                 let placed = 0, fTries = 0;
@@ -1778,8 +1781,8 @@
                 }
             });
 
-            // Forêt de séquoias géants dans la région tempérée (Nord-Est de la clairière)
-            const SEQUOIA_ZONE = { x: 185, z: -145, r: 72 };
+            // Grande forêt de séquoias géants dans la région tempérée (Nord-Est de la clairière)
+            const SEQUOIA_ZONE = { x: 210, z: -175, r: 135 };
             const sequoiaBarkMat = makeToonMat(0x8a4228);
             const sequoiaRootMat = makeToonMat(0x6b2f1c);
             const sequoiaLeafDarkMat = makeToonMat(0x265933);
@@ -1831,7 +1834,7 @@
             }
 
             let seqPlaced = 0, seqTries = 0;
-            while (seqPlaced < 42 && seqTries < 900) {
+            while (seqPlaced < 85 && seqTries < 1800) {
                 seqTries++;
                 const ang = Math.random() * Math.PI * 2;
                 const dist = Math.sqrt(Math.random()) * SEQUOIA_ZONE.r;
@@ -1843,16 +1846,16 @@
                 if (biome !== 'plains' && biome !== 'mountain') continue;
                 // Bon espacement entre troncs géants
                 let tooClose = false;
-                for (let k = trees.length - 1; k >= Math.max(0, trees.length - 60); k--) {
-                    if (Math.hypot(tx - trees[k].x, tz - trees[k].z) < 7.8) { tooClose = true; break; }
+                for (let k = trees.length - 1; k >= Math.max(0, trees.length - 95); k--) {
+                    if (Math.hypot(tx - trees[k].x, tz - trees[k].z) < 8.4) { tooClose = true; break; }
                 }
                 if (tooClose) continue;
-                const sScale = 0.85 + Math.random() * 0.60;
+                const sScale = 0.85 + Math.random() * 0.65;
                 if (createSequoia(tx, tz, sScale)) seqPlaced++;
             }
             // Sous-bois de jeunes pins & bouleaux entre les séquoias géants
             let seqUnder = 0, seqUTries = 0;
-            while (seqUnder < 18 && seqUTries < 260) {
+            while (seqUnder < 36 && seqUTries < 520) {
                 seqUTries++;
                 const ang = Math.random() * Math.PI * 2;
                 const dist = Math.sqrt(Math.random()) * SEQUOIA_ZONE.r;
@@ -2423,26 +2426,54 @@
                 bushesPlaced++;
             }
 
-            // Rochers moussus (posés fermement sur le maillage réel du sol)
-            for (let i = 0; i < 24; i++) {
+            // Rochers détaillés dans tous les biomes (mêmes détails que la zone d'arrivée partout)
+            const sharedRockGeo = new THREE.DodecahedronGeometry(1, 0);
+            const sharedMossGeo = new THREE.SphereGeometry(0.65, 7, 5);
+            const rockSandMat = makeToonMat(0xb8844c);
+            const rockVolcMat = makeToonMat(0x453b38);
+            const rockIceMat = makeToonMat(0xcde6f5);
+            const rockSlateMat = makeToonMat(0x6e7378);
+            const snowCapMat = makeToonMat(0xf4f7fb);
+            let rocksPlaced = 0, rockTries = 0;
+            while (rocksPlaced < 260 && rockTries < 2200) {
+                rockTries++;
                 const a = Math.random() * Math.PI * 2;
-                const r = 8 + Math.random() * 38;
+                // Densité conservée autour du départ + couverture riche partout sur le continent
+                const r = rocksPlaced < 28 ? (8 + Math.random() * 48) : (40 + Math.random() * 2180);
                 const rx = Math.cos(a) * r, rz = Math.sin(a) * r;
                 if (Math.hypot(rx - POND_X, rz - POND_Z) < POND_RADIUS + 0.5) continue;
-                const s = 0.55 + Math.random() * 0.9;
+                const s = 0.55 + Math.random() * 1.15;
                 const ry = getMinGroundY(rx, rz, 1.0 * s);
-                const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rockMat);
+                if (ry < WATER_LEVEL + 0.35 || getTerrainSlope(rx, rz) > 0.88) continue;
+                const biome = getBiome(rx, rz, ry);
+                if (biome === 'ocean') continue;
+
+                let rMat = rockMat;
+                if (biome === 'desert' || biome === 'savanna') rMat = rockSandMat;
+                else if (biome === 'volcano') rMat = rockVolcMat;
+                else if (biome === 'arctic') rMat = rockIceMat;
+                else if (biome === 'mountain' || biome === 'tundra') rMat = rockSlateMat;
+
+                const rock = new THREE.Mesh(sharedRockGeo, rMat);
                 rock.position.set(rx, ry + s * 0.04, rz);
-                rock.scale.set(1.2, 0.72, 1.0);
+                rock.scale.set(1.2 * s, 0.72 * s, 1.0 * s);
                 rock.rotation.set(Math.random(), Math.random(), Math.random());
-                addOutline(rock, 0.055);
+                addOutline(rock, 0.055, r < 200);
                 scene.add(rock);
 
-                const moss = new THREE.Mesh(new THREE.SphereGeometry(s * 0.65, 7, 5), mossMat);
-                moss.position.set(rx, ry + s * 0.34, rz);
-                moss.scale.set(1.1, 0.38, 0.95);
-                scene.add(moss);
+                if (biome === 'plains' || biome === 'jungle' || biome === 'swamp') {
+                    const moss = new THREE.Mesh(sharedMossGeo, mossMat);
+                    moss.position.set(rx, ry + s * 0.34, rz);
+                    moss.scale.set(1.1 * s, 0.38 * s, 0.95 * s);
+                    scene.add(moss);
+                } else if ((biome === 'mountain' && ry > 90) || (biome === 'tundra' && ry > 22)) {
+                    const snow = new THREE.Mesh(sharedMossGeo, snowCapMat);
+                    snow.position.set(rx, ry + s * 0.34, rz);
+                    snow.scale.set(1.1 * s, 0.36 * s, 0.95 * s);
+                    scene.add(snow);
+                }
                 if (s > 0.95) colliders.push({ x: rx, z: rz, r: s * 0.9 });
+                rocksPlaced++;
             }
 
             // Mines de pierre et mines de fer (cel-shaded)
@@ -2581,13 +2612,13 @@
                 pebbles.push({ group: pg, x: px, z: pz, collected: false });
                 return true;
             }
-            // Quelques cailloux bien visibles près du point de départ
+            // Quelques cailloux bien visibles près du point de départ + répartition sur tout le monde
             [[1.8, 3.2], [-2.6, 2.4], [4.2, 0.8], [-4.8, -1.2], [0.8, -4.4], [5.5, 4.5]].forEach(pt => createPebble(pt[0], pt[1]));
             let pebblesPlaced = 0, pebbleTries = 0;
-            while (pebblesPlaced < 70 && pebbleTries < 1600) {
+            while (pebblesPlaced < 240 && pebbleTries < 4500) {
                 pebbleTries++;
                 const a = Math.random() * Math.PI * 2;
-                const r = 8 + Math.random() * 680;
+                const r = pebblesPlaced < 30 ? (8 + Math.random() * 85) : (25 + Math.random() * 2220);
                 const px = Math.cos(a) * r, pz = Math.sin(a) * r;
                 if (Math.hypot(px - POND_X, pz - POND_Z) < POND_RADIUS + 1.0) continue;
                 if (createPebble(px, pz)) pebblesPlaced++;
@@ -2612,28 +2643,38 @@
             colliders.push({ x: 15 - 1.55, z: -14 - 1.55, r: 0.9 });
             colliders.push({ x: 15 + 1.55, z: -14 + 1.55, r: 0.9 });
 
-            // Touffes d'herbe denses & fleurs sauvages (zones tempérées très riches)
+            // Touffes d'herbe denses & fleurs sauvages partout sur la carte (tous biomes)
             const bladeGeo = new THREE.ConeGeometry(0.11, 0.62, 4);
             const grassMat = makeToonMat(0x538240);
             const grassLushMat = makeToonMat(0x3f7a34);
+            const grassSavannaMat = makeToonMat(0xc4a94d);
+            const grassDesertMat = makeToonMat(0x9e9a4c);
+            const grassSwampMat = makeToonMat(0x4e6638);
+            const grassTundraMat = makeToonMat(0x6f8773);
             const flowerColors = [0xfff6d6, 0xffd1dc, 0xffe066, 0xa8d8ff, 0xff9e7d, 0xdcb8ff, 0xffffff];
             const flowerMats = flowerColors.map(c => new THREE.MeshBasicMaterial({ color: c }));
             const flowerGeo = new THREE.SphereGeometry(0.095, 6, 5);
             const flowerCenterMat = new THREE.MeshBasicMaterial({ color: 0xf4c44e });
             const flowerCenterGeo = new THREE.SphereGeometry(0.045, 5, 4);
-            for (let i = 0; i < 620; i++) {
+            for (let i = 0; i < 1800; i++) {
                 const a = Math.random() * Math.PI * 2;
-                const r = i < 240 ? (3 + Math.random() * 58) : (35 + Math.random() * 260);
+                const r = i < 240 ? (3 + Math.random() * 58) : (i < 680 ? (45 + Math.random() * 340) : (180 + Math.random() * 1980));
                 const gx = Math.cos(a) * r, gz = Math.sin(a) * r;
                 const gy = getRenderedGroundY(gx, gz);
                 if (gy < WATER_LEVEL + 0.25) continue;
                 const biome = getBiome(gx, gz, gy);
-                if (biome === 'volcano' || biome === 'beach' || biome === 'desert') continue;
+                if (biome === 'volcano' || biome === 'beach' || biome === 'arctic' || biome === 'ocean') continue;
+                if (biome === 'desert' && i % 4 !== 0) continue;
                 if (getTerrainSlope(gx, gz) > 0.78) continue;
                 const tg = new THREE.Group();
                 tg.position.set(gx, gy - 0.08, gz);
                 const blades = (biome === 'plains' || biome === 'jungle') ? 4 : 3;
-                const gm = (i % 3 === 0) ? grassLushMat : grassMat;
+                let gm = (i % 3 === 0) ? grassLushMat : grassMat;
+                if (biome === 'savanna') gm = grassSavannaMat;
+                else if (biome === 'desert') gm = grassDesertMat;
+                else if (biome === 'swamp') gm = grassSwampMat;
+                else if (biome === 'tundra' || biome === 'mountain') gm = grassTundraMat;
+
                 for (let b = 0; b < blades; b++) {
                     const blade = new THREE.Mesh(bladeGeo, gm);
                     const ba = (b / blades) * Math.PI * 2 + Math.random() * 0.4;
@@ -2642,7 +2683,7 @@
                     blade.rotation.x = Math.sin(ba) * 0.16;
                     tg.add(blade);
                 }
-                if (biome === 'plains' && i % 2 === 0) {
+                if ((biome === 'plains' || biome === 'jungle') && i % 2 === 0) {
                     const count = (i % 6 === 0) ? 3 : 2;
                     const fm = flowerMats[i % flowerMats.length];
                     for (let f = 0; f < count; f++) {
@@ -2658,13 +2699,13 @@
                             tg.add(fc);
                         }
                     }
-                } else if (i % 3 === 0 && biome !== 'arctic') {
+                } else if (i % 3 === 0 && biome !== 'desert') {
                     const fl = new THREE.Mesh(flowerGeo, flowerMats[i % flowerMats.length]);
                     fl.position.set(0.18, 0.42, 0.08);
                     tg.add(fl);
                 }
                 scene.add(tg);
-                if (r < 95) grassTufts.push({ group: tg, phase: Math.random() * Math.PI * 2 });
+                if (r < 110) grassTufts.push({ group: tg, phase: Math.random() * Math.PI * 2 });
             }
 
             // Champignons cartoon sous les arbres et dans les forêts tempérées
