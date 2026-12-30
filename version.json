@@ -1,5 +1,5 @@
 {
-  "version": "2.2.0",
-  "updatedAt": "2026-12-30T23:46:00Z",
-  "notes": "Refonte organique complète du relief (déformation de domaine et transitions progressives non linéaires entre tous les paysages), fusion continue des couleurs sur le terrain et la carte, et suppression des noms sur la carte."
+  "version": "2.2.1",
+  "updatedAt": "2026-12-30T23:50:00Z",
+  "notes": "Refonte sculptée des mesas stratifiées (plateaux plats, talus évasés, falaises cannelées) et des monolithes de granit (dôme tranché & proue verticale) en remplacement des cônes primitifs."
 }
