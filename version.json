@@ -1,5 +1,5 @@
 {
-  "version": "2.2.1",
-  "updatedAt": "2026-12-30T23:50:00Z",
-  "notes": "Refonte sculptée des mesas stratifiées (plateaux plats, talus évasés, falaises cannelées) et des monolithes de granit (dôme tranché & proue verticale) en remplacement des cônes primitifs."
+  "version": "2.2.2",
+  "updatedAt": "2026-12-30T23:57:00Z",
+  "notes": "Sentiers modelés vers les plus hauts sommets et cycle de l'eau logique : sources/grottes de montagne en amont, petites et grandes cascades placées automatiquement sur les vraies chutes de dénivelé vers l'aval."
 }

@@ -1090,6 +1090,69 @@
                 return rf;
             }
 
+            // Petits sentiers en lacets rendant accessibles les plus hauts sommets et belvédères
+            const TRAIL_NETWORK = [
+                {
+                    name: 'Sentier de la Haute Vallée',
+                    pts: [[0, 0], [18, -88], [-38, -176], [42, -268], [118, -342], [198, -408]],
+                    halfW: 15
+                },
+                {
+                    name: 'Sentier des Aiguilles Glaciaires',
+                    pts: [[-110, -165], [-245, -310], [-185, -495], [-335, -735], [-275, -965], [-405, -1220]],
+                    halfW: 15
+                },
+                {
+                    name: 'Sentier de la Caldeira',
+                    pts: [[140, -70], [315, -125], [495, -225], [685, -325], [845, -410], [VOLCANO_X - 88, VOLCANO_Z + 76]],
+                    halfW: 16
+                },
+                {
+                    name: 'Sentier des Mesas Rouges',
+                    pts: [[-85, 38], [-275, -22], [-485, -92], [-685, -178], [-915, -142]],
+                    halfW: 15
+                },
+                {
+                    name: 'Sentier du Belvédère Tropical',
+                    pts: [[110, 110], [345, 255], [595, 435], [855, 615], [1110, 815]],
+                    halfW: 15
+                }
+            ];
+
+            TRAIL_NETWORK.forEach(tr => {
+                let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                for (let i = 0; i < tr.pts.length; i++) {
+                    const px = tr.pts[i][0], pz = tr.pts[i][1];
+                    if (px < minX) minX = px;
+                    if (px > maxX) maxX = px;
+                    if (pz < minZ) minZ = pz;
+                    if (pz > maxZ) maxZ = pz;
+                }
+                const pad = tr.halfW + 18;
+                tr.minX = minX - pad;
+                tr.maxX = maxX + pad;
+                tr.minZ = minZ - pad;
+                tr.maxZ = maxZ + pad;
+            });
+
+            // Retourne le facteur de proximité d'un sentier (0..1) et la fraction de progression vers le sommet
+            function getTrailFactor(x, z) {
+                let bestF = 0;
+                for (let ti = 0; ti < TRAIL_NETWORK.length; ti++) {
+                    const tr = TRAIL_NETWORK[ti];
+                    if (x < tr.minX || x > tr.maxX || z < tr.minZ || z > tr.maxZ) continue;
+                    const pts = tr.pts;
+                    for (let i = 0; i < pts.length - 1; i++) {
+                        const res = riverDistToSeg(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+                        if (res.d < tr.halfW + 14) {
+                            const f = 1 - Math.max(0, Math.min(1, (res.d - tr.halfW * 0.45) / (tr.halfW * 0.55 + 14)));
+                            if (f > bestF) bestF = f;
+                        }
+                    }
+                }
+                return bestF;
+            }
+
             // Déformation organique du domaine (2D domain warping) : supprime toute ligne droite
             function warpCoords(x, z) {
                 const wx = x
@@ -1215,7 +1278,7 @@
 
             // Relief global entièrement refait : chaque paysage apporte son architecture propre,
             // pondérée organiquement sans aucune coupure franche.
-            function getHeight(x, z) {
+            function getBaseHeight(x, z) {
                 const distCenter = Math.hypot(x, z);
                 const w = getRegionWeights(x, z);
                 const wx = w.wx, wz = w.wz;
@@ -1255,7 +1318,6 @@
                 const alpineSpire = Math.pow(ridge1, 1.5) * 128 + Math.pow(ridge2, 1.8) * 62;
                 const hGlacier = 18 + alpineSpire - fjordCarve;
 
-                // Fusion organique pondérée par les champs continus (transitions progressives et non linéaires)
                 let h = hValley * w.valley
                     + hGeothermal * w.geothermal
                     + hMesas * w.mesas
@@ -1277,12 +1339,6 @@
                     h -= t * t * 3.8;
                 }
 
-                // Réseau hydrographique creusé naturellement
-                const rf = getRiverFactor(x, z);
-                if (rf > 0) {
-                    h -= Math.pow(rf, 1.28) * 24.0;
-                }
-
                 // Canyons et gorges sinueuses
                 const canyon = getCanyonInfo(x, z);
                 if (canyon.depth > 0 || canyon.wall > 0) {
@@ -1301,13 +1357,51 @@
                     h += cone;
                 }
 
-                // Trait de côte organique et découpé (plus de cercle parfait)
+                // Trait de côte organique et découpé
                 const coastWarp = Math.sin(Math.atan2(z, x) * 5.0 + 0.6) * 210
                     + Math.cos(Math.atan2(z, x) * 9.0 - 0.9) * 95;
                 const coastStart = 2120 + coastWarp;
                 if (distCenter > coastStart) {
                     const ot = Math.min(1, (distCenter - coastStart) / 480);
                     h -= ot * ot * 64;
+                }
+
+                return h;
+            }
+
+            // Pré-calcul des altitudes douces et monotones de chaque sentier de sommet
+            TRAIL_NETWORK.forEach(tr => {
+                tr.hs = tr.pts.map(p => Math.max(WATER_LEVEL + 1.4, getBaseHeight(p[0], p[1])));
+                // Lissage en 3 passes pour garantir une pente douce et toujours franchissable
+                for (let pass = 0; pass < 3; pass++) {
+                    for (let i = 1; i < tr.hs.length - 1; i++) {
+                        tr.hs[i] = tr.hs[i - 1] * 0.28 + tr.hs[i] * 0.44 + tr.hs[i + 1] * 0.28;
+                    }
+                }
+            });
+
+            function getHeight(x, z) {
+                let h = getBaseHeight(x, z);
+
+                // Réseau hydrographique creusé naturellement le long du relief
+                const rf = getRiverFactor(x, z);
+                if (rf > 0) {
+                    h -= Math.pow(rf, 1.28) * 24.0;
+                }
+
+                // Sentiers modelés en replat doux vers les sommets les plus élevés
+                for (let ti = 0; ti < TRAIL_NETWORK.length; ti++) {
+                    const tr = TRAIL_NETWORK[ti];
+                    if (x < tr.minX || x > tr.maxX || z < tr.minZ || z > tr.maxZ) continue;
+                    const pts = tr.pts;
+                    for (let i = 0; i < pts.length - 1; i++) {
+                        const res = riverDistToSeg(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+                        if (res.d < tr.halfW + 16) {
+                            const blend = 1 - smoothStep(tr.halfW * 0.42, tr.halfW + 16, res.d);
+                            const targetH = tr.hs[i] + (tr.hs[i + 1] - tr.hs[i]) * res.t;
+                            h = h * (1 - blend * 0.88) + targetH * (blend * 0.88);
+                        }
+                    }
                 }
 
                 return h;
@@ -1368,6 +1462,12 @@
                 // Chemin ocre discret autour de la clairière de départ
                 if (Math.hypot(vx, vz) < 42 && Math.abs(vx - vz * 0.25) < 4.5) {
                     outColor.lerp(_cTmp.setHex(0xc69f62), 0.78);
+                }
+
+                // Sentiers modelés vers les sommets (terre battue / gravier naturel discret)
+                const trailF = getTrailFactor(vx, vz);
+                if (trailF > 0.08 && vy > WATER_LEVEL + 0.6) {
+                    outColor.lerp(_cTmp.setHex(0xcab286), trailF * 0.62);
                 }
 
                 // Rivage humide
@@ -2396,30 +2496,108 @@
                 });
             }
 
-            // Place une cascade exactement sur un segment du réseau hydrographique, orientée vers l'aval
-            function placeWaterfallOnRiver(riverIdx, segIdx, t, width, height, rockHex) {
-                const river = RIVER_NETWORK[riverIdx];
-                const a = river.pts[segIdx];
-                const b = river.pts[segIdx + 1];
-                const x = a[0] + (b[0] - a[0]) * t;
-                const z = a[1] + (b[1] - a[1]) * t;
-                const dx = b[0] - a[0];
-                const dz = b[1] - a[1];
-                const rotY = Math.atan2(dx, dz); // face locale +Z orientée dans le sens du courant
-                createWaterfall(x, z, rotY, width, height, rockHex);
+            // Source de montagne (petite grotte / alcôve rocheuse d'où jaillit la rivière)
+            function createSpringGrotto(x, z, rotY, rockHex, width) {
+                const gy = getBaseHeight(x, z);
+                const g = new THREE.Group();
+                g.position.set(x, gy - 1.2, z);
+                g.rotation.y = rotY;
+                const rMat = makeToonMat(rockHex, 'rock');
+                const darkMat = new THREE.MeshBasicMaterial({ color: 0x16242c });
+
+                // Arche rocheuse entourant la cavité de la source
+                const back = new THREE.Mesh(caveBlockGeo, rMat);
+                back.position.set(0, width * 0.48, -width * 0.36);
+                back.scale.set(width * 0.78, width * 0.62, width * 0.44);
+                addOutline(back, 0.03, Math.hypot(x, z) < 400);
+                g.add(back);
+                [-1, 1].forEach(side => {
+                    const wall = new THREE.Mesh(caveBlockGeo, rMat);
+                    wall.position.set(side * width * 0.46, width * 0.34, 0);
+                    wall.scale.set(width * 0.28, width * 0.44, width * 0.42);
+                    addOutline(wall, 0.035, Math.hypot(x, z) < 400);
+                    g.add(wall);
+                });
+                const mouth = new THREE.Mesh(new THREE.CircleGeometry(width * 0.36, 12), darkMat);
+                mouth.position.set(0, width * 0.28, -width * 0.12);
+                g.add(mouth);
+
+                // Bassin de source turquoise qui s'écoule vers l'aval
+                const pool = new THREE.Mesh(wfPoolGeo, wfPoolMat);
+                pool.position.set(0, 1.35, width * 0.32);
+                pool.scale.set(width * 0.62, 1, width * 0.72);
+                g.add(pool);
+                scene.add(g);
             }
 
-            // 8 cascades connectées au réseau de rivières (sources -> confluences -> océan)
-            [
-                [2, 1, 0.52, 5.2, 13.5, 0x767a7e], // Ruisseau des Séquoias (affluent)
-                [0, 0, 0.65, 8.8, 24.0, 0x6f7378], // Fleuve Ouest (montagnes amont)
-                [1, 0, 0.78, 9.5, 27.0, 0x62666c], // Affluent Alpin (montagnes Nord)
-                [0, 6, 0.45, 9.0, 22.0, 0xb85f3b], // Fleuve Ouest (Grand Canyon Est)
-                [0, 7, 0.65, 9.5, 24.0, 0x9e4b2e], // Fleuve Ouest (Grand Canyon Ouest)
-                [3, 3, 0.60, 8.8, 21.0, 0x5c6356], // Fleuve Tropical (Jungle amont)
-                [3, 5, 0.55, 9.5, 24.0, 0x545d4f], // Fleuve Tropical (Jungle aval)
-                [4, 0, 0.72, 7.8, 18.0, 0xa8763e]  // Affluent de la Savane (plateaux)
-            ].forEach(w => placeWaterfallOnRiver(w[0], w[1], w[2], w[3], w[4], w[5]));
+            // Couleur rocheuse cohérente selon la région traversée par l'eau
+            function getRiverRockHex(x, z) {
+                const w = getRegionWeights(x, z);
+                if (w.mesas >= w.valley && w.mesas >= w.lagoon) return 0xb85f3b;
+                if (w.lagoon >= w.valley && w.lagoon >= w.geothermal) return 0x546350;
+                if (w.geothermal >= w.valley && w.geothermal >= w.glacier) return 0x59514a;
+                if (w.saltbasin >= w.valley) return 0xa8763e;
+                if (w.glacier >= w.valley) return 0x7c8e99;
+                return 0x6f7378;
+            }
+
+            // 1) Placer une petite grotte / source de montagne à l'origine de chaque rivière
+            RIVER_NETWORK.forEach(r => {
+                const a = r.pts[0];
+                const b = r.pts[1];
+                const rotY = Math.atan2(b[0] - a[0], b[1] - a[1]);
+                createSpringGrotto(a[0], a[1], rotY, getRiverRockHex(a[0], a[1]), Math.max(8, r.wStart * 0.85));
+            });
+
+            // 2) Détection physique des cascades le long du relief réel (amont -> aval) :
+            // petites chutes (dénivelé modéré) et grandes chutes (falaises / canyons)
+            const placedWfCoords = [];
+            RIVER_NETWORK.forEach(r => {
+                const pts = r.pts;
+                const segCount = pts.length - 1;
+                for (let i = 0; i < segCount; i++) {
+                    const a = pts[i], b = pts[i + 1];
+                    const dx = b[0] - a[0], dz = b[1] - a[1];
+                    const segLen = Math.hypot(dx, dz);
+                    if (segLen < 30) continue;
+                    const rotY = Math.atan2(dx, dz); // orientée strictement vers l'aval
+                    const stepLen = 42;
+                    const steps = Math.max(1, Math.floor(segLen / stepLen));
+
+                    for (let s = 0; s < steps; s++) {
+                        const t0 = s / steps;
+                        const t1 = (s + 1) / steps;
+                        const x0 = a[0] + dx * t0, z0 = a[1] + dz * t0;
+                        const x1 = a[0] + dx * t1, z1 = a[1] + dz * t1;
+                        const h0 = getBaseHeight(x0, z0);
+                        const h1 = getBaseHeight(x1, z1);
+                        const drop = h0 - h1;
+
+                        // Seulement sur une vraie descente vers la mer (au-dessus du niveau marin)
+                        if (drop >= 4.8 && h1 > WATER_LEVEL - 1.0) {
+                            const mx = (x0 + x1) * 0.5;
+                            const mz = (z0 + z1) * 0.5;
+                            // Espacement minimal pour éviter d'empiler deux cascades au même endroit
+                            let tooClose = false;
+                            for (let k = 0; k < placedWfCoords.length; k++) {
+                                if (Math.hypot(mx - placedWfCoords[k][0], mz - placedWfCoords[k][1]) < 130) {
+                                    tooClose = true;
+                                    break;
+                                }
+                            }
+                            if (tooClose) continue;
+
+                            const frac = (i + (t0 + t1) * 0.5) / segCount;
+                            const riverW = r.wStart + (r.wEnd - r.wStart) * frac;
+                            const isBig = drop >= 14;
+                            const wfWidth = Math.max(4.5, Math.min(isBig ? 14.5 : 8.5, riverW * 0.55));
+                            const wfHeight = Math.max(6.0, Math.min(34.0, drop * 1.18));
+                            createWaterfall(mx, mz, rotY, wfWidth, wfHeight, getRiverRockHex(mx, mz));
+                            placedWfCoords.push([mx, mz]);
+                        }
+                    }
+                }
+            });
 
             // =================================================================
             // 6b. MONUMENTS NATURELS ICONIQUES (6 GRANDS PAYSAGES RÉELS)
@@ -4688,6 +4866,31 @@
                 };
                 drawRiverNetworkPass('#1f5c78', 2.0);
                 drawRiverNetworkPass('#3da9e0', 0);
+                // Sources de montagne (petites grottes d'où naissent les rivières)
+                RIVER_NETWORK.forEach(r => {
+                    const sx = toMapX(r.pts[0][0]);
+                    const sy = toMapY(r.pts[0][1]);
+                    octx.fillStyle = '#c8f6ff';
+                    octx.strokeStyle = '#1f5c78';
+                    octx.lineWidth = 1.6;
+                    octx.beginPath();
+                    octx.arc(sx, sy, 3.6, 0, Math.PI * 2);
+                    octx.fill();
+                    octx.stroke();
+                });
+                // Sentiers modelés vers les sommets (pointillés ocre discrets)
+                octx.setLineDash([5, 4]);
+                octx.strokeStyle = 'rgba(232, 206, 146, 0.88)';
+                octx.lineWidth = 2.0;
+                TRAIL_NETWORK.forEach(tr => {
+                    octx.beginPath();
+                    octx.moveTo(toMapX(tr.pts[0][0]), toMapY(tr.pts[0][1]));
+                    for (let i = 1; i < tr.pts.length; i++) {
+                        octx.lineTo(toMapX(tr.pts[i][0]), toMapY(tr.pts[i][1]));
+                    }
+                    octx.stroke();
+                });
+                octx.setLineDash([]);
                 octx.restore();
 
                 // Repères des cascades dans les différentes régions
