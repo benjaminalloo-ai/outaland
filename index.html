@@ -3837,28 +3837,28 @@
                 });
             }
 
-            // Traces de pieds humides quand le personnage sort de l'eau (5 orteils)
+            // Traces de pieds humides quand le personnage sort de l'eau (pieds larges à 5 orteils)
             const footprintCanvas = document.createElement('canvas');
-            footprintCanvas.width = 64;
+            footprintCanvas.width = 80;
             footprintCanvas.height = 96;
             const fctx = footprintCanvas.getContext('2d');
             fctx.fillStyle = '#241a13';
-            // Talon
+            // Talon large
             fctx.beginPath();
-            fctx.ellipse(32, 74, 13, 14, 0, 0, Math.PI * 2);
+            fctx.ellipse(40, 74, 19, 15, 0, 0, Math.PI * 2);
             fctx.fill();
-            // Avant-pied / plante
+            // Avant-pied / plante large
             fctx.beginPath();
-            fctx.ellipse(32, 42, 16, 20, 0, 0, Math.PI * 2);
+            fctx.ellipse(40, 44, 26, 22, 0, 0, Math.PI * 2);
             fctx.fill();
-            // 5 orteils
-            [[16, 19, 4.5, 6.2], [24, 13, 4.2, 6.0], [32, 10, 4.1, 6.0], [40, 12, 3.8, 5.5], [47, 17, 3.4, 4.8]].forEach(t => {
+            // 5 orteils bien écartés et arrondis
+            [[16, 21, 5.8, 7.2], [28, 13, 5.6, 7.0], [40, 10, 5.4, 6.8], [52, 13, 5.2, 6.5], [64, 20, 4.8, 6.0]].forEach(t => {
                 fctx.beginPath();
                 fctx.ellipse(t[0], t[1], t[2], t[3], 0, 0, Math.PI * 2);
                 fctx.fill();
             });
             const footprintTex = new THREE.CanvasTexture(footprintCanvas);
-            const footprintGeo = new THREE.PlaneGeometry(0.42, 0.64);
+            const footprintGeo = new THREE.PlaneGeometry(0.62, 0.70);
             footprintGeo.rotateX(-Math.PI / 2);
 
             function spawnFootprint(x, z, rotY, side, wetness) {
@@ -3880,7 +3880,8 @@
                 const hz = getRenderedGroundY(x, z + e) - getRenderedGroundY(x, z - e);
                 const normal = new THREE.Vector3(-hx, 2 * e, -hz).normalize();
                 const qSlope = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
-                const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+                // + Math.PI car rotateX(-PI/2) oriente les orteils vers -Z alors que le joueur avance vers +Z
+                const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY + Math.PI);
                 mesh.quaternion.copy(qSlope).multiply(qYaw);
                 // Symétrie gauche/droite pour des traces naturelles
                 mesh.scale.x = side > 0 ? 1 : -1;
