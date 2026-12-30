@@ -1259,8 +1259,90 @@
                 trees.push({ group: group, x: tx, z: tz, scale: s, chopped: false, collider: colObj });
             }
 
+            // Arbres fruitiers cartoon cel-shaded (pommier, oranger, citronnier, poirier, cerisier)
+            const FRUIT_TYPES = [
+                { name: 'apple', canopy: 0x4e9a3d, fruit: 0xe63946, scale: [1, 0.95, 1] },
+                { name: 'orange', canopy: 0x3e8c3d, fruit: 0xff8c1a, scale: [1, 1, 1] },
+                { name: 'lemon', canopy: 0x56a33e, fruit: 0xffdf33, scale: [0.85, 1.15, 0.85] },
+                { name: 'pear', canopy: 0x5aa346, fruit: 0xb7d93d, scale: [0.9, 1.2, 0.9] },
+                { name: 'cherry', canopy: 0x478c3a, fruit: 0xc1121f, scale: [0.85, 0.85, 0.85] }
+            ];
+            const fruitCanopyMats = FRUIT_TYPES.map(ft => makeToonMat(ft.canopy));
+            const fruitOrbMats = FRUIT_TYPES.map(ft => makeToonMat(ft.fruit));
+            const sharedFruitGeo = new THREE.SphereGeometry(0.24, 8, 6);
+
+            function createFruitTree(x, z, scale, typeIdx) {
+                const y = getRenderedGroundY(x, z);
+                if (y < WATER_LEVEL + 0.5) return false;
+                const ft = FRUIT_TYPES[typeIdx % FRUIT_TYPES.length];
+                const g = new THREE.Group();
+                g.position.set(x, y - 0.12, z);
+                g.rotation.y = Math.random() * Math.PI * 2;
+
+                const trunk = new THREE.Mesh(sharedOakTrunkGeo, trunkOakMat);
+                trunk.position.y = 1.65 * scale;
+                trunk.scale.setScalar(scale);
+                addOutline(trunk, 0.055);
+                g.add(trunk);
+
+                const cMat = fruitCanopyMats[typeIdx % fruitCanopyMats.length];
+                const fMat = fruitOrbMats[typeIdx % fruitOrbMats.length];
+                const puffs = [
+                    [0, 3.85, 0, 1.8],
+                    [-1.1, 3.3, 0.55, 1.22],
+                    [1.1, 3.35, -0.45, 1.22],
+                    [0.3, 4.85, 0.2, 1.26],
+                    [-0.5, 3.4, -0.9, 1.12]
+                ];
+                puffs.forEach(p => {
+                    const puff = new THREE.Mesh(sharedPuffGeo, cMat);
+                    puff.position.set(p[0] * scale, p[1] * scale, p[2] * scale);
+                    puff.scale.set(p[3] * scale, p[3] * 0.86 * scale, p[3] * scale);
+                    addOutline(puff, 0.045);
+                    g.add(puff);
+                });
+
+                // 8 fruits bien visibles autour du feuillage
+                for (let f = 0; f < 8; f++) {
+                    const ang = (f / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+                    const fy = (f % 2 === 0 ? 3.55 : 4.25) + (Math.random() - 0.5) * 0.35;
+                    const fr = (f % 2 === 0 ? 1.72 : 1.48);
+                    const fruit = new THREE.Mesh(sharedFruitGeo, fMat);
+                    fruit.position.set(Math.cos(ang) * fr * scale, fy * scale, Math.sin(ang) * fr * scale);
+                    fruit.scale.set(ft.scale[0] * scale, ft.scale[1] * scale, ft.scale[2] * scale);
+                    addOutline(fruit, 0.07);
+                    g.add(fruit);
+                }
+
+                registerFloraGroup(g, x, z, scale, 0.72 * scale);
+                return true;
+            }
+
+            // Quelques arbres fruitiers visibles dès le point de départ
+            createFruitTree(10.5, 10.5, 1.05, 0);  // Pommier
+            createFruitTree(-9.0, 18.5, 1.0, 1);   // Oranger
+            createFruitTree(18.5, -2.5, 1.0, 2);   // Citronnier
+            createFruitTree(-18.0, -3.5, 1.08, 3); // Poirier
+            createFruitTree(6.0, -14.5, 0.98, 4);  // Cerisier
+
+            let fruitTreesPlaced = 0, fruitTries = 0;
+            while (fruitTreesPlaced < 140 && fruitTries < 2200) {
+                fruitTries++;
+                const angle = Math.random() * Math.PI * 2;
+                const rad = 24 + Math.random() * 1950;
+                const tx = Math.cos(angle) * rad;
+                const tz = Math.sin(angle) * rad;
+                const ty = getHeight(tx, tz);
+                if (ty < WATER_LEVEL + 1.0) continue;
+                const biome = getBiome(tx, tz, ty);
+                if (biome !== 'plains' && biome !== 'jungle' && biome !== 'savanna') continue;
+                if (rad < 70 && !isSpotClearForTree(tx, tz)) continue;
+                const typeIdx = biome === 'jungle' ? (1 + (fruitTreesPlaced % 2)) : (fruitTreesPlaced % FRUIT_TYPES.length);
+                if (createFruitTree(tx, tz, 0.9 + Math.random() * 0.45, typeIdx)) fruitTreesPlaced++;
+            }
+
             let treesPlaced = 0, tries = 0;
-            while (treesPlaced < 1250 && tries < 10500) {
+            while (treesPlaced < 2400 && tries < 22000) {
                 tries++;
                 const angle = Math.random() * Math.PI * 2;
                 const rad = 12 + Math.random() * 2380;
@@ -1566,8 +1648,8 @@
                 let baseY = y;
 
                 if (type === 'rabbit') {
-                    built = makeQuadruped(0xded7ce, 0xffffff, 0.42, { ears: true, legH: 0.42, bl: 0.95 });
-                    mode = 'hop'; speed = 2.2; radius = 10 + Math.random() * 8;
+                    built = makeQuadruped(0xded7ce, 0xffffff, 0.44, { ears: true, legH: 0.42, bl: 0.95 });
+                    mode = 'walk'; speed = 1.65; radius = 12 + Math.random() * 10;
                 } else if (type === 'crab') {
                     const g = new THREE.Group();
                     const cMat = makeToonMat(0xd94c38);
@@ -1673,9 +1755,18 @@
                     rw: built.rw || null,
                     homeX: x,
                     homeZ: z,
+                    curX: x,
+                    curZ: z,
                     baseY: baseY,
                     radius: radius,
                     speed: speed,
+                    curSpeed: mode === 'fly' || mode === 'swim' ? speed : speed * 0.7,
+                    heading: Math.random() * Math.PI * 2,
+                    targetHeading: Math.random() * Math.PI * 2,
+                    turnTimer: 2 + Math.random() * 4,
+                    walkTimer: 4 + Math.random() * 6,
+                    pauseTimer: 0,
+                    strideTime: Math.random() * Math.PI * 2,
                     angle: Math.random() * Math.PI * 2,
                     phase: Math.random() * Math.PI * 2
                 });
@@ -1720,33 +1811,79 @@
                 }
             });
 
-            // Buissons cartoon denses adaptés aux plaines et montagnes
+            // Buissons cartoon denses, buissons à baies & fougères adaptés à chaque biome
             const bushGeo = new THREE.SphereGeometry(0.85, 8, 6);
-            const bushMats = [makeToonMat(0x4A7C3F), makeToonMat(0x5E8F4B), makeToonMat(0x3D6938)];
+            const bushMats = [
+                makeToonMat(0x4a7c3f), // plaine
+                makeToonMat(0x5e8f4b), // plaine claire
+                makeToonMat(0x3d6938), // montagne
+                makeToonMat(0x286e33), // jungle
+                makeToonMat(0x9a8f3d), // savane
+                makeToonMat(0x58663a), // marécage
+                makeToonMat(0xcde0ea)  // toundra givrée
+            ];
+            const berryMat = makeToonMat(0xd62828);
+            const berryPurpleMat = makeToonMat(0x7b2cbf);
+            const sharedBerryGeo = new THREE.SphereGeometry(0.14, 6, 5);
+            const sharedFernGeo = new THREE.ConeGeometry(0.32, 1.35, 4);
+
             let bushesPlaced = 0, bushTries = 0;
-            while (bushesPlaced < 220 && bushTries < 1200) {
+            while (bushesPlaced < 650 && bushTries < 5000) {
                 bushTries++;
                 const a = Math.random() * Math.PI * 2;
-                const r = 6 + Math.random() * 480;
+                const r = bushTries < 600 ? (6 + Math.random() * 140) : (18 + Math.random() * 2150);
                 const bx = Math.cos(a) * r, bz = Math.sin(a) * r;
-                const by = getHeight(bx, bz);
-                if (by < WATER_LEVEL + 0.6) continue;
+                const by = getRenderedGroundY(bx, bz);
+                if (by < WATER_LEVEL + 0.5) continue;
                 const biome = getBiome(bx, bz, by);
-                if (biome === 'volcano' || biome === 'beach' || biome === 'desert') continue;
+                if (biome === 'volcano' || biome === 'beach' || biome === 'arctic' || biome === 'ocean') continue;
+                if (biome === 'desert' && Math.random() > 0.2) continue;
                 if (r < 35 && !isSpotClearForTree(bx, bz)) continue;
+
                 const bg = new THREE.Group();
-                const s = 0.65 + Math.random() * 0.85;
-                bg.position.set(bx, by + 0.25 * s, bz);
-                const mat = biome === 'mountain' ? bushMats[2] : bushMats[bushesPlaced % 2];
-                const main = new THREE.Mesh(bushGeo, mat);
-                main.scale.set(1.25 * s, 0.82 * s, 1.15 * s);
-                addOutline(main, 0.05);
-                bg.add(main);
-                const side = new THREE.Mesh(bushGeo, mat);
-                side.position.set(0.65 * s, -0.1 * s, 0.2 * s);
-                side.scale.set(0.8 * s, 0.6 * s, 0.8 * s);
-                addOutline(side, 0.05);
-                bg.add(side);
+                const s = 0.65 + Math.random() * 0.9;
+                if (biome === 'jungle' || biome === 'swamp') {
+                    // Fougère luxuriante en éventail
+                    bg.position.set(bx, by, bz);
+                    const fMat = biome === 'jungle' ? bushMats[3] : bushMats[5];
+                    for (let f = 0; f < 5; f++) {
+                        const fa = (f / 5) * Math.PI * 2 + Math.random() * 0.2;
+                        const frond = new THREE.Mesh(sharedFernGeo, fMat);
+                        frond.position.set(Math.cos(fa) * 0.35 * s, 0.45 * s, Math.sin(fa) * 0.35 * s);
+                        frond.rotation.z = -Math.cos(fa) * 0.72;
+                        frond.rotation.x = Math.sin(fa) * 0.72;
+                        frond.scale.setScalar(s);
+                        addOutline(frond, 0.045);
+                        bg.add(frond);
+                    }
+                } else {
+                    bg.position.set(bx, by + 0.25 * s, bz);
+                    let mat = bushMats[bushesPlaced % 2];
+                    if (biome === 'mountain') mat = bushMats[2];
+                    else if (biome === 'savanna' || biome === 'desert') mat = bushMats[4];
+                    else if (biome === 'tundra') mat = bushMats[6];
+
+                    const main = new THREE.Mesh(bushGeo, mat);
+                    main.scale.set(1.25 * s, 0.82 * s, 1.15 * s);
+                    addOutline(main, 0.05);
+                    bg.add(main);
+                    const side = new THREE.Mesh(bushGeo, mat);
+                    side.position.set(0.65 * s, -0.1 * s, 0.2 * s);
+                    side.scale.set(0.8 * s, 0.6 * s, 0.8 * s);
+                    addOutline(side, 0.05);
+                    bg.add(side);
+
+                    // Petites baies colorées sur une partie des buissons de plaine
+                    if (biome === 'plains' && bushesPlaced % 3 === 0) {
+                        const bMat = bushesPlaced % 2 === 0 ? berryMat : berryPurpleMat;
+                        [[-0.35, 0.38, 0.72], [0.22, 0.52, 0.62], [0.68, 0.16, 0.64], [-0.08, 0.18, 0.86]].forEach(bp => {
+                            const berry = new THREE.Mesh(sharedBerryGeo, bMat);
+                            berry.position.set(bp[0] * s, bp[1] * s, bp[2] * s);
+                            berry.scale.setScalar(s);
+                            bg.add(berry);
+                        });
+                    }
+                }
                 scene.add(bg);
                 bushesPlaced++;
             }
@@ -3112,38 +3249,108 @@
                         b.rw.rotation.y = -flap;
                     });
                     animals.forEach(an => {
-                        an.angle += (an.speed / Math.max(4, an.radius)) * dt;
-                        const ax = an.homeX + Math.cos(an.angle) * an.radius;
-                        const az = an.homeZ + Math.sin(an.angle) * an.radius;
-                        let ay = an.baseY;
                         if (an.mode === 'fly') {
-                            ay = an.baseY + Math.sin(elapsed * 1.9 + an.phase) * 1.8;
+                            an.angle += (an.speed / Math.max(4, an.radius)) * dt;
+                            const ax = an.homeX + Math.cos(an.angle) * an.radius;
+                            const az = an.homeZ + Math.sin(an.angle) * an.radius;
+                            const ay = an.baseY + Math.sin(elapsed * 1.9 + an.phase) * 1.8;
                             if (an.lw && an.rw) {
-                                const flap = Math.sin(elapsed * 14 + an.phase) * 0.7;
+                                const flap = Math.sin(elapsed * 12 + an.phase) * 0.65;
                                 an.lw.rotation.z = flap;
                                 an.rw.rotation.z = -flap;
                             }
-                        } else if (an.mode === 'swim') {
-                            const arc = Math.sin(elapsed * 1.7 + an.phase);
-                            ay = WATER_LEVEL - 0.1 + Math.max(0, arc) * 1.65;
-                            an.group.rotation.x = -Math.cos(elapsed * 1.7 + an.phase) * 0.45;
-                        } else if (an.mode === 'hop') {
-                            ay = getHeight(ax, az) + Math.abs(Math.sin(elapsed * 5.2 + an.phase)) * 0.55;
-                        } else if (an.mode === 'waddle') {
-                            ay = getHeight(ax, az);
-                            an.group.rotation.z = Math.sin(elapsed * 6.5 + an.phase) * 0.14;
-                        } else {
-                            ay = getHeight(ax, az);
-                            if (an.legs.length === 4) {
-                                const stride = Math.sin(elapsed * 4.5 + an.phase) * 0.45;
-                                an.legs[0].rotation.x = stride;
-                                an.legs[1].rotation.x = -stride;
-                                an.legs[2].rotation.x = -stride;
-                                an.legs[3].rotation.x = stride;
-                            }
+                            an.group.position.set(ax, ay, az);
+                            an.group.rotation.y = -an.angle;
+                            return;
                         }
-                        an.group.position.set(ax, ay, az);
-                        an.group.rotation.y = -an.angle + (an.mode === 'scuttle' ? Math.PI * 0.5 : 0);
+                        if (an.mode === 'swim') {
+                            an.angle += (an.speed / Math.max(4, an.radius)) * dt;
+                            const ax = an.homeX + Math.cos(an.angle) * an.radius;
+                            const az = an.homeZ + Math.sin(an.angle) * an.radius;
+                            const arc = Math.sin(elapsed * 1.7 + an.phase);
+                            const ay = WATER_LEVEL - 0.1 + Math.max(0, arc) * 1.45;
+                            an.group.rotation.x = -Math.cos(elapsed * 1.7 + an.phase) * 0.4;
+                            an.group.position.set(ax, ay, az);
+                            an.group.rotation.y = -an.angle;
+                            return;
+                        }
+
+                        // Animaux terrestres : promenade naturelle avec pauses pour brouter / observer
+                        if (an.pauseTimer > 0) {
+                            an.pauseTimer -= dt;
+                            an.curSpeed += (0 - an.curSpeed) * Math.min(1, dt * 5);
+                            if (an.pauseTimer <= 0) {
+                                an.walkTimer = 3.5 + Math.random() * 6.5;
+                                // Choisit une nouvelle direction douce autour de son territoire
+                                const toHomeX = an.homeX - an.curX;
+                                const toHomeZ = an.homeZ - an.curZ;
+                                const distHome = Math.hypot(toHomeX, toHomeZ);
+                                if (distHome > an.radius) {
+                                    an.targetHeading = Math.atan2(toHomeX, toHomeZ) + (Math.random() - 0.5) * 0.8;
+                                } else {
+                                    an.targetHeading = an.heading + (Math.random() - 0.5) * 2.2;
+                                }
+                            }
+                        } else {
+                            an.walkTimer -= dt;
+                            an.turnTimer -= dt;
+                            if (an.turnTimer <= 0) {
+                                an.turnTimer = 2.0 + Math.random() * 3.5;
+                                const toHomeX = an.homeX - an.curX;
+                                const toHomeZ = an.homeZ - an.curZ;
+                                if (Math.hypot(toHomeX, toHomeZ) > an.radius) {
+                                    an.targetHeading = Math.atan2(toHomeX, toHomeZ) + (Math.random() - 0.5) * 0.6;
+                                } else {
+                                    an.targetHeading = an.heading + (Math.random() - 0.5) * 1.2;
+                                }
+                            }
+                            if (an.walkTimer <= 0) {
+                                an.pauseTimer = 1.6 + Math.random() * 3.2;
+                            }
+                            an.curSpeed += (an.speed - an.curSpeed) * Math.min(1, dt * 3.5);
+                        }
+
+                        // Virage progressif fluide
+                        let hDiff = an.targetHeading - an.heading;
+                        while (hDiff > Math.PI) hDiff -= Math.PI * 2;
+                        while (hDiff < -Math.PI) hDiff += Math.PI * 2;
+                        an.heading += hDiff * Math.min(1, dt * 2.5);
+
+                        const nx = an.curX + Math.sin(an.heading) * an.curSpeed * dt;
+                        const nz = an.curZ + Math.cos(an.heading) * an.curSpeed * dt;
+                        const ny = getRenderedGroundY(nx, nz);
+
+                        // Garde les animaux terrestres hors de l'eau
+                        if (ny >= WATER_LEVEL + 0.15) {
+                            an.curX = nx;
+                            an.curZ = nz;
+                        } else {
+                            an.targetHeading = Math.atan2(an.homeX - an.curX, an.homeZ - an.curZ);
+                            an.heading = an.targetHeading;
+                        }
+
+                        const gy = getRenderedGroundY(an.curX, an.curZ);
+                        const movingRatio = Math.min(1, an.curSpeed / Math.max(0.2, an.speed));
+                        an.strideTime += dt * (an.curSpeed * 3.4);
+
+                        if (an.legs.length === 4) {
+                            // Démarche quadrupède diagonale fluide (zéro saut de puce)
+                            const stride = Math.sin(an.strideTime) * 0.42 * movingRatio;
+                            an.legs[0].rotation.x = stride;
+                            an.legs[1].rotation.x = -stride;
+                            an.legs[2].rotation.x = -stride;
+                            an.legs[3].rotation.x = stride;
+                            an.group.rotation.z = Math.sin(an.strideTime * 0.5) * 0.025 * movingRatio;
+                            an.group.position.set(an.curX, gy + Math.abs(Math.sin(an.strideTime)) * 0.025 * movingRatio, an.curZ);
+                        } else if (an.mode === 'waddle') {
+                            an.group.rotation.z = Math.sin(an.strideTime * 1.4) * 0.09 * movingRatio;
+                            an.group.position.set(an.curX, gy, an.curZ);
+                        } else {
+                            an.group.rotation.z = 0;
+                            an.group.position.set(an.curX, gy, an.curZ);
+                        }
+
+                        an.group.rotation.y = an.heading + (an.mode === 'scuttle' ? Math.PI * 0.5 : 0);
                     });
                     goldenSpores.forEach(s => {
                         s.mesh.position.y = s.by + Math.sin(elapsed * s.speed + s.phase) * 0.65;
