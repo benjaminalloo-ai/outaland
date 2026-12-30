@@ -572,6 +572,7 @@
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block border border-[#2A1E1A]" style="background:#b55d3c"></i>Canyons</span>
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block border border-[#2A1E1A]" style="background:#3a2824"></i>Falaises</span>
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block border border-[#2A1E1A]" style="background:#4ee6d4"></i>Grottes</span>
+                <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block border border-[#2A1E1A]" style="background:#8ce8ff"></i>Cascades</span>
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block border border-[#2A1E1A]" style="background:#eef6fb"></i>Pôle</span>
             </div>
         </div>
@@ -1036,6 +1037,30 @@
                     const dj = Math.abs(z - jz);
                     const fade = Math.min(1, Math.min((x - 120) / 90, (1850 - x) / 140));
                     rf = Math.max(rf, Math.max(0, 1 - dj / 28) * fade * 0.84);
+                }
+
+                // 5. Rivière du Grand Canyon du Désert (Ouest)
+                if (x >= -1500 && x <= -320) {
+                    const cz = 80 + Math.sin(x * 0.0042) * 195 + Math.cos(x * 0.0095) * 65;
+                    const dc = Math.abs(z - cz);
+                    const fade = Math.min(1, Math.min((x + 1500) / 140, (-320 - x) / 140));
+                    rf = Math.max(rf, Math.max(0, 1 - dc / 26) * fade * 0.88);
+                }
+
+                // 6. Rivière boréale de la Toundra (Nord-Ouest -> mer)
+                if (x >= -1850 && x <= -480 && z >= -1180 && z <= -360) {
+                    const tz = -740 + Math.sin(x * 0.0046) * 135 + Math.cos(x * 0.011) * 40;
+                    const dt = Math.abs(z - tz);
+                    const fade = Math.min(1, Math.min((x + 1850) / 140, (-480 - x) / 120));
+                    rf = Math.max(rf, Math.max(0, 1 - dt / 24) * fade * 0.80);
+                }
+
+                // 7. Rivière du Marécage / Savane (Sud-Ouest)
+                if (z >= 460 && z <= 1650 && x >= -1450 && x <= -200) {
+                    const mx = -780 + Math.sin(z * 0.0048) * 145 + Math.cos(z * 0.009) * 45;
+                    const dm = Math.abs(x - mx);
+                    const fade = Math.min(1, Math.min((z - 460) / 110, (1650 - z) / 140));
+                    rf = Math.max(rf, Math.max(0, 1 - dm / 26) * fade * 0.78);
                 }
 
                 return rf;
@@ -2211,6 +2236,109 @@
                 [140, -1040, -0.4]
             ];
             mountainCaveSpots.forEach(s => createCave(s[0], s[1], s[2], 'mountain'));
+
+            // Cascades animées dans les différentes régions (rocher, rideau d'eau, bassin et brume)
+            const waterfalls = [];
+            const wfCanvas = document.createElement('canvas');
+            wfCanvas.width = 128;
+            wfCanvas.height = 256;
+            const wfCtx = wfCanvas.getContext('2d');
+            wfCtx.fillStyle = '#4bbbe6';
+            wfCtx.fillRect(0, 0, 128, 256);
+            for (let i = 0; i < 48; i++) {
+                const x = Math.random() * 128;
+                const y = Math.random() * 256;
+                const h = 36 + Math.random() * 88;
+                const w = 2 + Math.random() * 7;
+                wfCtx.fillStyle = i % 2 === 0 ? 'rgba(230,249,255,0.72)' : 'rgba(130,224,250,0.58)';
+                wfCtx.fillRect(x, y, w, h);
+                if (y + h > 256) wfCtx.fillRect(x, y - 256, w, h);
+            }
+            const wfTex = new THREE.CanvasTexture(wfCanvas);
+            wfTex.wrapS = THREE.RepeatWrapping;
+            wfTex.wrapT = THREE.RepeatWrapping;
+
+            const wfMistGeo = new THREE.SphereGeometry(1, 7, 6);
+            const wfPoolGeo = new THREE.CircleGeometry(1, 20);
+            wfPoolGeo.rotateX(-Math.PI / 2);
+            const wfPoolMat = new THREE.MeshBasicMaterial({ color: 0xbef2ff, transparent: true, opacity: 0.58, depthWrite: false });
+            const wfMistMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false });
+
+            function createWaterfall(x, z, rotY, width, height, rockHex) {
+                const baseY = getMinGroundY(x, z, width * 0.65);
+                const g = new THREE.Group();
+                g.position.set(x, baseY - 0.3, z);
+                g.rotation.y = rotY;
+
+                // Paroi rocheuse en escalier derrière la cascade
+                const rMat = makeToonMat(rockHex);
+                const cliff = new THREE.Mesh(caveBlockGeo, rMat);
+                cliff.position.set(0, height * 0.48, -width * 0.42);
+                cliff.scale.set(width * 0.72, height * 0.62, width * 0.42);
+                addOutline(cliff, 0.03, Math.hypot(x, z) < 350);
+                g.add(cliff);
+
+                [-1, 1].forEach(side => {
+                    const pillar = new THREE.Mesh(caveBlockGeo, rMat);
+                    pillar.position.set(side * width * 0.58, height * 0.40, -width * 0.14);
+                    pillar.scale.set(width * 0.28, height * 0.52, width * 0.32);
+                    addOutline(pillar, 0.035, Math.hypot(x, z) < 350);
+                    g.add(pillar);
+                });
+
+                // Rideau d'eau animé (texture qui défile vers le bas)
+                const curtainTex = wfTex.clone();
+                curtainTex.needsUpdate = true;
+                curtainTex.repeat.set(Math.max(1, width / 5), Math.max(1, height / 11));
+                const curtainMat = new THREE.MeshBasicMaterial({
+                    map: curtainTex,
+                    transparent: true,
+                    opacity: 0.88,
+                    side: THREE.DoubleSide
+                });
+                const curtain = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.88, height * 0.96), curtainMat);
+                curtain.position.set(0, height * 0.48, 0.25);
+                curtain.rotation.x = -0.06;
+                g.add(curtain);
+
+                // Bassin d'écume à la base
+                const pool = new THREE.Mesh(wfPoolGeo, wfPoolMat);
+                pool.position.set(0, 0.38, width * 0.35);
+                pool.scale.set(width * 0.95, 1, width * 0.72);
+                g.add(pool);
+
+                // Panaches de brume animés au pied de la chute
+                const mists = [];
+                for (let m = 0; m < 4; m++) {
+                    const puff = new THREE.Mesh(wfMistGeo, wfMistMat);
+                    puff.position.set((m - 1.5) * width * 0.24, 1.1, 0.95);
+                    puff.scale.setScalar(width * 0.20);
+                    g.add(puff);
+                    mists.push({ mesh: puff, phase: Math.random() * Math.PI * 2, baseX: (m - 1.5) * width * 0.24 });
+                }
+
+                scene.add(g);
+                waterfalls.push({
+                    x: x,
+                    z: z,
+                    tex: curtainTex,
+                    speed: 0.85 + Math.random() * 0.45,
+                    mists: mists,
+                    baseScale: width * 0.20
+                });
+            }
+
+            // 8 cascades réparties dans les régions du monde
+            [
+                [56, -78, -0.6, 5.2, 13.5, 0x767a7e],      // Clairière / lisière des séquoias (proche départ)
+                [-640, 120, 0.2, 8.5, 22.0, 0xb85f3b],     // Grand Canyon du Désert (1)
+                [-980, 40, -0.3, 9.0, 24.0, 0x9e4b2e],     // Grand Canyon du Désert (2)
+                [-160, -680, 0.1, 10.5, 29.0, 0x6f7378],   // Montagnes alpines (1)
+                [280, -760, -0.4, 11.0, 32.0, 0x62666c],   // Montagnes alpines (2)
+                [610, 520, -2.1, 8.8, 21.0, 0x5c6356],     // Jungle tropicale (1)
+                [960, 690, -1.6, 9.5, 24.0, 0x545d4f],     // Jungle tropicale (2)
+                [120, 880, 2.8, 7.8, 18.0, 0xa8763e]       // Savane (plateaux)
+            ].forEach(w => createWaterfall(w[0], w[1], w[2], w[3], w[4], w[5]));
 
             let treesPlaced = 0, tries = 0;
             while (treesPlaced < 1650 && tries < 15000) {
@@ -4146,6 +4274,19 @@
                     octx.restore();
                 });
 
+                // Repères des cascades dans les différentes régions
+                waterfalls.forEach(wf => {
+                    const wx = toMapX(wf.x);
+                    const wy = toMapY(wf.z);
+                    octx.fillStyle = '#8ce8ff';
+                    octx.strokeStyle = '#1f5c78';
+                    octx.lineWidth = 1.8;
+                    octx.beginPath();
+                    octx.arc(wx, wy, 4.6, 0, Math.PI * 2);
+                    octx.fill();
+                    octx.stroke();
+                });
+
                 // Petite mare de départ
                 octx.fillStyle = '#5ac0e0';
                 octx.beginPath();
@@ -5466,6 +5607,16 @@
                     goldenSpores.forEach(s => {
                         s.mesh.position.y = s.by + Math.sin(elapsed * s.speed + s.phase) * 0.65;
                         s.mesh.position.x = s.bx + Math.cos(elapsed * 0.4 + s.phase) * 0.9;
+                    });
+                    waterfalls.forEach(wf => {
+                        wf.tex.offset.y += dt * wf.speed;
+                        for (let m = 0; m < wf.mists.length; m++) {
+                            const puff = wf.mists[m];
+                            const cycle = (elapsed * 0.65 + puff.phase) % 1;
+                            puff.mesh.position.y = 0.8 + cycle * 2.8;
+                            puff.mesh.position.x = puff.baseX + Math.sin(elapsed * 1.4 + puff.phase) * 0.45;
+                            puff.mesh.scale.setScalar(wf.baseScale * (0.75 + cycle * 0.75));
+                        }
                     });
                     volcanoSmoke.forEach(s => {
                         s.life += dt * s.speed;
