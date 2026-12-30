@@ -1,5 +1,5 @@
 {
-  "version": "2.0.1",
-  "updatedAt": "2026-12-30T23:16:00Z",
-  "notes": "Version 2 : ajout des contours encrés sur tous les objets en conservant les textures PBR réalistes."
+  "version": "2.0.2",
+  "updatedAt": "2026-12-30T23:19:00Z",
+  "notes": "Traces de pieds humides (5 orteils) laissées sur le chemin quand le personnage sort de l'eau, avec séchage progressif."
 }

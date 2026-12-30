@@ -686,6 +686,10 @@
             const fallingPetals = [];
             const dustPuffs = [];
             const waterRipples = [];
+            const footprints = [];
+            let wetTimer = 0;
+            let footprintTimer = 0;
+            let footprintSide = 1;
             const volcanoSmoke = [];
             const animals = [];
             let currentBiome = 'plains';
@@ -3833,6 +3837,69 @@
                 });
             }
 
+            // Traces de pieds humides quand le personnage sort de l'eau (5 orteils)
+            const footprintCanvas = document.createElement('canvas');
+            footprintCanvas.width = 64;
+            footprintCanvas.height = 96;
+            const fctx = footprintCanvas.getContext('2d');
+            fctx.fillStyle = '#241a13';
+            // Talon
+            fctx.beginPath();
+            fctx.ellipse(32, 74, 13, 14, 0, 0, Math.PI * 2);
+            fctx.fill();
+            // Avant-pied / plante
+            fctx.beginPath();
+            fctx.ellipse(32, 42, 16, 20, 0, 0, Math.PI * 2);
+            fctx.fill();
+            // 5 orteils
+            [[16, 19, 4.5, 6.2], [24, 13, 4.2, 6.0], [32, 10, 4.1, 6.0], [40, 12, 3.8, 5.5], [47, 17, 3.4, 4.8]].forEach(t => {
+                fctx.beginPath();
+                fctx.ellipse(t[0], t[1], t[2], t[3], 0, 0, Math.PI * 2);
+                fctx.fill();
+            });
+            const footprintTex = new THREE.CanvasTexture(footprintCanvas);
+            const footprintGeo = new THREE.PlaneGeometry(0.42, 0.64);
+            footprintGeo.rotateX(-Math.PI / 2);
+
+            function spawnFootprint(x, z, rotY, side, wetness) {
+                const y = getRenderedGroundY(x, z);
+                const mat = new THREE.MeshBasicMaterial({
+                    map: footprintTex,
+                    transparent: true,
+                    opacity: Math.max(0.14, Math.min(0.58, wetness * 0.58)),
+                    depthWrite: false,
+                    polygonOffset: true,
+                    polygonOffsetFactor: -2,
+                    polygonOffsetUnits: -2
+                });
+                const mesh = new THREE.Mesh(footprintGeo, mat);
+                mesh.position.set(x, y + 0.032, z);
+                // Légère inclinaison suivant la pente du sol
+                const e = 0.28;
+                const hx = getRenderedGroundY(x + e, z) - getRenderedGroundY(x - e, z);
+                const hz = getRenderedGroundY(x, z + e) - getRenderedGroundY(x, z - e);
+                const normal = new THREE.Vector3(-hx, 2 * e, -hz).normalize();
+                const qSlope = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+                const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+                mesh.quaternion.copy(qSlope).multiply(qYaw);
+                // Symétrie gauche/droite pour des traces naturelles
+                mesh.scale.x = side > 0 ? 1 : -1;
+                scene.add(mesh);
+
+                footprints.push({
+                    mesh: mesh,
+                    mat: mat,
+                    startOpacity: mat.opacity,
+                    life: 0,
+                    maxLife: 18.0
+                });
+                if (footprints.length > 80) {
+                    const old = footprints.shift();
+                    scene.remove(old.mesh);
+                    old.mat.dispose();
+                }
+            }
+
             let toastTimeout = null;
             function showToast(msg) {
                 const toast = document.getElementById('toast');
@@ -4600,6 +4667,26 @@
                     if (dustTimer > (sprinting ? 0.14 : 0.28)) {
                         dustTimer = 0;
                         spawnDust(player.x, terrainY, player.z, sprinting ? 0.95 : 0.65);
+                    }
+                }
+
+                // Pieds mouillés : laisse des traces alternées gauche/droite en sortant de l'eau
+                if (inWater) {
+                    wetTimer = 14.0;
+                    footprintTimer = 0;
+                } else if (wetTimer > 0) {
+                    wetTimer = Math.max(0, wetTimer - dt);
+                    if (player.grounded && player.speed > 0.35) {
+                        footprintTimer += dt;
+                        const fpInterval = sprinting ? 0.22 : 0.34;
+                        if (footprintTimer >= fpInterval) {
+                            footprintTimer = 0;
+                            const sideX = Math.cos(player.rotY) * 0.22 * footprintSide;
+                            const sideZ = -Math.sin(player.rotY) * 0.22 * footprintSide;
+                            const wetness = Math.max(0.22, wetTimer / 14.0);
+                            spawnFootprint(player.x + sideX, player.z + sideZ, player.rotY, footprintSide, wetness);
+                            footprintSide *= -1;
+                        }
                     }
                 }
 
@@ -5465,6 +5552,20 @@
                         const s = 0.8 + t * r.maxScale;
                         r.mesh.scale.set(s, 1, s);
                         r.mat.opacity = 0.72 * (1 - t);
+                    }
+
+                    // Séchage et disparition progressive des traces de pieds humides
+                    for (let i = footprints.length - 1; i >= 0; i--) {
+                        const fp = footprints[i];
+                        fp.life += dt;
+                        if (fp.life >= fp.maxLife) {
+                            scene.remove(fp.mesh);
+                            fp.mat.dispose();
+                            footprints.splice(i, 1);
+                            continue;
+                        }
+                        const t = fp.life / fp.maxLife;
+                        fp.mat.opacity = fp.startOpacity * (1 - t * t);
                     }
 
                     // Animation des arbres qui tombent
