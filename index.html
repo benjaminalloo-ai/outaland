@@ -684,8 +684,13 @@
                 side: THREE.BackSide
             });
 
-            function addOutline(mesh, thickness) {
+            function addOutline(mesh, thickness, castShadow) {
+                const shouldCast = castShadow !== false;
+                mesh.castShadow = shouldCast;
+                mesh.receiveShadow = shouldCast;
                 const outline = new THREE.Mesh(mesh.geometry, outlineMat);
+                outline.castShadow = false;
+                outline.receiveShadow = false;
                 const s = 1 + (thickness || 0.055);
                 outline.scale.set(s, s, s);
                 mesh.add(outline);
