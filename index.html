@@ -2380,34 +2380,184 @@
             colliders.push({ x: 15 - 1.55, z: -14 - 1.55, r: 0.9 });
             colliders.push({ x: 15 + 1.55, z: -14 + 1.55, r: 0.9 });
 
-            // Touffes d'herbe & fleurs sauvages
+            // Touffes d'herbe denses & fleurs sauvages (zones tempérées très riches)
             const bladeGeo = new THREE.ConeGeometry(0.11, 0.62, 4);
             const grassMat = makeToonMat(0x538240);
-            const flowerColors = [0xfff6d6, 0xffd1dc, 0xffe066, 0xa8d8ff];
-            const flowerGeo = new THREE.SphereGeometry(0.09, 6, 5);
-            for (let i = 0; i < 320; i++) {
+            const grassLushMat = makeToonMat(0x3f7a34);
+            const flowerColors = [0xfff6d6, 0xffd1dc, 0xffe066, 0xa8d8ff, 0xff9e7d, 0xdcb8ff, 0xffffff];
+            const flowerMats = flowerColors.map(c => new THREE.MeshBasicMaterial({ color: c }));
+            const flowerGeo = new THREE.SphereGeometry(0.095, 6, 5);
+            const flowerCenterMat = new THREE.MeshBasicMaterial({ color: 0xf4c44e });
+            const flowerCenterGeo = new THREE.SphereGeometry(0.045, 5, 4);
+            for (let i = 0; i < 620; i++) {
                 const a = Math.random() * Math.PI * 2;
-                const r = i < 160 ? (3 + Math.random() * 55) : (40 + Math.random() * 220);
+                const r = i < 240 ? (3 + Math.random() * 58) : (35 + Math.random() * 260);
                 const gx = Math.cos(a) * r, gz = Math.sin(a) * r;
-                const gy = getHeight(gx, gz);
+                const gy = getRenderedGroundY(gx, gz);
                 if (gy < WATER_LEVEL + 0.25) continue;
                 const biome = getBiome(gx, gz, gy);
                 if (biome === 'volcano' || biome === 'beach' || biome === 'desert') continue;
+                if (getTerrainSlope(gx, gz) > 0.78) continue;
                 const tg = new THREE.Group();
                 tg.position.set(gx, gy, gz);
-                for (let b = 0; b < 3; b++) {
-                    const blade = new THREE.Mesh(bladeGeo, grassMat);
-                    blade.position.set((b - 1) * 0.14, 0.26, (Math.random() - 0.5) * 0.14);
-                    blade.rotation.z = (b - 1) * 0.22;
+                const blades = (biome === 'plains' || biome === 'jungle') ? 4 : 3;
+                const gm = (i % 3 === 0) ? grassLushMat : grassMat;
+                for (let b = 0; b < blades; b++) {
+                    const blade = new THREE.Mesh(bladeGeo, gm);
+                    const ba = (b / blades) * Math.PI * 2 + Math.random() * 0.4;
+                    blade.position.set(Math.cos(ba) * 0.14, 0.24, Math.sin(ba) * 0.14);
+                    blade.rotation.z = Math.cos(ba) * 0.24;
+                    blade.rotation.x = Math.sin(ba) * 0.16;
                     tg.add(blade);
                 }
-                if (i % 2 === 0) {
-                    const fl = new THREE.Mesh(flowerGeo, new THREE.MeshBasicMaterial({ color: flowerColors[i % flowerColors.length] }));
+                if (biome === 'plains' && i % 2 === 0) {
+                    const count = (i % 6 === 0) ? 3 : 2;
+                    const fm = flowerMats[i % flowerMats.length];
+                    for (let f = 0; f < count; f++) {
+                        const fl = new THREE.Mesh(flowerGeo, fm);
+                        const fx = (f - (count - 1) * 0.5) * 0.19;
+                        const fy = 0.42 + (f % 2) * 0.12;
+                        const fz = (Math.random() - 0.5) * 0.18;
+                        fl.position.set(fx, fy, fz);
+                        tg.add(fl);
+                        if (count === 3 && f === 1) {
+                            const fc = new THREE.Mesh(flowerCenterGeo, flowerCenterMat);
+                            fc.position.set(fx, fy + 0.055, fz);
+                            tg.add(fc);
+                        }
+                    }
+                } else if (i % 3 === 0 && biome !== 'arctic') {
+                    const fl = new THREE.Mesh(flowerGeo, flowerMats[i % flowerMats.length]);
                     fl.position.set(0.18, 0.42, 0.08);
                     tg.add(fl);
                 }
                 scene.add(tg);
-                grassTufts.push({ group: tg, phase: Math.random() * Math.PI * 2 });
+                if (r < 95) grassTufts.push({ group: tg, phase: Math.random() * Math.PI * 2 });
+            }
+
+            // Champignons cartoon sous les arbres et dans les forêts tempérées
+            const mushStemGeo = new THREE.CylinderGeometry(0.055, 0.08, 0.24, 6);
+            const mushCapGeo = new THREE.SphereGeometry(0.18, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.58);
+            const mushDotGeo = new THREE.SphereGeometry(0.032, 5, 4);
+            const mushStemMat = makeToonMat(0xf5ebd6);
+            const mushRedMat = makeToonMat(0xd94338);
+            const mushGoldMat = makeToonMat(0xe8a838);
+            const mushDotMat = new THREE.MeshBasicMaterial({ color: 0xfffdf5 });
+            function createMushroomCluster(mx, mz) {
+                const my = getRenderedGroundY(mx, mz);
+                if (my < WATER_LEVEL + 0.45 || getTerrainSlope(mx, mz) > 0.72) return;
+                const mg = new THREE.Group();
+                mg.position.set(mx, my, mz);
+                const isRed = Math.random() < 0.65;
+                const capMat = isRed ? mushRedMat : mushGoldMat;
+                const count = 2 + Math.floor(Math.random() * 2);
+                for (let k = 0; k < count; k++) {
+                    const sc = 0.7 + Math.random() * 0.65;
+                    const one = new THREE.Group();
+                    one.position.set((k - 0.5) * 0.28 + (Math.random() - 0.5) * 0.14, 0, (Math.random() - 0.5) * 0.28);
+                    one.scale.setScalar(sc);
+                    const stem = new THREE.Mesh(mushStemGeo, mushStemMat);
+                    stem.position.y = 0.11;
+                    one.add(stem);
+                    const cap = new THREE.Mesh(mushCapGeo, capMat);
+                    cap.position.y = 0.21;
+                    one.add(cap);
+                    if (isRed) {
+                        for (let d = 0; d < 3; d++) {
+                            const dot = new THREE.Mesh(mushDotGeo, mushDotMat);
+                            const da = (d / 3) * Math.PI * 2;
+                            dot.position.set(Math.cos(da) * 0.1, 0.30, Math.sin(da) * 0.1);
+                            one.add(dot);
+                        }
+                    }
+                    mg.add(one);
+                }
+                scene.add(mg);
+            }
+            for (let m = 0; m < 28; m++) {
+                const a = Math.random() * Math.PI * 2;
+                const r = 6 + Math.random() * 44;
+                createMushroomCluster(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            forestZones.forEach(z => {
+                for (let m = 0; m < 10; m++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const r = Math.random() * z.r * 0.92;
+                    createMushroomCluster(z.x + Math.cos(a) * r, z.z + Math.sin(a) * r);
+                }
+            });
+
+            // Troncs moussus tombés au sol (détail naturel dans les plaines et forêts)
+            const logGeo = new THREE.CylinderGeometry(0.28, 0.34, 3.1, 8);
+            const logBarkMat = makeToonMat(0x634028);
+            for (let l = 0; l < 18; l++) {
+                const src = l < 6 ? { x: 0, z: 0, r: 42 } : forestZones[l % forestZones.length];
+                const a = Math.random() * Math.PI * 2;
+                const r = l < 6 ? (11 + Math.random() * 28) : (Math.random() * src.r * 0.8);
+                const lx = src.x + Math.cos(a) * r, lz = src.z + Math.sin(a) * r;
+                const ly = getRenderedGroundY(lx, lz);
+                if (ly < WATER_LEVEL + 0.5 || getTerrainSlope(lx, lz) > 0.65) continue;
+                const logG = new THREE.Group();
+                logG.position.set(lx, ly + 0.16, lz);
+                logG.rotation.y = Math.random() * Math.PI;
+                const logMesh = new THREE.Mesh(logGeo, logBarkMat);
+                logMesh.rotation.z = Math.PI * 0.5;
+                addOutline(logMesh, 0.055, true);
+                logG.add(logMesh);
+                const mossPatch = new THREE.Mesh(new THREE.SphereGeometry(0.32, 7, 5), mossMat);
+                mossPatch.position.set((Math.random() - 0.5) * 0.9, 0.24, 0);
+                mossPatch.scale.set(1.8, 0.45, 0.95);
+                logG.add(mossPatch);
+                scene.add(logG);
+            }
+
+            // Nénuphars, fleurs de lotus & roseaux autour de la mare de départ
+            const lilyGeo = new THREE.CircleGeometry(0.55, 10, 0.25, Math.PI * 1.85);
+            lilyGeo.rotateX(-Math.PI / 2);
+            const lilyMat = makeToonMat(0x3f8f45);
+            const lotusMat = new THREE.MeshBasicMaterial({ color: 0xffb3c6 });
+            for (let n = 0; n < 12; n++) {
+                const a = (n / 12) * Math.PI * 2 + Math.random() * 0.35;
+                const r = 1.6 + Math.random() * (POND_RADIUS - 2.6);
+                const pad = new THREE.Mesh(lilyGeo, lilyMat);
+                pad.position.set(POND_X + Math.cos(a) * r, WATER_LEVEL + 0.05, POND_Z + Math.sin(a) * r);
+                pad.rotation.y = Math.random() * Math.PI * 2;
+                pad.scale.setScalar(0.75 + Math.random() * 0.55);
+                scene.add(pad);
+                if (n % 3 === 0) {
+                    const lotus = new THREE.Mesh(flowerGeo, lotusMat);
+                    lotus.position.set(pad.position.x, WATER_LEVEL + 0.14, pad.position.z);
+                    lotus.scale.set(1.4, 1.0, 1.4);
+                    scene.add(lotus);
+                }
+            }
+            const reedGeo = new THREE.CylinderGeometry(0.035, 0.055, 1.35, 5);
+            const reedMat = makeToonMat(0x6c8c3d);
+            const reedTipGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.28, 6);
+            const reedTipMat = makeToonMat(0x6b3e26);
+            for (let r = 0; r < 22; r++) {
+                const a = (r / 22) * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
+                const dist = POND_RADIUS - 0.35 + (Math.random() - 0.5) * 0.9;
+                const rx = POND_X + Math.cos(a) * dist;
+                const rz = POND_Z + Math.sin(a) * dist;
+                const ry = getRenderedGroundY(rx, rz);
+                const rg = new THREE.Group();
+                rg.position.set(rx, Math.max(ry, WATER_LEVEL - 0.25), rz);
+                for (let s = 0; s < 2; s++) {
+                    const h = 0.8 + Math.random() * 0.5;
+                    const stalk = new THREE.Mesh(reedGeo, reedMat);
+                    stalk.position.set((s - 0.5) * 0.18, h * 0.55, (Math.random() - 0.5) * 0.15);
+                    stalk.scale.set(1, h, 1);
+                    stalk.rotation.z = (Math.random() - 0.5) * 0.22;
+                    rg.add(stalk);
+                    if (s === 0 && r % 2 === 0) {
+                        const tip = new THREE.Mesh(reedTipGeo, reedTipMat);
+                        tip.position.set(stalk.position.x, h * 1.12, stalk.position.z);
+                        rg.add(tip);
+                    }
+                }
+                scene.add(rg);
+                grassTufts.push({ group: rg, phase: Math.random() * Math.PI * 2 });
             }
 
             // Nuages bouffants haut dans le ciel
@@ -2429,21 +2579,62 @@
                 clouds.push({ group: cg, angle: angle, radius: radius, speed: 0.008 + Math.random() * 0.008 });
             }
 
-            // Papillons colorés
+            // Papillons colorés dans la clairière et les forêts tempérées
             const wingGeo = new THREE.PlaneGeometry(0.28, 0.22);
-            const bfColors = [0xffdf5c, 0x89d4ff, 0xffa6c9];
-            for (let i = 0; i < 10; i++) {
+            const bfColors = [0xffdf5c, 0x89d4ff, 0xffa6c9, 0xffffff, 0xffb366];
+            for (let i = 0; i < 22; i++) {
                 const bg = new THREE.Group();
                 const wm = new THREE.MeshBasicMaterial({ color: bfColors[i % bfColors.length], side: THREE.DoubleSide });
                 const lw = new THREE.Mesh(wingGeo, wm); lw.position.x = -0.12;
                 const rw = new THREE.Mesh(wingGeo, wm); rw.position.x = 0.12;
                 bg.add(lw, rw);
-                const bx = (Math.random() - 0.5) * 34, bz = (Math.random() - 0.5) * 34;
-                const by = getHeight(bx, bz) + 1.5 + Math.random() * 1.2;
+                const bx = i < 14 ? (Math.random() - 0.5) * 42 : (forestZones[i % 2].x + (Math.random() - 0.5) * 32);
+                const bz = i < 14 ? (Math.random() - 0.5) * 42 : (forestZones[i % 2].z + (Math.random() - 0.5) * 32);
+                const by = getHeight(bx, bz) + 1.4 + Math.random() * 1.4;
                 bg.position.set(bx, by, bz);
                 scene.add(bg);
                 butterflies.push({ group: bg, lw: lw, rw: rw, bx: bx, by: by, bz: bz, speed: 0.7 + Math.random() * 0.5, phase: Math.random() * Math.PI * 2 });
             }
+
+            // Système de neige dynamique en altitude et dans les zones enneigées
+            const SNOW_COUNT = 900;
+            const snowCanvas = document.createElement('canvas');
+            snowCanvas.width = 32;
+            snowCanvas.height = 32;
+            const sctx = snowCanvas.getContext('2d');
+            const sgrad = sctx.createRadialGradient(16, 16, 2, 16, 16, 15);
+            sgrad.addColorStop(0, 'rgba(255,255,255,1)');
+            sgrad.addColorStop(0.55, 'rgba(240,248,255,0.85)');
+            sgrad.addColorStop(1, 'rgba(240,248,255,0)');
+            sctx.fillStyle = sgrad;
+            sctx.fillRect(0, 0, 32, 32);
+            const snowTex = new THREE.CanvasTexture(snowCanvas);
+
+            const snowGeo = new THREE.BufferGeometry();
+            const snowPositions = new Float32Array(SNOW_COUNT * 3);
+            const snowSpeeds = new Float32Array(SNOW_COUNT);
+            const snowDrifts = new Float32Array(SNOW_COUNT);
+            for (let i = 0; i < SNOW_COUNT; i++) {
+                snowPositions[i * 3] = (Math.random() - 0.5) * 64;
+                snowPositions[i * 3 + 1] = Math.random() * 34;
+                snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 64;
+                snowSpeeds[i] = 2.6 + Math.random() * 2.8;
+                snowDrifts[i] = Math.random() * Math.PI * 2;
+            }
+            snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+            const snowMat = new THREE.PointsMaterial({
+                map: snowTex,
+                color: 0xffffff,
+                size: 0.72,
+                transparent: true,
+                opacity: 0,
+                depthWrite: false
+            });
+            const snowPoints = new THREE.Points(snowGeo, snowMat);
+            snowPoints.frustumCulled = false;
+            snowPoints.visible = false;
+            scene.add(snowPoints);
+            let snowOpacity = 0;
 
             // Spores dorées flottantes
             const sporeGeo = new THREE.SphereGeometry(0.06, 5, 4);
@@ -4416,6 +4607,36 @@
                         p.mesh.rotation.x = elapsed * 1.8 + p.phase;
                         p.mesh.rotation.z = elapsed * 1.4 + p.phase;
                     });
+
+                    // Neige dynamique dès qu'on entre en altitude enneigée, en toundra givrée ou sur la banquise
+                    const pGroundY = getRenderedGroundY(player.x, player.z);
+                    const pBiome = getBiome(player.x, player.z, pGroundY);
+                    const isSnowyZone = pBiome === 'arctic'
+                        || (pBiome === 'mountain' && pGroundY > 95)
+                        || (pBiome === 'tundra' && pGroundY > 22);
+                    const targetSnowOpacity = isSnowyZone ? 0.92 : 0.0;
+                    snowOpacity += (targetSnowOpacity - snowOpacity) * Math.min(1, dt * 2.2);
+                    if (snowOpacity > 0.02) {
+                        snowPoints.visible = true;
+                        snowMat.opacity = snowOpacity;
+                        snowPoints.position.set(player.x, player.y - 4.0, player.z);
+                        const sAttr = snowGeo.attributes.position;
+                        const sArr = sAttr.array;
+                        for (let i = 0; i < SNOW_COUNT; i++) {
+                            const i3 = i * 3;
+                            sArr[i3 + 1] -= snowSpeeds[i] * dt;
+                            sArr[i3] += Math.sin(elapsed * 0.9 + snowDrifts[i]) * 1.3 * dt;
+                            sArr[i3 + 2] += Math.cos(elapsed * 0.7 + snowDrifts[i]) * 0.9 * dt;
+                            if (sArr[i3 + 1] < 0) {
+                                sArr[i3 + 1] = 34;
+                                sArr[i3] = (Math.random() - 0.5) * 64;
+                                sArr[i3 + 2] = (Math.random() - 0.5) * 64;
+                            }
+                        }
+                        sAttr.needsUpdate = true;
+                    } else {
+                        snowPoints.visible = false;
+                    }
 
                     for (let i = dustPuffs.length - 1; i >= 0; i--) {
                         const d = dustPuffs[i];
