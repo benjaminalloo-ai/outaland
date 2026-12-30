@@ -712,7 +712,7 @@
             // =================================================================
             const container = document.getElementById('canvas-container');
             const scene = new THREE.Scene();
-            scene.fog = new THREE.FogExp2(0xc2e2f5, 0.00052);
+            scene.fog = new THREE.FogExp2(0xc2e2f5, 0.00125);
 
             const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 7500);
             const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -820,6 +820,7 @@
                 const outline = new THREE.Mesh(mesh.geometry, outlineMat);
                 outline.castShadow = false;
                 outline.receiveShadow = false;
+                outline.userData.isOutline = true;
                 const s = 1 + (thickness || 0.055);
                 outline.scale.set(s, s, s);
                 mesh.add(outline);
@@ -4889,11 +4890,92 @@
                 camera.lookAt(camState.currentLookAt);
             }
 
+            // Masquage dynamique des arbres, contours lointains et ombres hors champ proche
+            const TREE_VIEW_DIST_SQ = 420 * 420;
+            const SEQUOIA_VIEW_DIST_SQ = 640 * 640;
+            const TREE_OUTLINE_DIST_SQ = 130 * 130;
+            const TREE_SHADOW_DIST_SQ = 90 * 90;
+            let treeCullTimer = 0;
+            let lastCullX = 99999;
+            let lastCullZ = 99999;
+
+            function initTreeCullingCache() {
+                for (let i = 0; i < trees.length; i++) {
+                    const tr = trees[i];
+                    if (tr._cached) continue;
+                    const outlines = [];
+                    const shadowMeshes = [];
+                    tr.group.traverse(child => {
+                        if (!child.isMesh) return;
+                        if (child.userData && child.userData.isOutline) {
+                            outlines.push(child);
+                        } else if (child.castShadow) {
+                            shadowMeshes.push(child);
+                        }
+                    });
+                    tr.outlines = outlines;
+                    tr.shadowMeshes = shadowMeshes;
+                    tr._vis = true;
+                    tr._out = true;
+                    tr._sh = true;
+                    tr._cached = true;
+                }
+            }
+
+            function updateTreeCulling(force) {
+                const dxMove = player.x - lastCullX;
+                const dzMove = player.z - lastCullZ;
+                if (!force && (dxMove * dxMove + dzMove * dzMove) < 100) return;
+                lastCullX = player.x;
+                lastCullZ = player.z;
+                const px = player.x;
+                const pz = player.z;
+
+                for (let i = 0; i < trees.length; i++) {
+                    const tr = trees[i];
+                    if (tr.chopped) continue;
+                    const dx = tr.x - px;
+                    const dz = tr.z - pz;
+                    const d2 = dx * dx + dz * dz;
+                    const maxD2 = tr.scale >= 1.8 ? SEQUOIA_VIEW_DIST_SQ : TREE_VIEW_DIST_SQ;
+
+                    const wantVis = d2 <= maxD2;
+                    if (wantVis !== tr._vis) {
+                        tr._vis = wantVis;
+                        tr.group.visible = wantVis;
+                    }
+                    if (!wantVis) continue;
+
+                    const wantOut = d2 <= TREE_OUTLINE_DIST_SQ;
+                    if (wantOut !== tr._out) {
+                        tr._out = wantOut;
+                        const outs = tr.outlines;
+                        for (let k = 0; k < outs.length; k++) outs[k].visible = wantOut;
+                    }
+
+                    const wantSh = d2 <= TREE_SHADOW_DIST_SQ;
+                    if (wantSh !== tr._sh) {
+                        tr._sh = wantSh;
+                        const sms = tr.shadowMeshes;
+                        for (let k = 0; k < sms.length; k++) sms[k].castShadow = wantSh;
+                    }
+                }
+            }
+
+            initTreeCullingCache();
+            updateTreeCulling(true);
+
             function animate() {
                 try {
                     requestAnimationFrame(animate);
                     const dt = Math.min(clock.getDelta(), 0.05);
                     const elapsed = clock.elapsedTime;
+
+                    treeCullTimer += dt;
+                    if (treeCullTimer >= 0.22) {
+                        treeCullTimer = 0;
+                        updateTreeCulling(false);
+                    }
 
                     // Mouvement dynamique doux du soleil pour des ombres vivantes
                     const sunDrift = elapsed * 0.045;

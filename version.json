@@ -1,5 +1,5 @@
 {
-  "version": "1.3.1",
-  "updatedAt": "2026-12-30T22:53:00Z",
-  "notes": "Jungle tropicale enrichie massivement d'arbres à lianes, et 12 grottes rocheuses explorables dans la jungle et les montagnes (marquées sur la carte)."
+  "version": "1.3.2",
+  "updatedAt": "2026-12-30T23:02:00Z",
+  "notes": "Masquage dynamique par distance des arbres, contours lointains et ombres hors champ proche + brume douce à l'horizon."
 }
