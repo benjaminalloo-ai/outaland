@@ -1,5 +1,5 @@
 {
-  "version": "1.1.4",
-  "updatedAt": "2026-12-30T08:43:00Z",
-  "notes": "Ajout de la carte interactive du monde avec position en direct, biomes et forêts."
+  "version": "1.1.5",
+  "updatedAt": "2026-12-30T08:47:00Z",
+  "notes": "Carte du monde agrandie avec zoom, dézoom et déplacement tactile/souris."
 }
