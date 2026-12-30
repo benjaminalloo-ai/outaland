@@ -677,6 +677,7 @@
             const clouds = [];
             const grassTufts = [];
             const butterflies = [];
+            const fishes = [];
             const goldenSpores = [];
             const fallingPetals = [];
             const dustPuffs = [];
@@ -830,11 +831,40 @@
             // 4. HAUTEUR DU TERRAIN PROCÉDURAL (3000×3000m, BIOMES)
             // =================================================================
             function getRiverFactor(x, z) {
-                // Grande rivière sinueuse traversant la plaine et le marécage vers l'océan à l'ouest
-                const rz = Math.sin(x * 0.0024) * 240 + Math.cos(x * 0.0052) * 90;
-                const d = Math.abs(z - rz);
-                if (x < -2300 || x > 1100) return 0;
-                return Math.max(0, 1 - d / 64);
+                let rf = 0;
+
+                // 1. Grande rivière sinueuse traversant la plaine et le marécage vers l'océan à l'ouest
+                if (x >= -2300 && x <= 1100) {
+                    const rz = Math.sin(x * 0.0024) * 240 + Math.cos(x * 0.0052) * 90;
+                    const d = Math.abs(z - rz);
+                    rf = Math.max(rf, Math.max(0, 1 - d / 64));
+                }
+
+                // 2. Petit ruisseau de la clairière (passe près du départ vers le nord-est / sud)
+                if (z >= -260 && z <= 320) {
+                    const sx = 34 + Math.sin(z * 0.018) * 14 + Math.cos(z * 0.036) * 6;
+                    const ds = Math.abs(x - sx);
+                    const fade = Math.min(1, Math.min((z + 260) / 45, (320 - z) / 45));
+                    rf = Math.max(rf, Math.max(0, 1 - ds / 11.5) * fade * 0.72);
+                }
+
+                // 3. Ruisseau alpin (descend des montagnes du Nord vers la grande rivière)
+                if (z >= -860 && z <= 60) {
+                    const ax = -180 + Math.sin(z * 0.009) * 95 + Math.cos(z * 0.022) * 32;
+                    const da = Math.abs(x - ax);
+                    const fade = Math.min(1, Math.min((z + 860) / 80, (60 - z) / 70));
+                    rf = Math.max(rf, Math.max(0, 1 - da / 22) * fade * 0.80);
+                }
+
+                // 4. Rivière secondaire du Sud-Est (serpente entre savane et jungle vers la mer)
+                if (x >= 120 && x <= 1850) {
+                    const jz = 560 + Math.sin(x * 0.0042 + 1.1) * 130 + Math.cos(x * 0.01) * 42;
+                    const dj = Math.abs(z - jz);
+                    const fade = Math.min(1, Math.min((x - 120) / 90, (1850 - x) / 140));
+                    rf = Math.max(rf, Math.max(0, 1 - dj / 28) * fade * 0.84);
+                }
+
+                return rf;
             }
 
             function getBiome(x, z, h) {
@@ -1092,6 +1122,12 @@
                     const onPath = Math.hypot(vx, vz) < 42 && Math.abs(vx - vz * 0.25) < 4.5;
                     tmpColor.setHex(onPath ? 0xc69f62 : 0x5B8C45);
                 }
+                // Rivage humide : assombrissement progressif du sable et de la terre près de l'eau
+                if (vy >= WATER_LEVEL - 0.8 && vy < WATER_LEVEL + 1.65) {
+                    const wetT = 1 - Math.max(0, (vy - (WATER_LEVEL - 0.25)) / 1.9);
+                    const wetFactor = 1 - wetT * wetT * 0.34;
+                    tmpColor.multiplyScalar(wetFactor);
+                }
                 gColors[i * 3] = tmpColor.r;
                 gColors[i * 3 + 1] = tmpColor.g;
                 gColors[i * 3 + 2] = tmpColor.b;
@@ -1203,10 +1239,10 @@
                     void main() {
                         vUv = uv;
                         vec3 pos = position;
-                        // Vagues larges et fluides adaptées à l'échelle 3000x3000m
-                        float w1 = sin(pos.x * 0.045 + uTime * 1.15) * cos(pos.y * 0.038 + uTime * 0.85) * 0.55;
-                        float w2 = sin((pos.x * 0.08 - pos.y * 0.065) - uTime * 1.45) * 0.28;
-                        float w3 = sin((pos.x * 0.14 + pos.y * 0.12) + uTime * 1.8) * 0.12;
+                        // Vagues très douces et naturelles (eau calme et réaliste)
+                        float w1 = sin(pos.x * 0.032 + uTime * 0.62) * cos(pos.y * 0.028 + uTime * 0.48) * 0.14;
+                        float w2 = sin((pos.x * 0.075 - pos.y * 0.06) - uTime * 0.82) * 0.06;
+                        float w3 = sin((pos.x * 0.16 + pos.y * 0.14) + uTime * 1.05) * 0.025;
                         vWave = w1 + w2 + w3;
                         pos.z += vWave;
                         vec4 worldPosition = modelMatrix * vec4(pos, 1.0);
@@ -1228,47 +1264,48 @@
                     varying vec3 vWorldPos;
                     varying float vWave;
                     void main() {
-                        // Normale douce multi-directionnelle (sans bruit/moirage)
-                        float nx = cos(vWorldPos.x * 0.05 + uTime * 1.15) * 0.075
-                                 + sin(vWorldPos.z * 0.09 - uTime * 1.05) * 0.05
-                                 + cos((vWorldPos.x + vWorldPos.z) * 0.18 + uTime * 1.55) * 0.025;
-                        float nz = sin(vWorldPos.z * 0.048 + uTime * 0.95) * 0.075
-                                 + cos(vWorldPos.x * 0.085 + uTime * 1.25) * 0.05
-                                 + sin((vWorldPos.x - vWorldPos.z) * 0.17 - uTime * 1.4) * 0.025;
+                        // Fines ondulations réalistes (reflets doux et naturels)
+                        float nx = cos(vWorldPos.x * 0.09 + uTime * 0.65) * 0.032
+                                 + sin(vWorldPos.z * 0.17 - uTime * 0.58) * 0.022
+                                 + cos((vWorldPos.x + vWorldPos.z) * 0.34 + uTime * 0.92) * 0.012;
+                        float nz = sin(vWorldPos.z * 0.085 + uTime * 0.55) * 0.032
+                                 + cos(vWorldPos.x * 0.16 + uTime * 0.72) * 0.022
+                                 + sin((vWorldPos.x - vWorldPos.z) * 0.32 - uTime * 0.85) * 0.012;
                         vec3 normal = normalize(vec3(nx, 1.0, nz));
 
                         vec3 viewDir = normalize(cameraPosition - vWorldPos);
                         vec3 reflDir = reflect(-viewDir, normal);
-                        float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
+                        float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.6);
 
-                        // Reflet dynamique du ciel selon l'angle de vue
+                        // Reflet réaliste du ciel selon l'angle de vue
                         float reflElev = clamp(reflDir.y, 0.0, 1.0);
-                        vec3 skyReflection = mix(uSkyHorizonColor, uSkyTopColor, pow(reflElev, 0.6));
+                        vec3 skyReflection = mix(uSkyHorizonColor, uSkyTopColor, pow(reflElev, 0.55));
 
-                        // Profondeur visuelle lissée entre le centre et l'horizon océanique
+                        // Profondeur visuelle lissée entre rives claires et grand large
                         float distNorm = clamp(length(vWorldPos.xz) / uRadius, 0.0, 1.0);
-                        float depth = smoothstep(0.05, 0.72, distNorm);
+                        float depth = smoothstep(0.06, 0.72, distNorm);
                         vec3 baseColor = mix(uShallowColor, uDeepColor, depth);
 
-                        // Caustiques subtiles et régulières
-                        float caustic = sin(vWorldPos.x * 0.28 + uTime * 0.9) * sin(vWorldPos.z * 0.26 - uTime * 0.8);
-                        baseColor += vec3(0.05, 0.10, 0.12) * max(0.0, caustic) * (1.0 - depth * 0.45);
+                        // Caustiques fines et lumineuses en eau peu profonde
+                        float caustic = sin(vWorldPos.x * 0.38 + uTime * 0.55) * sin(vWorldPos.z * 0.35 - uTime * 0.48);
+                        baseColor += vec3(0.035, 0.065, 0.075) * max(0.0, caustic) * (1.0 - depth * 0.65);
 
-                        // Reflet spéculaire solaire propre
+                        // Scintillement solaire net et discret
                         vec3 sunDirN = normalize(uSunDir);
                         vec3 halfVec = normalize(sunDirN + viewDir);
-                        float specWide = pow(max(dot(normal, halfVec), 0.0), 24.0);
-                        float specSharp = pow(max(dot(normal, halfVec), 0.0), 140.0);
-                        vec3 sunGlint = uSunColor * (specWide * 0.28 + specSharp * 1.15);
+                        float specWide = pow(max(dot(normal, halfVec), 0.0), 42.0);
+                        float specSharp = pow(max(dot(normal, halfVec), 0.0), 220.0);
+                        vec3 sunGlint = uSunColor * (specWide * 0.22 + specSharp * 1.25);
 
-                        vec3 color = mix(baseColor, skyReflection, clamp(fresnel * 0.72 + 0.14, 0.0, 0.82)) + sunGlint;
+                        vec3 color = mix(baseColor, skyReflection, clamp(fresnel * 0.78 + 0.12, 0.0, 0.85)) + sunGlint;
 
-                        // Légère écume blanche sur la crête des vagues
-                        float crestFoam = smoothstep(0.45, 0.82, vWave);
-                        color = mix(color, uFoamColor, crestFoam * 0.55);
+                        // Très légère écume sur les petites rides uniquement
+                        float crestFoam = smoothstep(0.14, 0.23, vWave);
+                        color = mix(color, uFoamColor, crestFoam * 0.16);
 
-                        float alpha = mix(0.76, 0.94, depth) + fresnel * 0.15;
-                        gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.97));
+                        // Eau plus transparente près des rives pour voir le fond humide et les poissons
+                        float alpha = mix(0.62, 0.90, depth) + fresnel * 0.22;
+                        gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.94));
                     }
                 `
             });
@@ -1280,11 +1317,101 @@
 
             const foamRing = new THREE.Mesh(
                 new THREE.RingGeometry(POND_RADIUS - 0.55, POND_RADIUS + 0.15, 32),
-                new THREE.MeshBasicMaterial({ color: 0xfffdf5, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+                new THREE.MeshBasicMaterial({ color: 0xeef8fa, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
             );
             foamRing.rotation.x = -Math.PI / 2;
             foamRing.position.set(POND_X, WATER_LEVEL + 0.03, POND_Z);
             scene.add(foamRing);
+
+            // Poissons animés (mare de départ, rivières/ruisseaux et eaux côtières)
+            const fishBodyGeo = new THREE.SphereGeometry(0.24, 8, 6);
+            const fishTailGeo = new THREE.ConeGeometry(0.18, 0.34, 4);
+            const fishFinGeo = new THREE.PlaneGeometry(0.20, 0.12);
+            const fishEyeGeo = new THREE.SphereGeometry(0.035, 5, 4);
+            const fishEyeMat = new THREE.MeshBasicMaterial({ color: 0x1a1412 });
+            const fishColors = [0xff7b29, 0xf4c44e, 0x3ec6e0, 0xe85a71, 0x7fd858, 0xffa64d];
+            const fishMats = fishColors.map(c => makeToonMat(c));
+
+            function createFish(homeX, homeZ, radius, colorIdx, scale) {
+                const fg = new THREE.Group();
+                const mat = fishMats[colorIdx % fishMats.length];
+                const body = new THREE.Mesh(fishBodyGeo, mat);
+                body.scale.set(0.65, 0.78, 1.45);
+                addOutline(body, 0.055, false);
+                fg.add(body);
+
+                const tailPivot = new THREE.Group();
+                tailPivot.position.set(0, 0, -0.32);
+                const tail = new THREE.Mesh(fishTailGeo, mat);
+                tail.rotation.x = Math.PI * 0.5;
+                tail.scale.set(0.35, 1.0, 1.05);
+                tail.position.z = -0.14;
+                tailPivot.add(tail);
+                fg.add(tailPivot);
+
+                [-1, 1].forEach(side => {
+                    const fin = new THREE.Mesh(fishFinGeo, mat);
+                    fin.position.set(side * 0.16, -0.04, 0.04);
+                    fin.rotation.y = side * 0.55;
+                    fin.rotation.x = -0.2;
+                    fg.add(fin);
+
+                    const eye = new THREE.Mesh(fishEyeGeo, fishEyeMat);
+                    eye.position.set(side * 0.11, 0.05, 0.24);
+                    fg.add(eye);
+                });
+
+                const s = scale || 1.0;
+                fg.scale.setScalar(s);
+                const angle = Math.random() * Math.PI * 2;
+                const fx = homeX + Math.cos(angle) * radius;
+                const fz = homeZ + Math.sin(angle) * radius;
+                fg.position.set(fx, WATER_LEVEL - 0.18 - Math.random() * 0.22, fz);
+                scene.add(fg);
+                fishes.push({
+                    group: fg,
+                    tail: tailPivot,
+                    homeX: homeX,
+                    homeZ: homeZ,
+                    radius: radius,
+                    angle: angle,
+                    dir: Math.random() < 0.5 ? 1 : -1,
+                    speed: 0.75 + Math.random() * 0.9,
+                    depth: 0.18 + Math.random() * 0.24,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            // 7 poissons koï / rouges bien visibles dans la mare de départ
+            for (let i = 0; i < 7; i++) {
+                createFish(POND_X, POND_Z, 1.8 + Math.random() * 3.2, i, 0.85 + Math.random() * 0.45);
+            }
+            // Poissons de rivière / ruisseaux et eaux côtières
+            let riverFish = 0, rfTries = 0;
+            while (riverFish < 24 && rfTries < 1600) {
+                rfTries++;
+                const a = Math.random() * Math.PI * 2;
+                const r = 20 + Math.random() * 1400;
+                const fx = Math.cos(a) * r, fz = Math.sin(a) * r;
+                const fy = getRenderedGroundY(fx, fz);
+                if (fy < WATER_LEVEL - 0.85 && fy > WATER_LEVEL - 14.0) {
+                    createFish(fx, fz, 2.5 + Math.random() * 5.0, riverFish, 0.9 + Math.random() * 0.65);
+                    riverFish++;
+                }
+            }
+            // Bancs près du rivage côtier
+            let coastFish = 0, cfTries = 0;
+            while (coastFish < 18 && cfTries < 1200) {
+                cfTries++;
+                const a = Math.random() * Math.PI * 2;
+                const r = 1800 + Math.random() * 680;
+                const fx = Math.cos(a) * r, fz = Math.sin(a) * r;
+                const fy = getRenderedGroundY(fx, fz);
+                if (fy < WATER_LEVEL - 1.1 && fy > WATER_LEVEL - 16.0) {
+                    createFish(fx, fz, 4.0 + Math.random() * 8.0, coastFish + 2, 1.0 + Math.random() * 0.7);
+                    coastFish++;
+                }
+            }
 
             // =================================================================
             // 6. 78 ARBRES (5 ESSENCES), ROCHERS, RUINES, FLEURS & PAPILLONS
@@ -1347,10 +1474,11 @@
             }
 
             function createTree(x, z, scale, species) {
-                const y = getHeight(x, z);
+                const y = getRenderedGroundY(x, z);
                 if (y < WATER_LEVEL + 0.45) return false;
+                if (getTerrainSlope(x, z) > 0.92) return false;
                 const g = new THREE.Group();
-                g.position.set(x, y - 0.15, z);
+                g.position.set(x, y - 0.28 * scale, z);
                 g.rotation.y = Math.random() * Math.PI * 2;
 
                 if (species === 0) {
@@ -1584,7 +1712,7 @@
                 const rad = 24 + Math.random() * 1950;
                 const tx = Math.cos(angle) * rad;
                 const tz = Math.sin(angle) * rad;
-                const ty = getHeight(tx, tz);
+                const ty = getRenderedGroundY(tx, tz);
                 if (ty < WATER_LEVEL + 1.0) continue;
                 const biome = getBiome(tx, tz, ty);
                 if (biome !== 'plains' && biome !== 'jungle' && biome !== 'savanna') continue;
@@ -1615,7 +1743,7 @@
                     const dist = Math.sqrt(Math.random()) * zone.r;
                     const tx = zone.x + Math.cos(ang) * dist;
                     const tz = zone.z + Math.sin(ang) * dist;
-                    const ty = getHeight(tx, tz);
+                    const ty = getRenderedGroundY(tx, tz);
                     if (ty < WATER_LEVEL + 0.7) continue;
                     if (Math.hypot(tx, tz) < 75 && !isSpotClearForTree(tx, tz)) continue;
                     const biome = getBiome(tx, tz, ty);
@@ -1640,7 +1768,7 @@
                 const rad = 12 + Math.random() * 2380;
                 const tx = Math.cos(angle) * rad;
                 const tz = Math.sin(angle) * rad;
-                const ty = getHeight(tx, tz);
+                const ty = getRenderedGroundY(tx, tz);
                 if (ty < WATER_LEVEL + 0.7) continue;
                 if (rad < 70 && !isSpotClearForTree(tx, tz)) continue;
 
@@ -1932,7 +2060,7 @@
             }
 
             function spawnAnimal(type, x, z) {
-                const y = getHeight(x, z);
+                const y = getRenderedGroundY(x, z);
                 let built = null;
                 let speed = 1.6;
                 let radius = 14 + Math.random() * 18;
@@ -2193,23 +2321,23 @@
                 bushesPlaced++;
             }
 
-            // Rochers moussus
+            // Rochers moussus (posés fermement sur le maillage réel du sol)
             for (let i = 0; i < 24; i++) {
                 const a = Math.random() * Math.PI * 2;
                 const r = 8 + Math.random() * 38;
                 const rx = Math.cos(a) * r, rz = Math.sin(a) * r;
                 if (Math.hypot(rx - POND_X, rz - POND_Z) < POND_RADIUS + 0.5) continue;
-                const ry = getHeight(rx, rz);
+                const ry = getRenderedGroundY(rx, rz);
                 const s = 0.55 + Math.random() * 0.9;
                 const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rockMat);
-                rock.position.set(rx, ry + s * 0.32, rz);
+                rock.position.set(rx, ry + s * 0.16, rz);
                 rock.scale.set(1.2, 0.72, 1.0);
                 rock.rotation.set(Math.random(), Math.random(), Math.random());
                 addOutline(rock, 0.055);
                 scene.add(rock);
 
                 const moss = new THREE.Mesh(new THREE.SphereGeometry(s * 0.65, 7, 5), mossMat);
-                moss.position.set(rx, ry + s * 0.62, rz);
+                moss.position.set(rx, ry + s * 0.46, rz);
                 moss.scale.set(1.1, 0.38, 0.95);
                 scene.add(moss);
                 if (s > 0.95) colliders.push({ x: rx, z: rz, r: s * 0.9 });
@@ -2223,11 +2351,12 @@
             const ironShineMat = makeToonMat(0xcfd8dc);
 
             function createMine(x, z, type) {
-                const y = getHeight(x, z);
+                const y = getRenderedGroundY(x, z);
                 if (y < WATER_LEVEL + 0.8) return false;
+                if (getTerrainSlope(x, z) > 0.85) return false;
                 const g = new THREE.Group();
                 const scale = 1.0 + Math.random() * 0.55;
-                g.position.set(x, y - 0.15, z);
+                g.position.set(x, y - 0.32 * scale, z);
                 g.rotation.y = Math.random() * Math.PI * 2;
 
                 if (type === 'stone') {
@@ -2363,7 +2492,7 @@
 
             // Arche de ruines anciennes
             const archGroup = new THREE.Group();
-            archGroup.position.set(15, getHeight(15, -14), -14);
+            archGroup.position.set(15, getRenderedGroundY(15, -14) - 0.25, -14);
             archGroup.rotation.y = -Math.PI * 0.25;
             const pillarGeo = new THREE.BoxGeometry(1.1, 4.8, 1.1);
             [-2.2, 2.2].forEach(px => {
@@ -2399,7 +2528,7 @@
                 if (biome === 'volcano' || biome === 'beach' || biome === 'desert') continue;
                 if (getTerrainSlope(gx, gz) > 0.78) continue;
                 const tg = new THREE.Group();
-                tg.position.set(gx, gy, gz);
+                tg.position.set(gx, gy - 0.08, gz);
                 const blades = (biome === 'plains' || biome === 'jungle') ? 4 : 3;
                 const gm = (i % 3 === 0) ? grassLushMat : grassMat;
                 for (let b = 0; b < blades; b++) {
@@ -3865,7 +3994,7 @@
                     // En eau : on nage à la surface avec une bonne flottabilité (tête et bras bien visibles)
                     player.y += (swimSurfaceY - player.y) * Math.min(1, dt * 7.0);
                     if (gameStarted && keys.jump && player.y <= swimSurfaceY + 0.14) {
-                        player.vy = 5.4;
+                        player.vy = 3.8;
                         spawnRipple(player.x, player.z, 5.5);
                     } else {
                         player.vy *= Math.max(0, 1 - dt * 5.0);
@@ -3875,11 +4004,12 @@
                 } else {
                     const groundY = terrainY + PLAYER_FOOT_OFFSET;
                     if (gameStarted && keys.jump && player.grounded) {
-                        player.vy = 9.2;
+                        player.vy = 6.2;
                         player.grounded = false;
                         spawnDust(player.x, terrainY, player.z, 1.2);
                     }
-                    player.vy -= 22 * dt;
+                    // Gravité terrestre réelle (9.81 m/s²)
+                    player.vy -= 9.81 * dt;
                     player.y += player.vy * dt;
                     if (player.y <= groundY) {
                         if (!player.grounded && player.vy < -4) {
@@ -4474,6 +4604,17 @@
                         const flap = Math.sin(elapsed * 18 + b.phase) * 0.85;
                         b.lw.rotation.y = flap;
                         b.rw.rotation.y = -flap;
+                    });
+                    fishes.forEach(f => {
+                        f.angle += f.dir * (f.speed / Math.max(1.5, f.radius)) * dt;
+                        const fx = f.homeX + Math.cos(f.angle) * f.radius;
+                        const fz = f.homeZ + Math.sin(f.angle) * f.radius;
+                        const fy = WATER_LEVEL - f.depth + Math.sin(elapsed * 1.8 + f.phase) * 0.05;
+                        f.group.position.set(fx, fy, fz);
+                        const tx = -Math.sin(f.angle) * f.dir;
+                        const tz = Math.cos(f.angle) * f.dir;
+                        f.group.rotation.y = Math.atan2(tx, tz);
+                        f.tail.rotation.y = Math.sin(elapsed * 9.5 + f.phase) * 0.45;
                     });
                     animals.forEach(an => {
                         if (an.mode === 'fly') {
