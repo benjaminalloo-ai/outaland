@@ -695,17 +695,17 @@
             const animals = [];
             let currentBiome = 'plains';
             const BIOME_LABELS = {
-                plains: 'Plaines verdoyantes',
-                beach: 'Plage tropicale',
-                desert: 'Désert aride',
-                savanna: 'Savane dorée',
-                jungle: 'Jungle tropicale',
-                volcano: 'Terres volcaniques',
-                mountain: 'Montagnes alpines',
-                tundra: 'Toundra boréale',
-                arctic: 'Banquise polaire',
-                swamp: 'Marécage brumeux',
-                ocean: 'Océan ouvert'
+                plains: 'Vallée de Yosemite',
+                beach: 'Lagon de Polynésie',
+                desert: 'Monument Valley',
+                savanna: 'Badlands dorés',
+                jungle: 'Îles de Polynésie',
+                volcano: 'Caldeira de Yellowstone',
+                mountain: 'Sommets de Yosemite',
+                tundra: 'Fjords d’Alaska',
+                arctic: 'Glaciers d’Alaska',
+                swamp: 'Vallée de la Mort',
+                ocean: 'Océan Pacifique'
             };
 
             const TIME_PRESETS = [
@@ -1178,16 +1178,16 @@
             }
 
             function getHeight(x, z) {
-                // Base continentale plus accidentée (collines, plateaux, crêtes) sur 6000×6000m
+                // Base continentale beaucoup plus accidentée sur 6000×6000m
                 const distCenter = Math.hypot(x, z);
-                let h = 9.0
-                    + Math.sin(x * 0.0042) * Math.cos(z * 0.0038) * 20.0
-                    + Math.sin(x * 0.0105 + z * 0.0092) * 9.5
-                    + Math.abs(Math.sin(x * 0.0075 - z * 0.0068)) * 7.5;
+                let h = 11.0
+                    + Math.sin(x * 0.0042) * Math.cos(z * 0.0038) * 28.0
+                    + Math.sin(x * 0.0105 + z * 0.0092) * 14.0
+                    + Math.abs(Math.sin(x * 0.0075 - z * 0.0068)) * 12.0;
 
-                // Plaine centrale plate autour du point de départ
-                if (distCenter < 105) {
-                    const t = 1 - distCenter / 105;
+                // Plaine centrale plate autour du point de départ (Vallée de Yosemite basse)
+                if (distCenter < 110) {
+                    const t = 1 - distCenter / 110;
                     const flat = 1.6 + Math.sin(x * 0.06) * Math.cos(z * 0.055) * 0.9;
                     h = h * (1 - t * t) + flat * (t * t);
                 }
@@ -1199,81 +1199,86 @@
                     h -= t * t * 3.8;
                 }
 
-                // Rivière sinueuse aux berges plus marquées
+                // Réseau de rivières aux berges encaissées
                 const rf = getRiverFactor(x, z);
                 if (rf > 0) {
-                    h -= Math.pow(rf, 1.35) * 22.0;
+                    h -= Math.pow(rf, 1.3) * 26.0;
                 }
 
-                // Chaîne de montagnes alpines au Nord (crêtes acérées & zones infranchissables)
-                if (z < -520 && x >= -550 && x <= 1050 && z >= -1280) {
-                    const mt = Math.min(1, (-z - 520) / 480);
-                    const ridge = Math.pow(Math.abs(Math.sin(x * 0.0065 + Math.cos(z * 0.006) * 1.8)), 0.75);
-                    h += mt * mt * (78 + ridge * 138);
+                // YOSEMITE — Sommets granitiques monumentaux au Nord (crêtes acérées jusqu'à 265m)
+                if (z < -480 && x >= -580 && x <= 1080 && z >= -1300) {
+                    const mt = Math.min(1, (-z - 480) / 460);
+                    const ridge = Math.pow(Math.abs(Math.sin(x * 0.0068 + Math.cos(z * 0.0058) * 1.9)), 0.65);
+                    h += mt * mt * (105 + ridge * 165);
                 }
 
-                // Banquise & glaciers polaires tout au Nord (blocs escarpés)
-                if (z < -1280) {
-                    const at = Math.min(1, (-z - 1280) / 460);
-                    const ice = Math.sin(x * 0.011) * Math.cos(z * 0.013) * 8.5;
-                    const cliff = Math.pow(Math.max(0, Math.sin(x * 0.008 + z * 0.007)), 3) * 28.0;
-                    h = h * (1 - at * 0.72) + (12.0 + ice + cliff) * (at * 0.72);
+                // ALASKA (Banquise & glaciers polaires tout au Nord — flèches de glace escarpées)
+                if (z < -1260) {
+                    const at = Math.min(1, (-z - 1260) / 440);
+                    const ice = Math.sin(x * 0.011) * Math.cos(z * 0.013) * 13.0;
+                    const spire = Math.pow(Math.max(0, Math.sin(x * 0.009 + z * 0.008)), 2.5) * 72.0;
+                    h = h * (1 - at * 0.72) + (18.0 + ice + spire) * (at * 0.72);
                 }
 
-                // Toundra boréale (Nord-Ouest) — vallées encaissées et falaises
-                if (x < -550 && z < -520) {
-                    const tt = Math.min(1, Math.min((-x - 550) / 380, (-z - 520) / 380));
-                    const ridgeT = Math.abs(Math.sin(x * 0.009 - z * 0.007)) * 26.0;
-                    h += tt * (ridgeT + Math.sin(x * 0.008) * 10.0 + 6.0);
+                // ALASKA (Fjords & Toundra boréale au Nord-Ouest — vallées profondes et arêtes vives)
+                if (x < -540 && z < -500) {
+                    const tt = Math.min(1, Math.min((-x - 540) / 360, (-z - 500) / 360));
+                    const ridgeT = Math.pow(Math.abs(Math.sin(x * 0.009 - z * 0.007)), 0.8) * 58.0;
+                    h += tt * (ridgeT + Math.sin(x * 0.008) * 18.0 + 14.0);
                 }
 
-                // Désert de dunes & mesas escarpées à l'Ouest
-                if (x < -420 && z > -420 && z <= 850) {
-                    const dt = Math.min(1, (-x - 420) / 380);
-                    const dunes = Math.sin(x * 0.014 + z * 0.009) * 10.5 + Math.cos(z * 0.018) * 6.0;
-                    const mesaRaw = Math.sin(x * 0.0062 + 0.5) * Math.cos(z * 0.0068 - 0.4);
-                    const mesa = mesaRaw > 0.52 ? Math.min(1, (mesaRaw - 0.52) / 0.14) * 44.0 : 0;
-                    h = h * (1 - dt * 0.55) + (18.0 + dunes + mesa) * (dt * 0.55);
+                // MONUMENT VALLEY — Plateau désertique & mesas de grès rouge abruptes (+85m)
+                if (x < -420 && z > -440 && z <= 820) {
+                    const dt = Math.min(1, (-x - 420) / 360);
+                    const dunes = Math.sin(x * 0.014 + z * 0.009) * 13.0 + Math.cos(z * 0.018) * 7.5;
+                    const mesaRaw = Math.sin(x * 0.0058 + 0.5) * Math.cos(z * 0.0064 - 0.4);
+                    const mesa = mesaRaw > 0.46 ? Math.min(1, (mesaRaw - 0.46) / 0.11) * 86.0 : 0;
+                    const butteRaw = Math.sin(x * 0.012 - 1.2) * Math.sin(z * 0.011 + 0.8);
+                    const butte = butteRaw > 0.68 ? Math.min(1, (butteRaw - 0.68) / 0.10) * 68.0 : 0;
+                    h = h * (1 - dt * 0.58) + (20.0 + dunes + mesa + butte) * (dt * 0.58);
                 }
 
-                // Savane dorée (plateaux étagés au Sud)
-                if (z > 420 && x >= -650 && x <= 950) {
-                    const st = Math.min(1, (z - 420) / 380);
-                    const plainsWave = Math.sin(x * 0.008) * Math.cos(z * 0.007) * 6.5;
+                // BADLANDS & SAVANE — Plateaux étagés spectaculaires au Sud
+                if (z > 420 && x >= -680 && x <= 940) {
+                    const st = Math.min(1, (z - 420) / 360);
+                    const plainsWave = Math.sin(x * 0.008) * Math.cos(z * 0.007) * 9.5;
                     const plateauRaw = Math.sin(x * 0.0055 - z * 0.0042);
-                    const plateau = plateauRaw > 0.35 ? Math.min(1, (plateauRaw - 0.35) / 0.16) * 34.0 : 0;
-                    h = h * (1 - st * 0.6) + (14.5 + plainsWave + plateau) * (st * 0.6);
+                    const plateau = plateauRaw > 0.30 ? Math.min(1, (plateauRaw - 0.30) / 0.12) * 58.0 : 0;
+                    h = h * (1 - st * 0.62) + (16.5 + plainsWave + plateau) * (st * 0.62);
                 }
 
-                // Jungle tropicale luxuriante (Sud-Est) — ravins et pitons
+                // POLYNÉSIE — Pitons volcaniques verdoyants jaillissant d'un lagon turquoise
                 if (x > 420 && z > 320) {
-                    const jt = Math.min(1, Math.min((x - 420) / 360, (z - 320) / 360));
-                    const peaks = Math.pow(Math.max(0, Math.sin(x * 0.0095) * Math.cos(z * 0.009)), 2) * 52.0;
-                    h += jt * (Math.sin(x * 0.011 + z * 0.009) * 14.0 + peaks + 8.0);
+                    const jt = Math.min(1, Math.min((x - 420) / 340, (z - 320) / 340));
+                    const spires = Math.pow(Math.max(0, Math.sin(x * 0.0092) * Math.cos(z * 0.0086)), 1.7) * 112.0;
+                    h += jt * (Math.sin(x * 0.011 + z * 0.009) * 18.0 + spires + 10.0);
                 }
 
-                // Marécage / Mangrove (Sud-Ouest) — cuvette humide entourée de talus
-                if (x < -750 && z > 850) {
-                    const sw = Math.min(1, Math.min((-x - 750) / 340, (z - 850) / 340));
-                    h = h * (1 - sw * 0.74) + (1.2 + Math.sin(x * 0.028) * Math.cos(z * 0.025) * 2.4) * (sw * 0.74);
+                // VALLÉE DE LA MORT — Cuvette de sel très basse encadrée de crêtes ocre/rouille (+105m)
+                if (x < -720 && z > 820) {
+                    const sw = Math.min(1, Math.min((-x - 720) / 340, (z - 820) / 340));
+                    const dvDist = Math.hypot(x + 1220, z - 1280);
+                    const saltBasin = dvDist < 420 ? -4.5 + Math.sin(x * 0.03) * Math.cos(z * 0.03) * 0.9 : 0;
+                    const badlandRidge = dvDist >= 340 ? Math.pow(Math.abs(Math.sin(x * 0.012 + Math.cos(z * 0.01) * 1.4)), 1.4) * 92.0 : 0;
+                    h = h * (1 - sw * 0.78) + (4.5 + saltBasin + badlandRidge) * (sw * 0.78);
                 }
 
-                // Application des 3 grands canyons / gorges escarpées
+                // Application des 3 grands canyons / gorges escarpées (encore plus profonds)
                 const canyon = getCanyonInfo(x, z);
                 if (canyon.depth > 0 || canyon.wall > 0) {
-                    const plateauBoost = canyon.wall * 28.0;
-                    const carve = canyon.depth * 56.0;
+                    const plateauBoost = canyon.wall * 42.0;
+                    const carve = canyon.depth * 74.0;
                     h += plateauBoost - carve;
                 }
 
-                // Grand Volcan actif à l'Est (pentes raides et cratère profond)
+                // YELLOWSTONE — Grand Volcan & Caldeira géothermique à l'Est
                 const dv = Math.hypot(x - VOLCANO_X, z - VOLCANO_Z);
                 if (dv < VOLCANO_RADIUS) {
                     const vt = 1 - dv / VOLCANO_RADIUS;
-                    let cone = Math.pow(vt, 1.2) * 255;
-                    if (dv < 88) {
-                        const ct = 1 - dv / 88;
-                        cone -= ct * ct * 105;
+                    let cone = Math.pow(vt, 1.15) * 285;
+                    if (dv < 92) {
+                        const ct = 1 - dv / 92;
+                        cone -= ct * ct * 120;
                     }
                     h += cone;
                 }
@@ -1281,14 +1286,14 @@
                 // Océan entourant le continent de 6000×6000m
                 if (distCenter > 2250) {
                     const ot = Math.min(1, (distCenter - 2250) / 480);
-                    h -= ot * ot * 54;
+                    h -= ot * ot * 58;
                 }
 
                 return h;
             }
 
             // =================================================================
-            // 5. SOL PEINT (6000×6000m, 11 BIOMES RÉELS, CANYONS) & OCÉAN GLOBAL
+            // 5. SOL PEINT (6000×6000m, 6 PAYSAGES ICONIQUES) & OCÉAN GLOBAL
             // =================================================================
             const groundSize = WORLD_SIZE;
             const GROUND_SEGS = 220;
@@ -1307,43 +1312,55 @@
                 const biome = getBiome(vx, vz, vy);
                 const canyon = getCanyonInfo(vx, vz);
                 if (vy < WATER_LEVEL - 1.5) {
-                    tmpColor.setHex(0x9c8b5c); // fond marin sableux
-                } else if (canyon.wall > 0.28 && biome !== 'volcano') {
-                    // Parois escarpées des canyons en grès ocre / terre cuite stratifiée
+                    // Lagon turquoise vif en Polynésie, sable marin ailleurs
+                    tmpColor.setHex((vx > 320 && vz > 240) ? 0x3ecfc7 : 0x9c8b5c);
+                } else if (canyon.wall > 0.24 && biome !== 'volcano') {
+                    // Parois stratifiées ocre / terre cuite / granit
                     if (canyon.kind === 'stone') {
-                        tmpColor.setHex(vy > 48 ? 0x6b6865 : 0x4f4d4b);
+                        tmpColor.setHex(vy > 52 ? 0x8e9094 : 0x56595e);
                     } else if (canyon.kind === 'savanna') {
-                        tmpColor.setHex(vy > 18 ? 0xb8763e : 0x87512b);
+                        tmpColor.setHex(vy > 22 ? 0xc47b3d : 0x8a4d24);
                     } else {
-                        tmpColor.setHex(vy > 22 ? 0xc96a42 : 0x914126);
+                        tmpColor.setHex(vy > 28 ? 0xd45d36 : 0x8f341c);
                     }
                 } else if (biome === 'beach') {
-                    tmpColor.setHex(0xd4b26f); // sable de plage
+                    tmpColor.setHex((vx > 320 && vz > 240) ? 0xf2e8cf : 0xd4b26f); // sable corallien clair en Polynésie
                 } else if (biome === 'desert') {
-                    tmpColor.setHex(vy > 36 ? 0xb85f3b : 0xd4a454); // mesas ocres & dunes dorées
+                    // Monument Valley : grès rouge vif sur les mesas, sable ocre au sol
+                    tmpColor.setHex(vy > 48 ? 0xb54428 : (vy > 30 ? 0xc96238 : 0xd99652));
                 } else if (biome === 'savanna') {
-                    tmpColor.setHex(vy > 30 ? 0xa3783b : 0xb8a24a); // plateaux & herbe sèche dorée
+                    tmpColor.setHex(vy > 36 ? 0xad6e31 : 0xc29e4c); // badlands dorés
                 } else if (biome === 'jungle') {
-                    tmpColor.setHex(vy > 46 ? 0x4d5e45 : 0x2d6e32); // pitons rocheux & jungle profonde
+                    // Polynésie : pitons émeraude et crêtes volcaniques sombres
+                    tmpColor.setHex(vy > 68 ? 0x4b5944 : (vy > 26 ? 0x1f7a44 : 0x268f4d));
                 } else if (biome === 'swamp') {
-                    tmpColor.setHex(0x4a5434); // boue et mousse humide
+                    // Vallée de la Mort : plaine de sel blanchâtre cerclée de badlands rouille
+                    const dvDist = Math.hypot(vx + 1220, vz - 1280);
+                    if (dvDist < 360 && vy < 7.5) tmpColor.setHex(0xebe6d6);
+                    else if (vy > 26) tmpColor.setHex(0x9e5332);
+                    else tmpColor.setHex(0xc9a36f);
                 } else if (biome === 'tundra') {
-                    tmpColor.setHex(vy > 24 ? 0xdde8ee : 0x6f8773); // toundra givrée
+                    // Alaska fjords : neige d'altitude, ardoise sombre et mousse boréale
+                    tmpColor.setHex(vy > 38 ? 0xe6eff5 : (vy > 22 ? 0x5c686e : 0x5e7863));
                 } else if (biome === 'arctic') {
-                    tmpColor.setHex(vy > 15 ? 0xebf3f8 : 0x9ed0ea); // banquise et glacier
+                    // Alaska glaciers : glace bleue translucide et neiges éternelles
+                    tmpColor.setHex(vy > 22 ? 0xf0f7fc : 0x8bcce8);
                 } else if (biome === 'volcano') {
+                    // Yellowstone : lave, basalte et terrasses soufrées/turquoise
                     const dv = Math.hypot(vx - VOLCANO_X, vz - VOLCANO_Z);
-                    if (dv < 62) tmpColor.setHex(0xff521b); // lave ardente
-                    else if (vy > 95) tmpColor.setHex(0x3a3230); // basalte sommet
-                    else tmpColor.setHex(0x524540); // cendres volcaniques
+                    if (dv < 62) tmpColor.setHex(0xff521b);
+                    else if (vy > 110) tmpColor.setHex(0x3a3230);
+                    else if (dv > 210 && vy < 48) tmpColor.setHex(0xd4b96e);
+                    else tmpColor.setHex(0x584a42);
                 } else if (biome === 'mountain') {
-                    if (vy > 105) tmpColor.setHex(0xf4f7fb); // neiges éternelles
-                    else if (vy > 52) tmpColor.setHex(0x7c7972); // falaises de roche
-                    else tmpColor.setHex(0x4b7542); // forêt d'altitude
+                    // Yosemite : neiges éternelles, granit gris clair, pinèdes
+                    if (vy > 125) tmpColor.setHex(0xf4f8fc);
+                    else if (vy > 58) tmpColor.setHex(0x95999e);
+                    else tmpColor.setHex(0x477341);
                 } else {
-                    // Plaine centrale & chemin ocre
+                    // Plaine centrale & chemin ocre (Yosemite Valley floor)
                     const onPath = Math.hypot(vx, vz) < 42 && Math.abs(vx - vz * 0.25) < 4.5;
-                    tmpColor.setHex(onPath ? 0xc69f62 : 0x5B8C45);
+                    tmpColor.setHex(onPath ? 0xc69f62 : 0x548c42);
                 }
                 // Rivage humide : assombrissement progressif du sable et de la terre près de l'eau
                 if (vy >= WATER_LEVEL - 0.8 && vy < WATER_LEVEL + 1.65) {
@@ -2376,6 +2393,187 @@
                 [3, 5, 0.55, 9.5, 24.0, 0x545d4f], // Fleuve Tropical (Jungle aval)
                 [4, 0, 0.72, 7.8, 18.0, 0xa8763e]  // Affluent de la Savane (plateaux)
             ].forEach(w => placeWaterfallOnRiver(w[0], w[1], w[2], w[3], w[4], w[5]));
+
+            // =================================================================
+            // 6b. MONUMENTS NATURELS ICONIQUES (6 GRANDS PAYSAGES RÉELS)
+            // =================================================================
+            const yellowstoneGeysers = [];
+            const landmarkMarkers = [];
+
+            // --- YOSEMITE : Monolithes de granit (El Capitan & Half Dome) ---
+            const graniteMat = makeToonMat(0x9a9ea4, 'rock');
+            const graniteDarkMat = makeToonMat(0x70757c, 'rock');
+            function createYosemiteMonolith(x, z, w, h, d, isDome) {
+                const baseY = getMinGroundY(x, z, Math.max(w, d) * 0.45);
+                const g = new THREE.Group();
+                g.position.set(x, baseY - 4, z);
+                const body = new THREE.Mesh(
+                    isDome ? new THREE.SphereGeometry(w * 0.55, 16, 12, 0, Math.PI, 0, Math.PI * 0.55)
+                           : new THREE.CylinderGeometry(w * 0.42, w * 0.56, h, 8),
+                    graniteMat
+                );
+                if (isDome) {
+                    body.scale.set(1.0, h / (w * 0.55), d / w);
+                    body.position.y = h * 0.08;
+                    const baseSlab = new THREE.Mesh(new THREE.BoxGeometry(w * 1.08, h * 0.65, d * 0.6), graniteDarkMat);
+                    baseSlab.position.set(0, h * 0.25, -d * 0.1);
+                    addOutline(baseSlab, 0.025, true);
+                    g.add(baseSlab);
+                } else {
+                    body.scale.set(1.0, 1.0, d / w);
+                    body.position.y = h * 0.5;
+                }
+                addOutline(body, 0.025, true);
+                g.add(body);
+                scene.add(g);
+                landmarkMarkers.push({ x, z, color: '#9aa0a6', border: '#2A1E1A', r: 7 });
+            }
+            createYosemiteMonolith(-185, -360, 115, 145, 78, false); // El Capitan
+            createYosemiteMonolith(245, -420, 105, 160, 88, true);   // Half Dome
+
+            // --- YELLOWSTONE : Sources chaudes prismatiques & Geysers actifs ---
+            const ysSteamGeo = new THREE.SphereGeometry(1, 8, 6);
+            const ysSteamMat = new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: 0.55, depthWrite: false });
+            function createHotSpring(x, z, r, isGeyser) {
+                const gy = getRenderedGroundY(x, z);
+                const g = new THREE.Group();
+                g.position.set(x, gy + 0.18, z);
+                const rings = [
+                    [r * 1.32, 0xd4a44a],
+                    [r * 1.08, 0xe87b35],
+                    [r * 0.86, 0x45d1a8],
+                    [r * 0.62, 0x1eb4e8],
+                    [r * 0.34, 0x0c5c9e]
+                ];
+                rings.forEach((rg, idx) => {
+                    const disc = new THREE.Mesh(
+                        new THREE.CircleGeometry(rg[0], 24),
+                        new THREE.MeshBasicMaterial({ color: rg[1], side: THREE.DoubleSide })
+                    );
+                    disc.rotation.x = -Math.PI / 2;
+                    disc.position.y = idx * 0.04;
+                    g.add(disc);
+                });
+                if (isGeyser) {
+                    const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 0.42, r * 0.55, 10), makeToonMat(0xd6c8a5, 'rock'));
+                    cone.position.y = r * 0.22;
+                    addOutline(cone, 0.04, true);
+                    g.add(cone);
+                    const puffs = [];
+                    for (let p = 0; p < 7; p++) {
+                        const puff = new THREE.Mesh(ysSteamGeo, ysSteamMat);
+                        puff.position.set((Math.random() - 0.5) * 1.4, r * 0.5, (Math.random() - 0.5) * 1.4);
+                        g.add(puff);
+                        puffs.push({ mesh: puff, phase: p / 7, baseScale: r * 0.26 });
+                    }
+                    yellowstoneGeysers.push({ puffs, maxH: r * 3.8 + 18, speed: 0.38 + Math.random() * 0.18 });
+                }
+                scene.add(g);
+                landmarkMarkers.push({ x, z, color: isGeyser ? '#ffffff' : '#26d0c0', border: '#c96f28', r: isGeyser ? 5.2 : 6.0 });
+            }
+            createHotSpring(520, -290, 14, false);  // Grand Prismatic
+            createHotSpring(610, -240, 10, true);   // Old Faithful
+            createHotSpring(465, -355, 8.5, true);
+            createHotSpring(685, -340, 11.5, false);
+            createHotSpring(565, -180, 7.5, true);
+            createHotSpring(740, -250, 8.0, true);
+            createHotSpring(840, -310, 9.0, false);
+            createHotSpring(790, -195, 7.0, true);
+            createHotSpring(480, -210, 7.0, true);
+
+            // --- MONUMENT VALLEY : Buttes & flèches de grès rouge stratifié ---
+            const mvRedMat = makeToonMat(0xb8462a, 'rock');
+            const mvBandMat = makeToonMat(0xd46b3e, 'rock');
+            const mvDarkMat = makeToonMat(0x8a301a, 'rock');
+            const mvSpots = [
+                [-720, -120, 42, 78], [-860, 210, 34, 92], [-1040, -80, 56, 86],
+                [-1190, 190, 38, 104], [-1340, -160, 48, 82], [-960, 390, 44, 74],
+                [-780, 430, 28, 68], [-1280, 380, 52, 88], [-640, -240, 32, 62],
+                [-1480, 110, 46, 96], [-1120, -290, 38, 72], [-890, -260, 26, 66]
+            ];
+            mvSpots.forEach((m, idx) => {
+                const mx = m[0], mz = m[1], mr = m[2], mh = m[3];
+                const my = getMinGroundY(mx, mz, mr * 0.65);
+                const g = new THREE.Group();
+                g.position.set(mx, my - 3, mz);
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(mr * 0.76, mr * 1.15, mh * 0.48, 7), mvDarkMat);
+                base.position.y = mh * 0.24;
+                addOutline(base, 0.025, true);
+                g.add(base);
+                const mid = new THREE.Mesh(new THREE.CylinderGeometry(mr * 0.62, mr * 0.74, mh * 0.28, 7), mvBandMat);
+                mid.position.y = mh * 0.58;
+                addOutline(mid, 0.025, true);
+                g.add(mid);
+                const top = new THREE.Mesh(new THREE.CylinderGeometry(mr * (idx % 3 === 0 ? 0.28 : 0.54), mr * 0.60, mh * 0.34, 7), mvRedMat);
+                top.position.y = mh * 0.86;
+                addOutline(top, 0.025, true);
+                g.add(top);
+                scene.add(g);
+                landmarkMarkers.push({ x: mx, z: mz, color: '#c44b2b', border: '#2A1E1A', r: 4.4 });
+            });
+
+            // --- VALLÉE DE LA MORT : Croûtes de sel & cheminées des badlands ---
+            const saltMat = makeToonMat(0xf0ece0, 'rock');
+            const badlandHoodooMat = makeToonMat(0xa65a34, 'rock');
+            for (let s = 0; s < 16; s++) {
+                const ang = (s / 16) * Math.PI * 2;
+                const rad = 120 + (s % 3) * 95;
+                const sx = -1220 + Math.cos(ang) * rad;
+                const sz = 1280 + Math.sin(ang) * rad;
+                const sy = getRenderedGroundY(sx, sz);
+                const crust = new THREE.Mesh(new THREE.CylinderGeometry(18 + (s % 4) * 7, 22 + (s % 4) * 7, 0.45, 6), saltMat);
+                crust.position.set(sx, sy + 0.08, sz);
+                scene.add(crust);
+                if (s % 2 === 0) {
+                    const hx = -1220 + Math.cos(ang) * 440;
+                    const hz = 1280 + Math.sin(ang) * 440;
+                    const hy = getMinGroundY(hx, hz, 8);
+                    const hoodoo = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 11, 24 + (s % 3) * 10, 6), badlandHoodooMat);
+                    hoodoo.position.set(hx, hy + 11, hz);
+                    addOutline(hoodoo, 0.03, true);
+                    scene.add(hoodoo);
+                }
+            }
+
+            // --- POLYNÉSIE : Pitons volcaniques émeraude jaillissant du lagon ---
+            const polyRockMat = makeToonMat(0x2a6e42, 'foliage');
+            const polySandMat = makeToonMat(0xf5ecd4, 'ground');
+            [
+                [1420, 1180, 38, 92], [1640, 1020, 44, 118], [1560, 1480, 34, 84],
+                [1820, 1340, 48, 126], [1260, 1420, 32, 74], [1740, 1680, 36, 88],
+                [1980, 1520, 40, 102], [1480, 1780, 30, 68]
+            ].forEach(p => {
+                const px = p[0], pz = p[1], pr = p[2], ph = p[3];
+                const g = new THREE.Group();
+                g.position.set(px, WATER_LEVEL - 2, pz);
+                const sandBase = new THREE.Mesh(new THREE.CylinderGeometry(pr * 1.15, pr * 1.55, 5.5, 12), polySandMat);
+                sandBase.position.y = 1.6;
+                g.add(sandBase);
+                const spire = new THREE.Mesh(new THREE.ConeGeometry(pr * 0.92, ph, 7), polyRockMat);
+                spire.position.y = ph * 0.5 + 1.5;
+                addOutline(spire, 0.025, true);
+                g.add(spire);
+                scene.add(g);
+                landmarkMarkers.push({ x: px, z: pz, color: '#26a87a', border: '#f5ecd4', r: 5.0 });
+            });
+
+            // --- ALASKA : Icebergs & flèches de glace bleutée dans les fjords ---
+            const alaskaIceMat = makeToonMat(0x9bd7f0, 'snow');
+            const alaskaIceLightMat = makeToonMat(0xe8f6fc, 'snow');
+            [
+                [-1420, -1380, 34, 52], [-1080, -1520, 42, 68], [-640, -1480, 38, 62],
+                [-180, -1620, 46, 74], [280, -1580, 40, 64], [740, -1520, 36, 58],
+                [-1680, -980, 30, 46], [-1920, -1240, 44, 72], [-860, -1720, 50, 82],
+                [120, -1820, 48, 76], [540, -1760, 42, 66], [-1280, -1780, 38, 60]
+            ].forEach((ic, idx) => {
+                const ix = ic[0], iz = ic[1], ir = ic[2], ih = ic[3];
+                const iy = Math.max(WATER_LEVEL - 2.5, getMinGroundY(ix, iz, ir * 0.5) - 2);
+                const berg = new THREE.Mesh(new THREE.ConeGeometry(ir, ih, 6), idx % 2 === 0 ? alaskaIceMat : alaskaIceLightMat);
+                berg.position.set(ix, iy + ih * 0.45, iz);
+                addOutline(berg, 0.025, true);
+                scene.add(berg);
+                landmarkMarkers.push({ x: ix, z: iz, color: '#9bd7f0', border: '#1f5c78', r: 4.5 });
+            });
 
             let treesPlaced = 0, tries = 0;
             while (treesPlaced < 1650 && tries < 15000) {
@@ -4202,17 +4400,17 @@
             const btnMapZoomOut = document.getElementById('btn-map-zoom-out');
             const btnMapCenter = document.getElementById('btn-map-center');
             const MAP_BIOME_COLORS = {
-                ocean: [36, 121, 173],
-                beach: [232, 210, 154],
-                plains: [106, 158, 76],
-                desert: [230, 190, 117],
-                savanna: [201, 166, 78],
-                jungle: [43, 138, 66],
-                mountain: [132, 128, 122],
-                tundra: [138, 158, 148],
-                arctic: [234, 245, 250],
-                swamp: [84, 110, 74],
-                volcano: [88, 72, 68]
+                ocean: [28, 128, 180],
+                beach: [242, 228, 194],
+                plains: [84, 148, 72],
+                desert: [212, 112, 66],
+                savanna: [198, 154, 72],
+                jungle: [34, 138, 78],
+                mountain: [148, 152, 158],
+                tundra: [112, 138, 126],
+                arctic: [232, 245, 252],
+                swamp: [222, 214, 192],
+                volcano: [122, 102, 74]
             };
             const mapView = { zoom: 1.0, minZoom: 1.0, maxZoom: 8.0, cx: 0.5, cy: 0.5 };
             const mapPointers = new Map();
@@ -4353,6 +4551,42 @@
                 octx.beginPath();
                 octx.arc(toMapX(POND_X), toMapY(POND_Z), 5.0, 0, Math.PI * 2);
                 octx.fill();
+
+                // Repères des monuments naturels (monolithes, sources chaudes, mesas, pitons, icebergs)
+                landmarkMarkers.forEach(lm => {
+                    const lx = toMapX(lm.x);
+                    const ly = toMapY(lm.z);
+                    octx.fillStyle = lm.color;
+                    octx.strokeStyle = lm.border;
+                    octx.lineWidth = 1.6;
+                    octx.beginPath();
+                    octx.arc(lx, ly, lm.r, 0, Math.PI * 2);
+                    octx.fill();
+                    octx.stroke();
+                });
+
+                // Noms des 6 grands paysages iconiques
+                octx.save();
+                octx.font = 'bold 14px Fredoka, Inter, sans-serif';
+                octx.textAlign = 'center';
+                octx.textBaseline = 'middle';
+                octx.lineWidth = 3.5;
+                octx.strokeStyle = 'rgba(42, 30, 26, 0.85)';
+                octx.fillStyle = '#fff8e7';
+                [
+                    ['ALASKA', -520, -1520],
+                    ['YOSEMITE', 40, -280],
+                    ['YELLOWSTONE', 680, -390],
+                    ['MONUMENT VALLEY', -1060, 120],
+                    ['VALLÉE DE LA MORT', -1220, 1300],
+                    ['POLYNÉSIE', 1480, 1220]
+                ].forEach(lbl => {
+                    const lx = toMapX(lbl[1]);
+                    const ly = toMapY(lbl[2]);
+                    octx.strokeText(lbl[0], lx, ly);
+                    octx.fillText(lbl[0], lx, ly);
+                });
+                octx.restore();
 
                 mapBaseCanvas = off;
             }
@@ -5677,6 +5911,16 @@
                             puff.mesh.position.y = 0.8 + cycle * 2.8;
                             puff.mesh.position.x = puff.baseX + Math.sin(elapsed * 1.4 + puff.phase) * 0.45;
                             puff.mesh.scale.setScalar(wf.baseScale * (0.75 + cycle * 0.75));
+                        }
+                    });
+                    yellowstoneGeysers.forEach(gy => {
+                        for (let p = 0; p < gy.puffs.length; p++) {
+                            const pf = gy.puffs[p];
+                            const cycle = (elapsed * gy.speed + pf.phase) % 1;
+                            pf.mesh.position.y = 2.0 + cycle * gy.maxH;
+                            pf.mesh.position.x = Math.sin(elapsed * 1.6 + pf.phase * 6) * (cycle * 3.8);
+                            pf.mesh.position.z = Math.cos(elapsed * 1.3 + pf.phase * 6) * (cycle * 2.6);
+                            pf.mesh.scale.setScalar(pf.baseScale * (0.65 + cycle * 2.2));
                         }
                     });
                     volcanoSmoke.forEach(s => {
