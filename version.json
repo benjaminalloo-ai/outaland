@@ -1,5 +1,5 @@
 {
-  "version": "1.0.9",
-  "updatedAt": "2026-12-30T08:10:00Z",
-  "notes": "Démarche naturelle des animaux, végétation beaucoup plus dense et arbres fruitiers."
+  "version": "1.0.10",
+  "updatedAt": "2026-12-30T08:15:00Z",
+  "notes": "Optimisation FPS de la végétation dense, des arbres fruitiers et de la faune."
 }

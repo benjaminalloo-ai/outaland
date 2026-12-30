@@ -1302,7 +1302,7 @@
                     g.add(puff);
                 });
 
-                // 8 fruits bien visibles autour du feuillage
+                // 8 fruits bien visibles autour du feuillage (sans ombre portée coûteuse)
                 for (let f = 0; f < 8; f++) {
                     const ang = (f / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
                     const fy = (f % 2 === 0 ? 3.55 : 4.25) + (Math.random() - 0.5) * 0.35;
@@ -1310,7 +1310,7 @@
                     const fruit = new THREE.Mesh(sharedFruitGeo, fMat);
                     fruit.position.set(Math.cos(ang) * fr * scale, fy * scale, Math.sin(ang) * fr * scale);
                     fruit.scale.set(ft.scale[0] * scale, ft.scale[1] * scale, ft.scale[2] * scale);
-                    addOutline(fruit, 0.07);
+                    addOutline(fruit, 0.07, false);
                     g.add(fruit);
                 }
 
@@ -1326,7 +1326,7 @@
             createFruitTree(6.0, -14.5, 0.98, 4);  // Cerisier
 
             let fruitTreesPlaced = 0, fruitTries = 0;
-            while (fruitTreesPlaced < 140 && fruitTries < 2200) {
+            while (fruitTreesPlaced < 110 && fruitTries < 2000) {
                 fruitTries++;
                 const angle = Math.random() * Math.PI * 2;
                 const rad = 24 + Math.random() * 1950;
@@ -1342,7 +1342,7 @@
             }
 
             let treesPlaced = 0, tries = 0;
-            while (treesPlaced < 2400 && tries < 22000) {
+            while (treesPlaced < 1650 && tries < 15000) {
                 tries++;
                 const angle = Math.random() * Math.PI * 2;
                 const rad = 12 + Math.random() * 2380;
@@ -1828,10 +1828,10 @@
             const sharedFernGeo = new THREE.ConeGeometry(0.32, 1.35, 4);
 
             let bushesPlaced = 0, bushTries = 0;
-            while (bushesPlaced < 650 && bushTries < 5000) {
+            while (bushesPlaced < 460 && bushTries < 4000) {
                 bushTries++;
                 const a = Math.random() * Math.PI * 2;
-                const r = bushTries < 600 ? (6 + Math.random() * 140) : (18 + Math.random() * 2150);
+                const r = bushTries < 500 ? (6 + Math.random() * 140) : (18 + Math.random() * 2150);
                 const bx = Math.cos(a) * r, bz = Math.sin(a) * r;
                 const by = getRenderedGroundY(bx, bz);
                 if (by < WATER_LEVEL + 0.5) continue;
@@ -1839,6 +1839,7 @@
                 if (biome === 'volcano' || biome === 'beach' || biome === 'arctic' || biome === 'ocean') continue;
                 if (biome === 'desert' && Math.random() > 0.2) continue;
                 if (r < 35 && !isSpotClearForTree(bx, bz)) continue;
+                const nearShadow = r < 220;
 
                 const bg = new THREE.Group();
                 const s = 0.65 + Math.random() * 0.9;
@@ -1853,7 +1854,7 @@
                         frond.rotation.z = -Math.cos(fa) * 0.72;
                         frond.rotation.x = Math.sin(fa) * 0.72;
                         frond.scale.setScalar(s);
-                        addOutline(frond, 0.045);
+                        addOutline(frond, 0.045, nearShadow);
                         bg.add(frond);
                     }
                 } else {
@@ -1865,12 +1866,12 @@
 
                     const main = new THREE.Mesh(bushGeo, mat);
                     main.scale.set(1.25 * s, 0.82 * s, 1.15 * s);
-                    addOutline(main, 0.05);
+                    addOutline(main, 0.05, nearShadow);
                     bg.add(main);
                     const side = new THREE.Mesh(bushGeo, mat);
                     side.position.set(0.65 * s, -0.1 * s, 0.2 * s);
                     side.scale.set(0.8 * s, 0.6 * s, 0.8 * s);
-                    addOutline(side, 0.05);
+                    addOutline(side, 0.05, nearShadow);
                     bg.add(side);
 
                     // Petites baies colorées sur une partie des buissons de plaine
