@@ -1,5 +1,5 @@
 {
-  "version": "1.2.2",
-  "updatedAt": "2026-12-30T21:19:00Z",
-  "notes": "Correction du sol sous les arbres/herbes/rochers, gravité terrestre (9,81 m/s²), rivières et ruisseaux, eau plus réaliste et calme avec rivage humide, et poissons."
+  "version": "1.2.3",
+  "updatedAt": "2026-12-30T22:02:00Z",
+  "notes": "Correction définitive des arbres, rochers, mines, buissons, cailloux et troncs qui lévitaient en pente."
 }

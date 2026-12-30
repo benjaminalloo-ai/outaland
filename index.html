@@ -1162,6 +1162,22 @@
                 return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
             }
 
+            // Hauteur minimale du maillage sous l'emprise d'un objet (empêche tout côté de flotter en pente)
+            function getMinGroundY(x, z, r) {
+                let minY = getRenderedGroundY(x, z);
+                if (r > 0) {
+                    const y1 = getRenderedGroundY(x + r, z);
+                    const y2 = getRenderedGroundY(x - r, z);
+                    const y3 = getRenderedGroundY(x, z + r);
+                    const y4 = getRenderedGroundY(x, z - r);
+                    if (y1 < minY) minY = y1;
+                    if (y2 < minY) minY = y2;
+                    if (y3 < minY) minY = y3;
+                    if (y4 < minY) minY = y4;
+                }
+                return minY;
+            }
+
             // Pente locale du relief (utilisée pour détecter les falaises et zones infranchissables)
             const MAX_CLIMB_SLOPE = 0.86;
             function getTerrainSlope(x, z) {
@@ -1474,11 +1490,11 @@
             }
 
             function createTree(x, z, scale, species) {
-                const y = getRenderedGroundY(x, z);
+                const y = getMinGroundY(x, z, 0.75 * scale);
                 if (y < WATER_LEVEL + 0.45) return false;
-                if (getTerrainSlope(x, z) > 0.92) return false;
+                if (getTerrainSlope(x, z) > 0.90) return false;
                 const g = new THREE.Group();
-                g.position.set(x, y - 0.28 * scale, z);
+                g.position.set(x, y - 0.35 * scale, z);
                 g.rotation.y = Math.random() * Math.PI * 2;
 
                 if (species === 0) {
@@ -1639,11 +1655,12 @@
             const sharedFruitGeo = new THREE.SphereGeometry(0.24, 8, 6);
 
             function createFruitTree(x, z, scale, typeIdx) {
-                const y = getRenderedGroundY(x, z);
+                const y = getMinGroundY(x, z, 0.75 * scale);
                 if (y < WATER_LEVEL + 0.5) return false;
+                if (getTerrainSlope(x, z) > 0.88) return false;
                 const ft = FRUIT_TYPES[typeIdx % FRUIT_TYPES.length];
                 const g = new THREE.Group();
-                g.position.set(x, y - 0.12, z);
+                g.position.set(x, y - 0.32 * scale, z);
                 g.rotation.y = Math.random() * Math.PI * 2;
 
                 const trunk = new THREE.Mesh(sharedOakTrunkGeo, trunkOakMat);
@@ -1768,8 +1785,9 @@
                 const rad = 12 + Math.random() * 2380;
                 const tx = Math.cos(angle) * rad;
                 const tz = Math.sin(angle) * rad;
-                const ty = getRenderedGroundY(tx, tz);
+                const ty = getMinGroundY(tx, tz, 0.9);
                 if (ty < WATER_LEVEL + 0.7) continue;
+                if (getTerrainSlope(tx, tz) > 0.90) continue;
                 if (rad < 70 && !isSpotClearForTree(tx, tz)) continue;
 
                 const biome = getBiome(tx, tz, ty);
@@ -2253,8 +2271,9 @@
                 const a = Math.random() * Math.PI * 2;
                 const r = bushTries < 500 ? (6 + Math.random() * 140) : (18 + Math.random() * 2150);
                 const bx = Math.cos(a) * r, bz = Math.sin(a) * r;
-                const by = getRenderedGroundY(bx, bz);
+                const by = getMinGroundY(bx, bz, 0.85);
                 if (by < WATER_LEVEL + 0.5) continue;
+                if (getTerrainSlope(bx, bz) > 0.85) continue;
                 const biome = getBiome(bx, bz, by);
                 if (biome === 'volcano' || biome === 'beach' || biome === 'arctic' || biome === 'ocean') continue;
                 if (biome === 'desert' && Math.random() > 0.2) continue;
@@ -2265,7 +2284,7 @@
                 const s = 0.65 + Math.random() * 0.9;
                 if (biome === 'jungle' || biome === 'swamp') {
                     // Fougère luxuriante en éventail
-                    bg.position.set(bx, by, bz);
+                    bg.position.set(bx, by - 0.08 * s, bz);
                     const fMat = biome === 'jungle' ? bushMats[3] : bushMats[5];
                     for (let f = 0; f < 5; f++) {
                         const fa = (f / 5) * Math.PI * 2 + Math.random() * 0.2;
@@ -2278,7 +2297,7 @@
                         bg.add(frond);
                     }
                 } else {
-                    bg.position.set(bx, by + 0.25 * s, bz);
+                    bg.position.set(bx, by - 0.04 * s, bz);
                     let mat = bushMats[bushesPlaced % 2];
                     if (biome === 'mountain') mat = bushMats[2];
                     else if (biome === 'savanna' || biome === 'desert') mat = bushMats[4];
@@ -2327,17 +2346,17 @@
                 const r = 8 + Math.random() * 38;
                 const rx = Math.cos(a) * r, rz = Math.sin(a) * r;
                 if (Math.hypot(rx - POND_X, rz - POND_Z) < POND_RADIUS + 0.5) continue;
-                const ry = getRenderedGroundY(rx, rz);
                 const s = 0.55 + Math.random() * 0.9;
+                const ry = getMinGroundY(rx, rz, 1.0 * s);
                 const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rockMat);
-                rock.position.set(rx, ry + s * 0.16, rz);
+                rock.position.set(rx, ry + s * 0.04, rz);
                 rock.scale.set(1.2, 0.72, 1.0);
                 rock.rotation.set(Math.random(), Math.random(), Math.random());
                 addOutline(rock, 0.055);
                 scene.add(rock);
 
                 const moss = new THREE.Mesh(new THREE.SphereGeometry(s * 0.65, 7, 5), mossMat);
-                moss.position.set(rx, ry + s * 0.46, rz);
+                moss.position.set(rx, ry + s * 0.34, rz);
                 moss.scale.set(1.1, 0.38, 0.95);
                 scene.add(moss);
                 if (s > 0.95) colliders.push({ x: rx, z: rz, r: s * 0.9 });
@@ -2351,12 +2370,12 @@
             const ironShineMat = makeToonMat(0xcfd8dc);
 
             function createMine(x, z, type) {
-                const y = getRenderedGroundY(x, z);
-                if (y < WATER_LEVEL + 0.8) return false;
-                if (getTerrainSlope(x, z) > 0.85) return false;
-                const g = new THREE.Group();
                 const scale = 1.0 + Math.random() * 0.55;
-                g.position.set(x, y - 0.32 * scale, z);
+                const y = getMinGroundY(x, z, 1.55 * scale);
+                if (y < WATER_LEVEL + 0.8) return false;
+                if (getTerrainSlope(x, z) > 0.82) return false;
+                const g = new THREE.Group();
+                g.position.set(x, y - 0.38 * scale, z);
                 g.rotation.y = Math.random() * Math.PI * 2;
 
                 if (type === 'stone') {
@@ -2458,11 +2477,12 @@
             const sharedPebbleGeo = new THREE.DodecahedronGeometry(0.28, 0);
             const pebbleMats = [makeToonMat(0x9ea4a8), makeToonMat(0x889096), makeToonMat(0xb4b9bd)];
             function createPebble(px, pz) {
-                const py = getRenderedGroundY(px, pz);
-                if (py < WATER_LEVEL + 0.35) return false;
-                const pg = new THREE.Group();
                 const s = 0.85 + Math.random() * 0.45;
-                pg.position.set(px, py + 0.09 * s, pz);
+                const py = getMinGroundY(px, pz, 0.42 * s);
+                if (py < WATER_LEVEL + 0.35) return false;
+                if (getTerrainSlope(px, pz) > 0.85) return false;
+                const pg = new THREE.Group();
+                pg.position.set(px, py + 0.02 * s, pz);
                 pg.rotation.y = Math.random() * Math.PI * 2;
                 const mainP = new THREE.Mesh(sharedPebbleGeo, pebbleMats[Math.floor(Math.random() * pebbleMats.length)]);
                 mainP.scale.set(1.25 * s, 0.58 * s, 0.98 * s);
@@ -2624,10 +2644,10 @@
                 const a = Math.random() * Math.PI * 2;
                 const r = l < 6 ? (11 + Math.random() * 28) : (Math.random() * src.r * 0.8);
                 const lx = src.x + Math.cos(a) * r, lz = src.z + Math.sin(a) * r;
-                const ly = getRenderedGroundY(lx, lz);
+                const ly = getMinGroundY(lx, lz, 1.45);
                 if (ly < WATER_LEVEL + 0.5 || getTerrainSlope(lx, lz) > 0.65) continue;
                 const logG = new THREE.Group();
-                logG.position.set(lx, ly + 0.16, lz);
+                logG.position.set(lx, ly + 0.05, lz);
                 logG.rotation.y = Math.random() * Math.PI;
                 const logMesh = new THREE.Mesh(logGeo, logBarkMat);
                 logMesh.rotation.z = Math.PI * 0.5;
