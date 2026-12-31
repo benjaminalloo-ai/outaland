@@ -6497,10 +6497,21 @@
                 addWallCol(-1.68, 2.02, 0.58);
                 addWallCol(1.68, 2.02, 0.58);
 
-                // Décor spécifique de la cabane du bûcheron : billot avec hache + tas de bûches
+                // Décor spécifique de la cabane du bûcheron : billot avec hache + tas de bûches (ancrés au sol réel)
                 if (isLumberjack) {
+                    const sampleGround = (lx, lz) => getPlacementGroundY(
+                        x + lx * cosR + lz * sinR,
+                        z - lx * sinR + lz * cosR
+                    );
+
                     const logPile = new THREE.Group();
-                    logPile.position.set(-1.65, 0.0, 3.35);
+                    const logMinY = Math.min(
+                        sampleGround(-1.65, 3.35),
+                        sampleGround(-2.15, 3.35),
+                        sampleGround(-1.15, 3.35)
+                    );
+                    const logLocalY = (logMinY - 0.02) - cy;
+                    logPile.position.set(-1.65, logLocalY, 3.35);
                     const lpGeo = new THREE.CylinderGeometry(0.14, 0.14, 1.15, 7);
                     [
                         [-0.22, 0.14, 0], [0.0, 0.14, 0], [0.22, 0.14, 0],
@@ -6514,13 +6525,25 @@
                         logPile.add(lg);
                     });
                     g.add(logPile);
-                    registerPart(deckParts, logPile, 0.0, -0.4);
+                    registerPart(deckParts, logPile, logLocalY, -0.4);
 
-                    const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.58, 8), barkDark);
-                    stump.position.set(1.85, 0.29, 3.15);
+                    const stumpCenterY = sampleGround(1.85, 3.15);
+                    const stumpMinY = Math.min(
+                        stumpCenterY,
+                        sampleGround(1.53, 3.15),
+                        sampleGround(2.17, 3.15),
+                        sampleGround(1.85, 2.83),
+                        sampleGround(1.85, 3.47)
+                    );
+                    const stumpTopWorldY = stumpCenterY + 0.56;
+                    const stumpBotWorldY = stumpMinY - 0.14;
+                    const stumpH = Math.max(0.58, stumpTopWorldY - stumpBotWorldY);
+                    const stumpLocalY = (stumpTopWorldY + stumpBotWorldY) * 0.5 - cy;
+                    const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, stumpH, 8), barkDark);
+                    stump.position.set(1.85, stumpLocalY, 3.15);
                     addOutline(stump, 0.035, true);
                     g.add(stump);
-                    registerPart(deckParts, stump, 0.29, -0.3);
+                    registerPart(deckParts, stump, stumpLocalY, -0.3);
 
                     // Petit panneau / enseigne hache croisée sur la façade
                     const signWood = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.42, 0.08), barkDark);
