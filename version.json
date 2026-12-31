@@ -1,5 +1,5 @@
 {
-  "version": "2.16.0",
-  "updatedAt": "2026-12-31T02:38:00Z",
-  "notes": "Ajout de la cabane du bûcheron dans Fabriquer (avec billot et tas de bûches) : une fois construite, un bûcheron IA autonome ressemblant au héros rejoint le clan, coupe des arbres, ramène le bois et parle via des bulles BD quand on s'approche."
+  "version": "2.16.1",
+  "updatedAt": "2026-12-31T02:46:00Z",
+  "notes": "Bûcheron amélioré : gros bras musclés, sourcils joyeux, grande hache bien visible en main, collision solide, arrêt et dialogue BD uniquement de très près (< 2,9 m), rythme de 3 bois/min sans faire disparaître les arbres."
 }

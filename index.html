@@ -5277,9 +5277,10 @@
                     pupil.position.set(ex, 0.32, fZ + 0.035);
                     torso.add(pupil);
 
-                    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.038, 0.04), hairMat);
-                    brow.position.set(ex, 0.46, fZ + 0.02);
-                    brow.rotation.z = ex < 0 ? 0.18 : -0.18;
+                    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.044, 0.042), hairMat);
+                    brow.position.set(ex, 0.50, fZ + 0.025);
+                    // Sourcils relevés et joyeux (inclinés doucement vers l'extérieur)
+                    brow.rotation.z = ex < 0 ? -0.16 : 0.16;
                     torso.add(brow);
                 });
 
@@ -5287,28 +5288,43 @@
                 nose.position.set(0, 0.16, fZ + 0.06);
                 torso.add(nose);
 
-                const smile = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.042, 0.03), mouthDarkMat);
+                const smile = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.03), mouthDarkMat);
                 smile.position.set(0, -0.02, fZ + 0.04);
                 torso.add(smile);
 
-                // Bras articulés + hache en main droite
+                // Gros bras musclés articulés + hache bien visible dans la main droite
                 function mkArm(side) {
                     const sh = new THREE.Group();
-                    sh.position.set(side * 0.46, 0.08, 0);
-                    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.085, 0.48, 8), furMat);
-                    upper.position.y = -0.22;
+                    sh.position.set(side * 0.52, 0.08, 0);
+
+                    // Épaule / deltoïde musclé
+                    const delt = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), furMat);
+                    delt.position.set(0, -0.02, 0);
+                    addOutline(delt, 0.045, true);
+                    sh.add(delt);
+
+                    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.142, 0.50, 10), furMat);
+                    upper.position.y = -0.23;
                     addOutline(upper, 0.045, true);
                     sh.add(upper);
 
+                    // Biceps saillant
+                    const bicep = new THREE.Mesh(new THREE.SphereGeometry(0.165, 10, 8), furLightMat);
+                    bicep.position.set(side * 0.025, -0.25, 0.055);
+                    bicep.scale.set(0.95, 1.15, 0.98);
+                    sh.add(bicep);
+
                     const elbow = new THREE.Group();
-                    elbow.position.y = -0.44;
-                    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.072, 0.44, 8), skinMat);
-                    fore.position.y = -0.20;
+                    elbow.position.y = -0.45;
+
+                    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.112, 0.46, 10), skinMat);
+                    fore.position.y = -0.22;
                     addOutline(fore, 0.045, true);
                     elbow.add(fore);
 
-                    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), skinMat);
-                    hand.position.y = -0.42;
+                    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 8), skinMat);
+                    hand.position.y = -0.44;
+                    addOutline(hand, 0.04, true);
                     elbow.add(hand);
 
                     sh.add(elbow);
@@ -5318,32 +5334,35 @@
                 const lArm = mkArm(-1);
                 const rArm = mkArm(1);
 
-                // Hache de bûcheron fixée à la main droite
+                // Grande hache de bûcheron solidement tenue dans la main droite
                 const axe = new THREE.Group();
-                const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 1.05, 6), makeToonMat(0x8c5530, 'bark'));
-                handle.position.y = 0.28;
-                addOutline(handle, 0.045, true);
+                const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.054, 1.38, 7), makeToonMat(0x8c5530, 'bark'));
+                handle.position.y = 0.36;
+                addOutline(handle, 0.048, true);
                 axe.add(handle);
-                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.30, 0.28), makeToonMat(0xc8d0d6, 'rock'));
-                blade.position.set(0, 0.72, 0.14);
-                addOutline(blade, 0.05, true);
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.48, 0.42), makeToonMat(0xcfd6dc, 'rock'));
+                blade.position.set(0, 0.88, 0.21);
+                addOutline(blade, 0.055, true);
                 axe.add(blade);
-                axe.position.set(0, -0.40, 0.08);
-                axe.rotation.set(Math.PI / 2 + 0.15, 0, 0);
-                rArm.elbow.add(axe);
+                const edge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.50, 0.09), new THREE.MeshBasicMaterial({ color: 0xf4f7fa }));
+                edge.position.set(0, 0.88, 0.42);
+                axe.add(edge);
+                axe.position.set(0.03, -0.02, 0.10);
+                axe.rotation.set(Math.PI / 2 - 0.18, 0, -0.08);
+                rArm.hand.add(axe);
 
                 // Jambes articulées
                 function mkLeg(side) {
                     const hip = new THREE.Group();
                     hip.position.set(side * 0.22, 0.76, 0);
-                    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.44, 8), furDarkMat);
+                    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.098, 0.44, 8), furDarkMat);
                     thigh.position.y = -0.20;
                     addOutline(thigh, 0.045, true);
                     hip.add(thigh);
 
                     const knee = new THREE.Group();
                     knee.position.y = -0.40;
-                    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.078, 0.36, 8), skinMat);
+                    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.08, 0.36, 8), skinMat);
                     shin.position.y = -0.17;
                     addOutline(shin, 0.045, true);
                     knee.add(shin);
@@ -5369,16 +5388,21 @@
                 rig.root.position.set(x, y, z);
                 scene.add(rig.root);
 
+                const colObj = { x, z, r: 0.65 };
+                colliders.push(colObj);
+
                 const lj = {
                     rig,
                     x, y, z,
                     rotY: homeCabin ? homeCabin.rotY : 0,
                     homeCabin,
+                    collider: colObj,
                     state: 'idle', // 'idle' | 'walking' | 'chopping' | 'returning'
                     stateTimer: 1.5,
                     targetTree: null,
                     chopProgress: 0,
-                    chopDuration: 6.0,
+                    woodTimer: 0, // 3 bois / minute => 1 bois toutes les 20 s de coupe
+                    chopDuration: 20.0,
                     animTime: 0,
                     happyTimer: 1.2,
                     talkLine: LUMBERJACK_LINES.idle[0],
@@ -5392,7 +5416,7 @@
                 const npcBubbleEl = document.getElementById('npc-bubble');
                 const npcBubbleTextEl = document.getElementById('npc-bubble-text');
                 let closestTalking = null;
-                let closestTalkDist = 5.6;
+                let closestTalkDist = 2.9; // Ne s'arrête et ne parle que de très près
 
                 for (let i = 0; i < lumberjacks.length; i++) {
                     const lj = lumberjacks[i];
@@ -5401,6 +5425,9 @@
 
                     if (lj.happyTimer > 0) lj.happyTimer -= dt;
 
+                    const pd = Math.hypot(player.x - lj.x, player.z - lj.z);
+                    const isVeryClose = pd < 2.9 && !placementActive && !isSleepingOnBed;
+
                     // Position du tas de bûches devant la cabane du bûcheron
                     const home = lj.homeCabin;
                     const homeCos = home ? Math.cos(home.rotY) : 1;
@@ -5408,10 +5435,24 @@
                     const dropX = home ? (home.x - 1.65 * homeCos + 3.65 * homeSin) : lj.x;
                     const dropZ = home ? (home.z + 1.65 * homeSin + 3.65 * homeCos) : lj.z;
 
-                    if (lj.state === 'idle') {
+                    if (isVeryClose) {
+                        // S'arrête net, se tourne vers le joueur et discute
+                        const dxP = player.x - lj.x;
+                        const dzP = player.z - lj.z;
+                        const targetYaw = Math.atan2(dxP, dzP);
+                        let diff = targetYaw - lj.rotY;
+                        while (diff > Math.PI) diff -= Math.PI * 2;
+                        while (diff < -Math.PI) diff += Math.PI * 2;
+                        lj.rotY += diff * Math.min(1, dt * 10);
+                        lj.happyTimer = Math.max(lj.happyTimer, 0.35);
+                        if (pd < closestTalkDist) {
+                            closestTalkDist = pd;
+                            closestTalking = lj;
+                        }
+                    } else if (lj.state === 'idle') {
                         lj.stateTimer -= dt;
                         if (lj.stateTimer <= 0) {
-                            // Cherche un arbre non coupé le plus proche de sa cabane (< 95 m)
+                            // Cherche un arbre proche de sa cabane (< 95 m)
                             let best = null;
                             let bestD = 95;
                             const refX = home ? home.x : lj.x;
@@ -5460,12 +5501,14 @@
                         const tr = lj.targetTree;
                         if (!tr || tr.chopped) {
                             lj.targetTree = null;
-                            lj.state = 'returning';
+                            lj.state = 'idle';
+                            lj.stateTimer = 1.0;
                         } else {
                             const dx = tr.x - lj.x;
                             const dz = tr.z - lj.z;
                             lj.rotY = Math.atan2(dx, dz);
                             lj.chopProgress += dt;
+                            lj.woodTimer += dt;
                             lj.animTime += dt * 7.8;
                             const swing = Math.sin(lj.animTime);
                             r.rArm.shoulder.rotation.x = -1.45;
@@ -5475,29 +5518,19 @@
                             r.rArm.elbow.rotation.x = -0.35;
                             r.lArm.elbow.rotation.x = -0.4;
                             r.torso.rotation.y = swing * 0.35;
-                            tr.group.rotation.z = Math.sin(lj.animTime * 2) * 0.032;
+                            // Secoue légèrement l'arbre sans jamais le faire disparaître
+                            tr.group.rotation.z = Math.sin(lj.animTime * 2) * 0.028;
 
-                            if (lj.chopProgress >= lj.chopDuration) {
-                                tr.chopped = true;
-                                if (tr.collider) {
-                                    const ci = colliders.indexOf(tr.collider);
-                                    if (ci !== -1) colliders.splice(ci, 1);
-                                }
-                                const amount = Math.max(2, Math.round(tr.scale * 3));
+                            // 3 bois par minute => +1 bois toutes les 20 secondes de coupe
+                            if (lj.woodTimer >= 20.0) {
+                                lj.woodTimer -= 20.0;
                                 if (!DEV_UNLIMITED_RESOURCES) {
-                                    woodCount += amount;
+                                    woodCount += 1;
                                     updateInventoryUI();
                                 }
-                                fallingTrees.push({
-                                    group: tr.group,
-                                    angle: 0,
-                                    speed: 0.2,
-                                    dir: Math.random() * Math.PI * 2,
-                                    timer: 0
-                                });
-                                spawnDust(tr.x, getHeight(tr.x, tr.z) + 0.5, tr.z, 1.5);
+                                tr.group.rotation.z = 0;
+                                spawnDust(tr.x, getHeight(tr.x, tr.z) + 0.5, tr.z, 1.15);
                                 lj.happyTimer = 1.8;
-                                lj.targetTree = null;
                                 lj.state = 'returning';
                             }
                         }
@@ -5508,7 +5541,7 @@
                         if (d < 1.0) {
                             spawnDust(dropX, getHeight(dropX, dropZ) + 0.35, dropZ, 0.85);
                             lj.state = 'idle';
-                            lj.stateTimer = 2.6 + Math.random() * 1.8;
+                            lj.stateTimer = 2.0 + Math.random() * 1.4;
                             lj.happyTimer = 1.2;
                         } else {
                             moving = true;
@@ -5522,10 +5555,10 @@
                         }
                     }
 
-                    // Animation de marche ou repos si pas en train de couper
-                    if (lj.state !== 'chopping') {
+                    // Animation de marche ou repos si arrêté (ou en discussion proche)
+                    if (isVeryClose || lj.state !== 'chopping') {
                         r.torso.rotation.y = 0;
-                        if (moving) {
+                        if (moving && !isVeryClose) {
                             lj.animTime += dt * 7.2;
                             const sw = Math.sin(lj.animTime) * 0.55;
                             r.lArm.shoulder.rotation.x = -sw;
@@ -5540,11 +5573,11 @@
                             r.rLeg.knee.rotation.x = Math.max(0, sw) * 0.65;
                         } else {
                             r.lArm.shoulder.rotation.x = 0;
-                            r.rArm.shoulder.rotation.x = 0;
+                            r.rArm.shoulder.rotation.x = isVeryClose ? -0.22 : 0;
                             r.lArm.shoulder.rotation.y = 0;
                             r.rArm.shoulder.rotation.y = 0;
                             r.lArm.elbow.rotation.x = 0;
-                            r.rArm.elbow.rotation.x = 0;
+                            r.rArm.elbow.rotation.x = isVeryClose ? -0.32 : 0;
                             r.lLeg.hip.rotation.x = 0;
                             r.rLeg.hip.rotation.x = 0;
                             r.lLeg.knee.rotation.x = 0;
@@ -5553,18 +5586,18 @@
                     }
 
                     // Sourire plus large quand content
-                    r.smile.scale.set(lj.happyTimer > 0 ? 1.25 : 1.0, lj.happyTimer > 0 ? 2.2 : 1.0, 1.0);
+                    r.smile.scale.set(lj.happyTimer > 0 ? 1.28 : 1.0, lj.happyTimer > 0 ? 2.1 : 1.0, 1.0);
+
+                    // Synchronisation du collider solide avec la position du bûcheron
+                    if (lj.collider) {
+                        lj.collider.x = lj.x;
+                        lj.collider.z = lj.z;
+                    }
 
                     lj.y = getRenderedGroundY(lj.x, lj.z) + PLAYER_FOOT_OFFSET;
                     r.root.position.set(lj.x, lj.y, lj.z);
                     r.root.rotation.y = lj.rotY;
 
-                    // Dialogue BD lorsqu'on s'approche de lui
-                    const pd = Math.hypot(player.x - lj.x, player.z - lj.z);
-                    if (pd < closestTalkDist) {
-                        closestTalkDist = pd;
-                        closestTalking = lj;
-                    }
                     lj.talkTimer -= dt;
                     if (lj.talkTimer <= 0) {
                         lj.talkTimer = 4.2 + Math.random() * 2.0;
@@ -5576,7 +5609,7 @@
                 if (npcBubbleEl && npcBubbleTextEl) {
                     if (closestTalking && !isSleepingOnBed && !placementActive) {
                         npcBubbleTextEl.textContent = closestTalking.talkLine;
-                        const bWorld = new THREE.Vector3(closestTalking.x, closestTalking.y + 2.85, closestTalking.z);
+                        const bWorld = new THREE.Vector3(closestTalking.x, closestTalking.y + 2.95, closestTalking.z);
                         bWorld.project(camera);
                         if (bWorld.z < 1) {
                             const sx = Math.max(115, Math.min(window.innerWidth - 115, (bWorld.x * 0.5 + 0.5) * window.innerWidth));
@@ -6823,7 +6856,13 @@
                 if (cabinPopup) cabinPopup.classList.add('hidden');
                 const npcBub = document.getElementById('npc-bubble');
                 if (npcBub) npcBub.classList.add('hidden');
-                lumberjacks.forEach(lj => scene.remove(lj.rig.root));
+                lumberjacks.forEach(lj => {
+                    if (lj.collider) {
+                        const ci = colliders.indexOf(lj.collider);
+                        if (ci !== -1) colliders.splice(ci, 1);
+                    }
+                    scene.remove(lj.rig.root);
+                });
                 lumberjacks.length = 0;
                 cabins.forEach(cb => {
                     if (cb.colliders) {
