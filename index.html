@@ -5226,115 +5226,148 @@
                 const body = new THREE.Group();
                 root.add(body);
 
-                // Torse poire identique au personnage principal
+                // Pelage plus clair presque miel (conserve la texture de fourrure si présente)
+                const honeyFurMat = makeToonMat(0xdca74c);
+                const honeyLimbMat = makeToonMat(0xcf963d);
+                const headbandMat = makeToonMat(0x46883f, 'foliage');
+
+                // Torse poire plus haut et étiré (sans poils ébouriffés sur la tête)
                 const torso = new THREE.Group();
-                torso.position.y = 1.48;
+                torso.position.y = 1.66;
                 body.add(torso);
 
-                const torsoMesh = new THREE.Mesh(torsoGeo, furTexturedMat);
-                torsoMesh.scale.set(1.02, 1.0, 0.90);
+                const torsoMesh = new THREE.Mesh(torsoGeo, honeyFurMat);
+                torsoMesh.scale.set(0.92, 1.24, 0.84);
                 torsoMesh.castShadow = true;
                 addOutline(torsoMesh, 0.055, true);
                 torso.add(torsoMesh);
 
-                // Foulard / bandana rouge de bûcheron autour du cou
-                const scarfMat = makeToonMat(0xb8382c, 'ground');
-                const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.075, 7, 16), scarfMat);
-                scarf.rotation.x = Math.PI / 2;
-                scarf.position.set(0, -0.52, 0.02);
-                addOutline(scarf, 0.04, true);
-                torso.add(scarf);
+                // Bandeau vert noué autour de la tête
+                const headband = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.052, 8, 28), headbandMat);
+                headband.rotation.x = Math.PI / 2;
+                headband.position.set(0, 0.72, 0.01);
+                headband.scale.set(0.95, 0.88, 1.15);
+                addOutline(headband, 0.05, true);
+                torso.add(headband);
 
-                // Petite ceinture en cuir de bûcheron
-                const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.14, 14), leatherMat);
-                belt.position.set(0, -0.26, 0);
-                belt.scale.set(1.0, 1.0, 0.90);
-                addOutline(belt, 0.03, true);
-                torso.add(belt);
-
-                // Crête de cheveux similaire au héros (légèrement plus foncée)
-                const hairMat = makeToonMat(0x52311b, 'bark');
-                [
-                    [0, 0.90, 0.04, 0.09, 0.24, 0.16],
-                    [-0.12, 0.86, 0.02, 0.08, 0.18, 0.12],
-                    [0.12, 0.86, 0.02, 0.08, 0.18, 0.12]
-                ].forEach(h => {
-                    const tuft = new THREE.Mesh(new THREE.ConeGeometry(h[3], h[4], 6), hairMat);
-                    tuft.position.set(h[0], h[1], h[2]);
-                    tuft.rotation.x = -0.18;
-                    torso.add(tuft);
+                // Deux petits pans du bandeau vert noué à l'arrière
+                [-0.06, 0.06].forEach((tx, ti) => {
+                    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.24, 0.025), headbandMat);
+                    tail.position.set(tx, 0.62, -0.27);
+                    tail.rotation.set(0.32, 0, ti === 0 ? 0.26 : -0.26);
+                    addOutline(tail, 0.05, true);
+                    torso.add(tail);
                 });
 
-                // Visage expressif ressemblant au personnage principal
-                const fZ = 0.36;
+                // Foulard / bandana rouge de bûcheron autour du cou
+                const scarfMat = makeToonMat(0xb8382c, 'ground');
+                const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.062, 7, 18), scarfMat);
+                scarf.rotation.x = Math.PI / 2;
+                scarf.position.set(0, -0.58, 0.01);
+                addOutline(scarf, 0.045, true);
+                torso.add(scarf);
+
+                // Ceinture en cuir de bûcheron
+                const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.41, 0.13, 16), leatherMat);
+                belt.position.set(0, -0.34, 0);
+                belt.scale.set(0.94, 1.0, 0.86);
+                addOutline(belt, 0.035, true);
+                torso.add(belt);
+
+                // Visage (+Z) : mêmes yeux et même large nez bulbeux que le personnage principal
+                const fZ = 0.31;
                 [-0.14, 0.14].forEach(ex => {
-                    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 8), eyeWhiteMat);
-                    eye.position.set(ex, 0.32, fZ);
-                    eye.scale.set(0.88, 1.24, 0.52);
+                    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.155, 20, 16), eyeWhiteMat);
+                    eye.position.set(ex, 0.36, fZ);
+                    eye.scale.set(0.86, 1.24, 0.52);
+                    addOutline(eye, 0.08, true);
                     torso.add(eye);
 
-                    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.046, 8, 8), pupilMat);
-                    pupil.position.set(ex, 0.32, fZ + 0.035);
-                    torso.add(pupil);
+                    const pg = new THREE.Group();
+                    pg.position.set(ex, 0.34, fZ + 0.076);
+                    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 10), pupilMat);
+                    pg.add(pupil);
+                    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.019, 8, 8), eyeWhiteMat);
+                    glint.position.set(0.02, 0.02, 0.036);
+                    pg.add(glint);
+                    torso.add(pg);
+                });
 
-                    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.044, 0.042), hairMat);
-                    brow.position.set(ex, 0.50, fZ + 0.025);
-                    // Sourcils relevés et joyeux (inclinés doucement vers l'extérieur)
-                    brow.rotation.z = ex < 0 ? -0.16 : 0.16;
+                // Sourcils broussailleux joyeux (même style cylindrique que le héros)
+                const browMatLJ = makeToonMat(0x5c381c);
+                [-0.145, 0.145].forEach((bx, idx) => {
+                    const brow = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.05, 0.25, 10), browMatLJ);
+                    brow.position.set(bx, 0.56, fZ + 0.038);
+                    // Légèrement arqués / relevés vers le centre : expression joyeuse
+                    brow.rotation.z = idx === 0 ? 1.48 : -1.48;
+                    addOutline(brow, 0.07, true);
                     torso.add(brow);
                 });
 
-                const nose = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), noseMat);
-                nose.position.set(0, 0.16, fZ + 0.06);
+                // Même gros nez bulbeux rose-corail large que le personnage principal
+                const nose = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 16), noseMat);
+                nose.position.set(0, 0.12, fZ + 0.13);
+                nose.scale.set(1.52, 0.88, 1.05);
+                addOutline(nose, 0.065, true);
+                const noseGlint = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd5cc }));
+                noseGlint.position.set(0.045, 0.055, 0.115);
+                noseGlint.scale.set(1.3, 0.7, 0.5);
+                nose.add(noseGlint);
                 torso.add(nose);
 
-                const smile = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.03), mouthDarkMat);
-                smile.position.set(0, -0.02, fZ + 0.04);
+                // Sourire expressif
+                const smile = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), mouthDarkMat);
+                smile.position.set(0, -0.14, fZ + 0.038);
+                smile.scale.set(1.12, 0.22, 0.26);
                 torso.add(smile);
 
-                // Gros bras musclés articulés + hache bien visible dans la main droite
+                // Mêmes bras que le personnage principal (haut fin peau, avant-bras épais miel, main avec doigts)
                 function mkArm(side) {
-                    const sh = new THREE.Group();
-                    sh.position.set(side * 0.52, 0.08, 0);
+                    const shoulder = new THREE.Group();
+                    shoulder.position.set(side * 0.40, 0.04, 0);
 
-                    // Épaule / deltoïde musclé
-                    const delt = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), furMat);
-                    delt.position.set(0, -0.02, 0);
-                    addOutline(delt, 0.045, true);
-                    sh.add(delt);
-
-                    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.142, 0.50, 10), furMat);
-                    upper.position.y = -0.23;
-                    addOutline(upper, 0.045, true);
-                    sh.add(upper);
-
-                    // Biceps saillant
-                    const bicep = new THREE.Mesh(new THREE.SphereGeometry(0.165, 10, 8), furLightMat);
-                    bicep.position.set(side * 0.025, -0.25, 0.055);
-                    bicep.scale.set(0.95, 1.15, 0.98);
-                    sh.add(bicep);
+                    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.062, 0.44, 14), skinMat);
+                    upper.position.y = -0.22;
+                    addOutline(upper, 0.085, true);
+                    shoulder.add(upper);
 
                     const elbow = new THREE.Group();
-                    elbow.position.y = -0.45;
+                    elbow.position.y = -0.44;
+                    shoulder.add(elbow);
 
-                    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.112, 0.46, 10), skinMat);
-                    fore.position.y = -0.22;
-                    addOutline(fore, 0.045, true);
-                    elbow.add(fore);
+                    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.105, 0.44, 14), honeyLimbMat);
+                    forearm.position.y = -0.22;
+                    addOutline(forearm, 0.08, true);
+                    elbow.add(forearm);
 
-                    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 8), skinMat);
-                    hand.position.y = -0.44;
-                    addOutline(hand, 0.04, true);
-                    elbow.add(hand);
+                    const wrist = new THREE.Group();
+                    wrist.position.y = -0.44;
+                    elbow.add(wrist);
 
-                    sh.add(elbow);
-                    torso.add(sh);
-                    return { shoulder: sh, elbow, hand };
+                    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12), skinMat);
+                    palm.scale.set(0.96, 1.08, 0.65);
+                    addOutline(palm, 0.075, true);
+                    wrist.add(palm);
+
+                    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.16, 10), skinMat);
+                    thumb.position.set(-side * 0.13, -0.03, 0.045);
+                    thumb.rotation.z = side * 0.55;
+                    wrist.add(thumb);
+
+                    [-0.07, -0.02, 0.03, 0.08].forEach((fx, idx) => {
+                        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.14 - (idx === 3 ? 0.02 : 0), 8), skinMat);
+                        finger.position.set(fx, -0.14, 0.035);
+                        finger.rotation.x = 0.48;
+                        wrist.add(finger);
+                    });
+
+                    torso.add(shoulder);
+                    return { shoulder, elbow, wrist, hand: wrist };
                 }
                 const lArm = mkArm(-1);
                 const rArm = mkArm(1);
 
-                // Grande hache de bûcheron solidement tenue dans la main droite
+                // Grande hache de bûcheron tenue solidement dans la main droite
                 const axe = new THREE.Group();
                 const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.054, 1.38, 7), makeToonMat(0x8c5530, 'bark'));
                 handle.position.y = 0.36;
@@ -5347,32 +5380,63 @@
                 const edge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.50, 0.09), new THREE.MeshBasicMaterial({ color: 0xf4f7fa }));
                 edge.position.set(0, 0.88, 0.42);
                 axe.add(edge);
-                axe.position.set(0.03, -0.02, 0.10);
+                axe.position.set(0.02, -0.06, 0.12);
                 axe.rotation.set(Math.PI / 2 - 0.18, 0, -0.08);
-                rArm.hand.add(axe);
+                rArm.wrist.add(axe);
 
-                // Jambes articulées
+                // Mêmes jambes que le personnage principal (cuisse fine, mollet épais miel, lanières cuir, grand pied)
                 function mkLeg(side) {
                     const hip = new THREE.Group();
-                    hip.position.set(side * 0.22, 0.76, 0);
-                    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.098, 0.44, 8), furDarkMat);
-                    thigh.position.y = -0.20;
-                    addOutline(thigh, 0.045, true);
+                    hip.position.set(side * 0.20, 0.88, 0);
+
+                    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.044, 0.44, 14), skinMat);
+                    thigh.position.y = -0.22;
+                    addOutline(thigh, 0.095, true);
                     hip.add(thigh);
 
                     const knee = new THREE.Group();
-                    knee.position.y = -0.40;
-                    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.08, 0.36, 8), skinMat);
-                    shin.position.y = -0.17;
-                    addOutline(shin, 0.045, true);
+                    knee.position.y = -0.44;
+                    hip.add(knee);
+
+                    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.088, 0.40, 14), honeyLimbMat);
+                    shin.position.y = -0.20;
+                    addOutline(shin, 0.085, true);
                     knee.add(shin);
 
-                    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.09, 0.28), leatherMat);
-                    foot.position.set(0, -0.35, 0.06);
-                    addOutline(foot, 0.04, true);
-                    knee.add(foot);
+                    for (let b = 0; b < 4; b++) {
+                        const strap = new THREE.Mesh(new THREE.TorusGeometry(0.094, 0.02, 10, 18), leatherMat);
+                        strap.position.y = -0.15 - b * 0.065;
+                        strap.rotation.x = Math.PI / 2 + (b % 2 === 0 ? 0.2 : -0.2);
+                        knee.add(strap);
+                    }
+                    const dangle = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.018), leatherMat);
+                    dangle.position.set(side * 0.10, -0.22, 0.02);
+                    dangle.rotation.z = side * -0.45;
+                    knee.add(dangle);
 
-                    hip.add(knee);
+                    const ankle = new THREE.Group();
+                    ankle.position.y = -0.40;
+                    knee.add(ankle);
+
+                    const heel = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), footMat);
+                    heel.position.set(0, -0.02, -0.05);
+                    heel.scale.set(0.95, 0.58, 1.22);
+                    addOutline(heel, 0.07, true);
+                    ankle.add(heel);
+
+                    const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.122, 0.24, 12), footMat);
+                    arch.rotation.x = Math.PI / 2;
+                    arch.position.set(0, -0.015, 0.09);
+                    arch.scale.set(1.16, 1.0, 0.65);
+                    addOutline(arch, 0.07, true);
+                    ankle.add(arch);
+
+                    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.20, 18, 12), footMat);
+                    foot.position.set(side * 0.02, -0.03, 0.27);
+                    foot.scale.set(1.26, 0.36, 1.52);
+                    addOutline(foot, 0.07, true);
+                    ankle.add(foot);
+
                     body.add(hip);
                     return { hip, knee };
                 }
