@@ -1,5 +1,5 @@
 {
-  "version": "2.13.1",
-  "updatedAt": "2026-12-31T02:02:00Z",
-  "notes": "Correction de la position du personnage couché sur la paillasse (bien allongé dessus), ajout de collisions solides sur les murs de la cabane (porte ouverte libre) et ajout de feuilles sur les murs."
+  "version": "2.14.0",
+  "updatedAt": "2026-12-31T02:05:00Z",
+  "notes": "Cabane sur pilotis adaptatifs : le plancher est toujours placé au-dessus du point le plus haut du terrain sous la cabane, avec 6 pilotis qui compensent le dénivelé, poutres porteuses et marches d'accès devant la porte."
 }

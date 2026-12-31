@@ -5245,11 +5245,31 @@
                 return g;
             }
 
+            function getCabinFloorY(x, z, rotY) {
+                const cosR = Math.cos(rotY || 0), sinR = Math.sin(rotY || 0);
+                let maxY = getPlacementGroundY(x, z);
+                const samplePts = [
+                    [-2.15, -2.10], [0, -2.10], [2.15, -2.10],
+                    [-2.15, 0], [2.15, 0],
+                    [-2.15, 2.10], [0, 2.10], [2.15, 2.10]
+                ];
+                for (let i = 0; i < samplePts.length; i++) {
+                    const lx = samplePts[i][0], lz = samplePts[i][1];
+                    const wx = x + lx * cosR + lz * sinR;
+                    const wz = z - lx * sinR + lz * cosR;
+                    const gy = getPlacementGroundY(wx, wz);
+                    if (gy > maxY) maxY = gy;
+                }
+                // Toujours strictement au-dessus du point le plus haut du terrain sous la cabane
+                return maxY + 0.34;
+            }
+
             function spawnCabin(x, z, rotY, animateBuild) {
-                const cy = getPlacementGroundY(x, z);
+                const rY = rotY || 0;
+                const cy = getCabinFloorY(x, z, rY);
                 const g = new THREE.Group();
                 g.position.set(x, cy, z);
-                g.rotation.y = rotY || 0;
+                g.rotation.y = rY;
 
                 const barkDark = makeToonMat(0x664026, 'bark');
                 const barkMid = makeToonMat(0x825330, 'bark');
@@ -5283,26 +5303,82 @@
                     list.push(mesh);
                 }
 
-                // 1) Base rudimentaire au sol : tapis d'herbes/terre battue et bordure en rondins posés à terre
-                const baseMat = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.10, 4.2), makeToonMat(0x6f573d, 'ground'));
-                baseMat.position.set(0, 0.05, 0);
+                // 1) Plancher rudimentaire sur pilotis (jamais sous le niveau du sol : les pilotis compensent le dénivelé)
+                const baseMat = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.16, 4.35), makeToonMat(0x7a5939, 'bark'));
+                baseMat.position.set(0, 0.02, 0);
                 baseMat.receiveShadow = true;
+                baseMat.castShadow = true;
+                addOutline(baseMat, 0.022, true);
                 g.add(baseMat);
-                registerPart(deckParts, baseMat, 0.05, 0.35);
+                registerPart(deckParts, baseMat, 0.02, 0.35);
 
-                const borderGeo = new THREE.CylinderGeometry(0.11, 0.12, 4.35, 6);
+                // Poutres porteuses sous le plancher
+                const crossBeamGeo = new THREE.CylinderGeometry(0.095, 0.105, 4.35, 6);
+                [-1.92, 0.0, 1.92].forEach((bz, bi) => {
+                    const cbMesh = new THREE.Mesh(crossBeamGeo, barkDark);
+                    cbMesh.position.set(0, -0.10, bz);
+                    cbMesh.rotation.z = Math.PI / 2;
+                    addOutline(cbMesh, 0.03, true);
+                    g.add(cbMesh);
+                    registerPart(deckParts, cbMesh, -0.10, 0.4);
+                });
+
+                // 6 pilotis adaptatifs descendant jusqu'au sol (et plantés de 0.55 m dans la pente)
+                const cosSt = Math.cos(rY), sinSt = Math.sin(rY);
+                const stiltSpots = [
+                    [-1.98, -1.92], [0, -1.92], [1.98, -1.92],
+                    [-1.98, 1.92], [1.98, 1.92], [0, 0]
+                ];
+                stiltSpots.forEach((sp, idx) => {
+                    const wx = x + sp[0] * cosSt + sp[1] * sinSt;
+                    const wz = z - sp[0] * sinSt + sp[1] * cosSt;
+                    const gy = getPlacementGroundY(wx, wz);
+                    const postH = Math.max(0.95, (cy - gy) + 0.57);
+                    const stilt = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.115, 0.145, postH, 7),
+                        barkMats[idx % barkMats.length]
+                    );
+                    const targetY = -postH * 0.5 + 0.02;
+                    stilt.position.set(sp[0], targetY, sp[1]);
+                    stilt.castShadow = true;
+                    addOutline(stilt, 0.035, true);
+                    g.add(stilt);
+                    registerPart(deckParts, stilt, targetY, -0.5);
+                });
+
+                // Bordure en rondins posés sur le pourtour du plancher
+                const borderGeo = new THREE.CylinderGeometry(0.10, 0.11, 4.35, 6);
                 [
                     { x: 0, z: -2.02, rx: 0, rz: Math.PI / 2 },
                     { x: -2.05, z: 0, rx: Math.PI / 2, rz: 0 },
                     { x: 2.05, z: 0, rx: Math.PI / 2, rz: 0 }
                 ].forEach((b, idx) => {
                     const log = new THREE.Mesh(borderGeo, barkMats[idx % barkMats.length]);
-                    log.position.set(b.x, 0.11, b.z);
+                    log.position.set(b.x, 0.13, b.z);
                     log.rotation.set(b.rx, 0, b.rz);
                     addOutline(log, 0.03, true);
                     g.add(log);
-                    registerPart(deckParts, log, 0.11, 0.45);
+                    registerPart(deckParts, log, 0.13, 0.45);
                 });
+
+                // Petite marche / planche d'accès devant la porte (+Z) si la pente descend côté entrée
+                const doorWX = x + 0 * cosSt + 2.45 * sinSt;
+                const doorWZ = z - 0 * sinSt + 2.45 * cosSt;
+                const doorGroundY = getPlacementGroundY(doorWX, doorWZ);
+                const doorDrop = cy - doorGroundY;
+                if (doorDrop > 0.25) {
+                    const stepsCount = Math.min(4, Math.max(1, Math.round(doorDrop / 0.35)));
+                    for (let s = 1; s <= stepsCount; s++) {
+                        const frac = s / (stepsCount + 1);
+                        const stepY = -doorDrop * frac;
+                        const stepZ = 2.18 + s * 0.46;
+                        const step = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.11, 0.38), barkMid);
+                        step.position.set(0, stepY, stepZ);
+                        addOutline(step, 0.03, true);
+                        g.add(step);
+                        registerPart(deckParts, step, stepY, -0.35);
+                    }
+                }
 
                 // 2) Murs rudimentaires en branches et bouts de bois plantés dans le sol (grande ouverture devant +Z)
                 const stakeGeo = new THREE.CylinderGeometry(0.068, 0.105, 2.55, 6);
@@ -5655,7 +5731,11 @@
                 placementRotY = placementKind === 'cabin' ? (player.rotY + Math.PI) : player.rotY;
 
                 placementGhost = placementKind === 'cabin' ? createCabinGhost() : createCampfireGhost();
-                placementGhost.position.set(px, getPlacementGroundY(px, pz), pz);
+                placementGhost.position.set(
+                    px,
+                    placementKind === 'cabin' ? getCabinFloorY(px, pz, placementRotY) : getPlacementGroundY(px, pz),
+                    pz
+                );
                 placementGhost.rotation.y = placementRotY;
                 scene.add(placementGhost);
 
@@ -7057,7 +7137,9 @@
                     }
                     placementGhost.position.set(
                         placementPos.x,
-                        getPlacementGroundY(placementPos.x, placementPos.z),
+                        placementKind === 'cabin'
+                            ? getCabinFloorY(placementPos.x, placementPos.z, placementRotY)
+                            : getPlacementGroundY(placementPos.x, placementPos.z),
                         placementPos.z
                     );
                     placementGhost.rotation.y = placementRotY;
