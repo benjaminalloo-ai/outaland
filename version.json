@@ -1,5 +1,5 @@
 {
-  "version": "2.6.1",
-  "updatedAt": "2026-12-31T00:55:00Z",
-  "notes": "Ajout des boutons +/− sous la carte pour zoomer et dézoomer en douceur autour du personnage."
+  "version": "2.6.2",
+  "updatedAt": "2026-12-31T01:04:00Z",
+  "notes": "Correctifs mobile & mode paysage : bouton Fabriquer de la même taille que Inventaire, pictogrammes colorés plus lisibles dans Fabriquer, et boutons +/− déplacés à côté de la carte pour éviter tout chevauchement."
 }
