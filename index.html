@@ -617,11 +617,24 @@
                         <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>6</span>
                     </div>
                 </button>
+                <!-- Petite cabane en bois : 12 bois -->
+                <button id="craft-cabin" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Fabriquer une cabane en bois">
+                    <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                        <polygon points="12,3 2.5,11 21.5,11" fill="#8a5230" stroke="#2A1E1A" stroke-width="1.6" stroke-linejoin="round"/>
+                        <rect x="4.5" y="10.5" width="15" height="9.5" rx="1" fill="#c98b52" stroke="#2A1E1A" stroke-width="1.6"/>
+                        <path d="M4.5 14H19.5M4.5 17H19.5" stroke="#8a5230" stroke-width="1.2"/>
+                        <rect x="9.5" y="13" width="5" height="7" rx="0.8" fill="#4a2c1a" stroke="#2A1E1A" stroke-width="1.5"/>
+                        <rect x="10.4" y="16.2" width="3.2" height="2.4" rx="0.4" fill="#d95f4a"/>
+                    </svg>
+                    <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                        <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>12</span>
+                    </div>
+                </button>
             </div>
         </div>
 
         <!-- Barre de placement d'objet (rotation, validation, annulation) -->
-        <div id="placement-bar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-30 hud-pill rounded-full px-3 py-2 flex items-center gap-2.5 pointer-events-auto" role="toolbar" aria-label="Placement du feu de camp">
+        <div id="placement-bar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-30 hud-pill rounded-full px-3 py-2 flex items-center gap-2.5 pointer-events-auto" role="toolbar" aria-label="Placement d'objet">
             <button id="btn-place-rot-l" type="button" class="action-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center font-cartoon text-2xl font-bold cursor-pointer" style="border-width: 3px;" aria-label="Pivoter à gauche" title="Pivoter à gauche">↺</button>
             <button id="btn-place-rot-r" type="button" class="action-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center font-cartoon text-2xl font-bold cursor-pointer" style="border-width: 3px;" aria-label="Pivoter à droite" title="Pivoter à droite">↻</button>
             <button id="btn-place-confirm" type="button" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[3px] border-[#2A1E1A] shadow-[0_4px_0_#2A1E1A] active:translate-y-0.5 font-cartoon text-2xl sm:text-3xl font-bold cursor-pointer transition" aria-label="Valider la position" title="Valider">✓</button>
@@ -636,6 +649,22 @@
                     <path d="M12 9C13.5 10.6 14.1 11.8 14.1 13.2C14.1 14.6 13.2 15.6 12 15.6C10.8 15.6 9.9 14.6 9.9 13.2C9.9 11.8 10.6 10.6 12 9Z" fill="#ffe066"/>
                 </svg>
                 <span id="btn-sit-label">S'asseoir</span>
+            </button>
+        </div>
+
+        <!-- Popup d'interaction près d'une cabane (Entrer / Dormir / Sortir) -->
+        <div id="cabin-popup" class="hidden fixed bottom-28 sm:bottom-32 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 pointer-events-auto">
+            <button id="btn-cabin-sleep" type="button" class="hidden items-center gap-2 px-5 py-3 rounded-full bg-[#DFC48C] hover:bg-[#ebd5a7] text-[#2A1E1A] border-[3px] border-[#2A1E1A] shadow-[0_5px_0_#2A1E1A] active:translate-y-0.5 font-cartoon text-xl sm:text-2xl font-bold cursor-pointer transition">
+                <span>💤</span>
+                <span id="btn-cabin-sleep-label">Dormir</span>
+            </button>
+            <button id="btn-cabin-toggle" type="button" class="flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[3px] border-[#2A1E1A] shadow-[0_5px_0_#2A1E1A] active:translate-y-0.5 font-cartoon text-xl sm:text-2xl font-bold cursor-pointer transition">
+                <svg class="w-6 h-6 sm:w-7 sm:h-7 shrink-0" viewBox="0 0 24 24" fill="none">
+                    <polygon points="12,3 3,11 21,11" fill="#8a5230" stroke="#2A1E1A" stroke-width="1.6" stroke-linejoin="round"/>
+                    <rect x="5" y="10.5" width="14" height="9.5" rx="1" fill="#c98b52" stroke="#2A1E1A" stroke-width="1.6"/>
+                    <rect x="9.5" y="13.2" width="5" height="6.8" rx="0.6" fill="#4a2c1a"/>
+                </svg>
+                <span id="btn-cabin-label">Entrer</span>
             </button>
         </div>
 
@@ -785,12 +814,13 @@
             let hasSpear = false;
             let equippedTool = 'hand'; // 'hand' | 'axe' | 'pickaxe' | 'staff' | 'spear'
             let isHoldingItem = false;
-            let woodCount = 0;
-            let stoneCount = 0;
-            let ironCount = 0;
-            let fruitCount = 0;
-            let berryCount = 0;
-            let fiberCount = 0;
+            const DEV_UNLIMITED_RESOURCES = true;
+            let woodCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
+            let stoneCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
+            let ironCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
+            let fruitCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
+            let berryCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
+            let fiberCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
 
             let attackTimer = 0;
             let pickupTimer = 0;
@@ -5069,7 +5099,9 @@
             const craftStaffBtn = document.getElementById('craft-staff');
             const craftSpearBtn = document.getElementById('craft-spear');
             const craftCampfireBtn = document.getElementById('craft-campfire');
+            const craftCabinBtn = document.getElementById('craft-cabin');
             const campfires = [];
+            const cabins = [];
 
             const placementBar = document.getElementById('placement-bar');
             const btnPlaceRotL = document.getElementById('btn-place-rot-l');
@@ -5078,6 +5110,7 @@
             const btnPlaceCancel = document.getElementById('btn-place-cancel');
 
             let placementActive = false;
+            let placementKind = 'campfire'; // 'campfire' | 'cabin'
             let placementGhost = null;
             let placementGhostRing = null;
             let placementRotY = 0;
@@ -5151,11 +5184,276 @@
                 return g;
             }
 
-            function enterCampfirePlacement() {
+            function createCabinGhost() {
+                const g = new THREE.Group();
+
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: 0xF4C44E,
+                    transparent: true,
+                    opacity: 0.85,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                });
+                const ring = new THREE.Mesh(new THREE.RingGeometry(3.15, 3.48, 36), ringMat);
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.y = 0.08;
+                g.add(ring);
+                placementGhostRing = ring;
+
+                // Flèche indiquant le côté de la porte ouverte (+Z)
+                const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.82, 4), ringMat);
+                arrow.rotation.x = Math.PI / 2;
+                arrow.position.set(0, 0.22, 3.85);
+                g.add(arrow);
+
+                const woodGhost = new THREE.MeshBasicMaterial({ color: 0xc98b52, transparent: true, opacity: 0.44 });
+                const roofGhost = new THREE.MeshBasicMaterial({ color: 0x8a5230, transparent: true, opacity: 0.48 });
+
+                const deck = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.24, 4.8), woodGhost);
+                deck.position.y = 0.26;
+                g.add(deck);
+
+                const back = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.8, 0.22), woodGhost);
+                back.position.set(0, 1.78, -2.29);
+                g.add(back);
+
+                const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.8, 4.8), woodGhost);
+                leftW.position.set(-2.29, 1.78, 0);
+                g.add(leftW);
+
+                const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.8, 4.8), woodGhost);
+                rightW.position.set(2.29, 1.78, 0);
+                g.add(rightW);
+
+                [-1.7, 1.7].forEach(fx => {
+                    const fPanel = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.8, 0.22), woodGhost);
+                    fPanel.position.set(fx, 1.78, 2.29);
+                    g.add(fPanel);
+                });
+
+                const slopeL = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.22, 5.65), roofGhost);
+                slopeL.position.set(-1.38, 3.88, 0);
+                slopeL.rotation.z = 0.56;
+                g.add(slopeL);
+
+                const slopeR = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.22, 5.65), roofGhost);
+                slopeR.position.set(1.38, 3.88, 0);
+                slopeR.rotation.z = -0.56;
+                g.add(slopeR);
+
+                return g;
+            }
+
+            function spawnCabin(x, z, rotY, animateBuild) {
+                const cy = getPlacementGroundY(x, z);
+                const g = new THREE.Group();
+                g.position.set(x, cy, z);
+                g.rotation.y = rotY || 0;
+
+                const deckMat = makeToonMat(0x8a5834, 'bark');
+                const wallMat = makeToonMat(0xb97c46, 'bark');
+                const beamMat = makeToonMat(0x6e4327, 'bark');
+                const roofMat = makeToonMat(0x734224, 'bark');
+
+                const deckParts = [];
+                const wallParts = [];
+                const roofParts = [];
+
+                function registerPart(list, mesh, targetY, startOffsetY) {
+                    mesh.userData.targetY = targetY;
+                    mesh.userData.startY = targetY + startOffsetY;
+                    if (animateBuild) {
+                        mesh.position.y = mesh.userData.startY;
+                        mesh.scale.setScalar(0.001);
+                    }
+                    list.push(mesh);
+                }
+
+                // 1) Plancher en bois surélevé + 4 pilotis d'ancrage
+                const deck = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.24, 4.8), deckMat);
+                deck.position.set(0, 0.26, 0);
+                deck.receiveShadow = true;
+                deck.castShadow = true;
+                addOutline(deck, 0.025, true);
+                g.add(deck);
+                registerPart(deckParts, deck, 0.26, 0.8);
+
+                [[-2.15, -2.15], [2.15, -2.15], [-2.15, 2.15], [2.15, 2.15]].forEach(pt => {
+                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.35, 0.28), beamMat);
+                    post.position.set(pt[0], -0.45, pt[1]);
+                    g.add(post);
+                    registerPart(deckParts, post, -0.45, 0.5);
+                });
+
+                // 2) Murs creux en bois avec fenêtres latérales et grande porte ouverte devant (+Z)
+                const backWall = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.85, 0.24), wallMat);
+                backWall.position.set(0, 1.80, -2.28);
+                backWall.castShadow = true;
+                backWall.receiveShadow = true;
+                addOutline(backWall, 0.022, true);
+                g.add(backWall);
+                registerPart(wallParts, backWall, 1.80, -1.2);
+
+                // Murs gauche et droit découpés pour laisser une fenêtre horizontale
+                [-2.28, 2.28].forEach(wx => {
+                    const lowW = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.12, 4.8), wallMat);
+                    lowW.position.set(wx, 0.94, 0);
+                    lowW.castShadow = true;
+                    addOutline(lowW, 0.02, true);
+                    g.add(lowW);
+                    registerPart(wallParts, lowW, 0.94, -0.9);
+
+                    const topW = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.78, 4.8), wallMat);
+                    topW.position.set(wx, 2.84, 0);
+                    topW.castShadow = true;
+                    addOutline(topW, 0.02, true);
+                    g.add(topW);
+                    registerPart(wallParts, topW, 2.84, -0.9);
+
+                    [-1.65, 1.65].forEach(wz => {
+                        const sidePillar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.95, 1.5), wallMat);
+                        sidePillar.position.set(wx, 1.97, wz);
+                        sidePillar.castShadow = true;
+                        addOutline(sidePillar, 0.022, true);
+                        g.add(sidePillar);
+                        registerPart(wallParts, sidePillar, 1.97, -0.9);
+                    });
+                });
+
+                // Façade avant avec ouverture de porte large (2.0 m) pour voir le lit à l'intérieur
+                [-1.7, 1.7].forEach(fx => {
+                    const fPanel = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.85, 0.24), wallMat);
+                    fPanel.position.set(fx, 1.80, 2.28);
+                    fPanel.castShadow = true;
+                    addOutline(fPanel, 0.022, true);
+                    g.add(fPanel);
+                    registerPart(wallParts, fPanel, 1.80, -1.2);
+                });
+                const doorLintel = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.48, 0.28), beamMat);
+                doorLintel.position.set(0, 2.98, 2.28);
+                doorLintel.castShadow = true;
+                addOutline(doorLintel, 0.03, true);
+                g.add(doorLintel);
+                registerPart(wallParts, doorLintel, 2.98, -1.0);
+
+                // Poutres d'angle en bois foncé
+                [[-2.32, -2.32], [2.32, -2.32], [-2.32, 2.32], [2.32, 2.32]].forEach(pt => {
+                    const cPost = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.0, 0.28), beamMat);
+                    cPost.position.set(pt[0], 1.86, pt[1]);
+                    cPost.castShadow = true;
+                    g.add(cPost);
+                    registerPart(wallParts, cPost, 1.86, -1.2);
+                });
+
+                // 3) Toit à double pente en planches de bois + pignons
+                const gableGeo = new THREE.ConeGeometry(2.55, 1.55, 4);
+                gableGeo.rotateY(Math.PI / 4);
+                [-2.24, 2.24].forEach(gz => {
+                    const gable = new THREE.Mesh(new THREE.BoxGeometry(3.55, 1.02, 0.2), wallMat);
+                    gable.position.set(0, 3.55, gz);
+                    gable.scale.set(1.0, 0.72, 1.0);
+                    g.add(gable);
+                    registerPart(roofParts, gable, 3.55, 1.2);
+                });
+
+                const slopeL = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.24, 5.75), roofMat);
+                slopeL.position.set(-1.38, 3.88, 0);
+                slopeL.rotation.z = 0.56;
+                slopeL.castShadow = true;
+                addOutline(slopeL, 0.02, true);
+                g.add(slopeL);
+                registerPart(roofParts, slopeL, 3.88, 1.6);
+
+                const slopeR = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.24, 5.75), roofMat);
+                slopeR.position.set(1.38, 3.88, 0);
+                slopeR.rotation.z = -0.56;
+                slopeR.castShadow = true;
+                addOutline(slopeR, 0.02, true);
+                g.add(slopeR);
+                registerPart(roofParts, slopeR, 3.88, 1.6);
+
+                const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 5.9), beamMat);
+                ridge.position.set(0, 4.72, 0);
+                g.add(ridge);
+                registerPart(roofParts, ridge, 4.72, 1.8);
+
+                // 4) Lit en bois confortable à l'intérieur (visible dès l'entrée)
+                const bedGroup = new THREE.Group();
+                bedGroup.position.set(0.95, 0.38, -1.05);
+
+                const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.24, 2.25), beamMat);
+                bedFrame.position.y = 0.28;
+                addOutline(bedFrame, 0.03, true);
+                bedGroup.add(bedFrame);
+
+                [[-0.68, -1.0], [0.68, -1.0], [-0.68, 1.0], [0.68, 1.0]].forEach(lp => {
+                    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.16), beamMat);
+                    leg.position.set(lp[0], 0.16, lp[1]);
+                    bedGroup.add(leg);
+                });
+
+                const headboard = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.85, 0.16), beamMat);
+                headboard.position.set(0, 0.62, -1.06);
+                addOutline(headboard, 0.03, true);
+                bedGroup.add(headboard);
+
+                const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.22, 2.08), makeToonMat(0xf7efe0, 'ground'));
+                mattress.position.y = 0.48;
+                bedGroup.add(mattress);
+
+                const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.26, 1.38), makeToonMat(0xc8553d, 'ground'));
+                blanket.position.set(0, 0.52, 0.36);
+                addOutline(blanket, 0.025, true);
+                bedGroup.add(blanket);
+
+                const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.18, 0.48), makeToonMat(0xfff9ee, 'ground'));
+                pillow.position.set(0, 0.64, -0.68);
+                bedGroup.add(pillow);
+
+                if (animateBuild) bedGroup.scale.setScalar(0.001);
+                g.add(bedGroup);
+
+                // Lanterne intérieure chaleureuse
+                const lanternGlobe = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.18, 10, 8),
+                    new THREE.MeshBasicMaterial({ color: 0xffdf80 })
+                );
+                lanternGlobe.position.set(-1.35, 2.55, -1.35);
+                g.add(lanternGlobe);
+
+                const lanternLight = new THREE.PointLight(0xffb55a, animateBuild ? 0 : 2.1, 16, 1.4);
+                lanternLight.position.set(-0.9, 2.35, -0.8);
+                g.add(lanternLight);
+
+                scene.add(g);
+                cabins.push({
+                    group: g,
+                    x, y: cy, z, rotY: rotY || 0,
+                    deckParts,
+                    wallParts,
+                    roofParts,
+                    bedGroup,
+                    lanternLight,
+                    lanternGlobe,
+                    buildProgress: animateBuild ? 0 : 1,
+                    buildDuration: 4.0,
+                    buildNotified: !animateBuild
+                });
+            }
+
+            function enterPlacementMode(kind) {
                 if (placementActive) return;
-                woodCount -= 4;
-                stoneCount -= 6;
-                updateInventoryUI();
+                placementKind = kind || 'campfire';
+
+                if (!DEV_UNLIMITED_RESOURCES) {
+                    if (placementKind === 'campfire') {
+                        woodCount -= 4;
+                        stoneCount -= 6;
+                    } else if (placementKind === 'cabin') {
+                        woodCount -= 12;
+                    }
+                    updateInventoryUI();
+                }
 
                 if (craftPanel) {
                     craftPanel.classList.add('hidden');
@@ -5170,11 +5468,17 @@
                     yaw: camState.yaw,
                     targetYaw: camState.targetYaw
                 };
-                camState.targetDistance = Math.max(17.5, savedCam.targetDistance + 8);
-                camState.targetPitch = 0.62;
+                if (placementKind === 'cabin') {
+                    camState.targetDistance = Math.max(21.5, savedCam.targetDistance + 11);
+                    camState.targetPitch = 0.56;
+                } else {
+                    camState.targetDistance = Math.max(17.5, savedCam.targetDistance + 8);
+                    camState.targetPitch = 0.62;
+                }
 
-                let px = player.x + Math.sin(player.rotY) * 3.5;
-                let pz = player.z + Math.cos(player.rotY) * 3.5;
+                const spawnDist = placementKind === 'cabin' ? 6.5 : 3.5;
+                let px = player.x + Math.sin(player.rotY) * spawnDist;
+                let pz = player.z + Math.cos(player.rotY) * spawnDist;
                 const dWorld = Math.hypot(px, pz);
                 if (dWorld > WORLD_RADIUS - 3) {
                     const s = (WORLD_RADIUS - 3) / dWorld;
@@ -5192,20 +5496,26 @@
                 }
                 placementPos.x = px;
                 placementPos.z = pz;
-                placementRotY = player.rotY;
+                // Pour la cabane, la porte (+Z) fait directement face au joueur
+                placementRotY = placementKind === 'cabin' ? (player.rotY + Math.PI) : player.rotY;
 
-                placementGhost = createCampfireGhost();
+                placementGhost = placementKind === 'cabin' ? createCabinGhost() : createCampfireGhost();
                 placementGhost.position.set(px, getPlacementGroundY(px, pz), pz);
                 placementGhost.rotation.y = placementRotY;
                 scene.add(placementGhost);
 
                 if (placementBar) placementBar.classList.remove('hidden');
                 placementActive = true;
-                showToast('Place le feu de camp');
+                showToast(placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp');
+            }
+
+            function enterCampfirePlacement() {
+                enterPlacementMode('campfire');
             }
 
             function exitPlacementMode(confirmed, skipRefund) {
                 if (!placementActive) return;
+                const kind = placementKind;
                 if (placementGhost) {
                     scene.remove(placementGhost);
                     placementGhost = null;
@@ -5222,12 +5532,22 @@
                 }
 
                 if (confirmed) {
-                    spawnCampfire(placementPos.x, placementPos.z, placementRotY, true);
-                    happyTimer = 1.4;
-                    showToast('Construction du feu de camp…');
-                } else if (!skipRefund) {
-                    woodCount += 4;
-                    stoneCount += 6;
+                    if (kind === 'cabin') {
+                        spawnCabin(placementPos.x, placementPos.z, placementRotY, true);
+                        happyTimer = 1.4;
+                        showToast('Construction de la cabane…');
+                    } else {
+                        spawnCampfire(placementPos.x, placementPos.z, placementRotY, true);
+                        happyTimer = 1.4;
+                        showToast('Construction du feu de camp…');
+                    }
+                } else if (!skipRefund && !DEV_UNLIMITED_RESOURCES) {
+                    if (kind === 'cabin') {
+                        woodCount += 12;
+                    } else {
+                        woodCount += 4;
+                        stoneCount += 6;
+                    }
                     updateInventoryUI();
                     showToast('Placement annulé');
                 }
@@ -5298,6 +5618,98 @@
                 btnSitToggle.addEventListener('click', e => {
                     e.stopPropagation();
                     toggleSit();
+                });
+            }
+
+            const cabinPopup = document.getElementById('cabin-popup');
+            const btnCabinToggle = document.getElementById('btn-cabin-toggle');
+            const btnCabinLabel = document.getElementById('btn-cabin-label');
+            const btnCabinSleep = document.getElementById('btn-cabin-sleep');
+            const btnCabinSleepLabel = document.getElementById('btn-cabin-sleep-label');
+            let activeCabin = null;
+            let nearbyCabin = null;
+            let isSleepingOnBed = false;
+            let sleepProgress = 0;
+
+            function cabinLocalToWorld(cb, lx, lz) {
+                const c = Math.cos(cb.rotY), s = Math.sin(cb.rotY);
+                return {
+                    x: cb.x + lx * c + lz * s,
+                    z: cb.z - lx * s + lz * c
+                };
+            }
+
+            function toggleCabinEnter() {
+                if (activeCabin) {
+                    // Sortir devant la porte ouverte (+Z)
+                    const outPt = cabinLocalToWorld(activeCabin, 0, 3.6);
+                    player.x = outPt.x;
+                    player.z = outPt.z;
+                    player.y = getRenderedGroundY(player.x, player.z) + PLAYER_FOOT_OFFSET;
+                    player.rotY = activeCabin.rotY;
+                    activeCabin = null;
+                    isSleepingOnBed = false;
+                    sleepProgress = 0;
+                    showToast('Tu sors de la cabane');
+                } else if (nearbyCabin) {
+                    activeCabin = nearbyCabin;
+                    isSitting = false;
+                    sitProgress = 0;
+                    isSleepingOnBed = false;
+                    autoWalk = false;
+                    chopTarget = null;
+                    mineTarget = null;
+                    pickTimer = 0;
+                    pickupTimer = 0;
+                    const inPt = cabinLocalToWorld(activeCabin, -0.45, 0.35);
+                    player.x = inPt.x;
+                    player.z = inPt.z;
+                    player.y = activeCabin.y + 0.38 + PLAYER_FOOT_OFFSET;
+                    player.rotY = activeCabin.rotY + Math.PI * 0.72;
+                    showToast('À l’abri dans la cabane !');
+                }
+                if (btnCabinLabel) btnCabinLabel.textContent = activeCabin ? 'Sortir' : 'Entrer';
+                if (btnCabinSleep) btnCabinSleep.classList.toggle('hidden', !activeCabin);
+                if (btnCabinSleep) btnCabinSleep.classList.toggle('flex', !!activeCabin);
+            }
+
+            function toggleCabinSleep() {
+                if (!activeCabin) return;
+                isSleepingOnBed = !isSleepingOnBed;
+                if (isSleepingOnBed) {
+                    const bedPt = cabinLocalToWorld(activeCabin, 0.95, -0.85);
+                    player.x = bedPt.x;
+                    player.z = bedPt.z;
+                    player.y = activeCabin.y + 0.98 + PLAYER_FOOT_OFFSET;
+                    player.rotY = activeCabin.rotY;
+                    // Si c'est la nuit ou sous la pluie, fait passer doucement au beau matin
+                    if (dayTime < 0.28 || dayTime > 0.72) {
+                        dayTime = 0.36;
+                    }
+                    happyTimer = 2.0;
+                    showToast('Bonne nuit !');
+                } else {
+                    const inPt = cabinLocalToWorld(activeCabin, -0.45, 0.35);
+                    player.x = inPt.x;
+                    player.z = inPt.z;
+                    player.y = activeCabin.y + 0.38 + PLAYER_FOOT_OFFSET;
+                }
+                if (btnCabinSleepLabel) btnCabinSleepLabel.textContent = isSleepingOnBed ? 'Se lever' : 'Dormir';
+            }
+
+            if (cabinPopup) cabinPopup.addEventListener('pointerdown', e => e.stopPropagation());
+            if (btnCabinToggle) {
+                btnCabinToggle.addEventListener('pointerdown', e => e.stopPropagation());
+                btnCabinToggle.addEventListener('click', e => {
+                    e.stopPropagation();
+                    toggleCabinEnter();
+                });
+            }
+            if (btnCabinSleep) {
+                btnCabinSleep.addEventListener('pointerdown', e => e.stopPropagation());
+                btnCabinSleep.addEventListener('click', e => {
+                    e.stopPropagation();
+                    toggleCabinSleep();
                 });
             }
 
@@ -5395,11 +5807,12 @@
             }
 
             function updateCraftUI() {
-                const canAxe = !hasAxe && woodCount >= 2 && stoneCount >= 1;
-                const canPick = !hasPickaxe && woodCount >= 2 && stoneCount >= 3;
-                const canStaff = !hasStaff && woodCount >= 2;
-                const canSpear = !hasSpear && woodCount >= 3 && stoneCount >= 3 && fiberCount >= 2;
-                const canCampfire = woodCount >= 4 && stoneCount >= 6;
+                const canAxe = !hasAxe && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && stoneCount >= 1));
+                const canPick = !hasPickaxe && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && stoneCount >= 3));
+                const canStaff = !hasStaff && (DEV_UNLIMITED_RESOURCES || woodCount >= 2);
+                const canSpear = !hasSpear && (DEV_UNLIMITED_RESOURCES || (woodCount >= 3 && stoneCount >= 3 && fiberCount >= 2));
+                const canCampfire = DEV_UNLIMITED_RESOURCES || (woodCount >= 4 && stoneCount >= 6);
+                const canCabin = DEV_UNLIMITED_RESOURCES || woodCount >= 12;
                 const applyState = (btn, can, owned) => {
                     if (!btn) return;
                     btn.disabled = !can;
@@ -5412,21 +5825,26 @@
                 applyState(craftStaffBtn, canStaff, hasStaff);
                 applyState(craftSpearBtn, canSpear, hasSpear);
                 applyState(craftCampfireBtn, canCampfire, false);
+                applyState(craftCabinBtn, canCabin, false);
             }
 
             function updateInventoryUI() {
+                if (DEV_UNLIMITED_RESOURCES) {
+                    woodCount = 999; stoneCount = 999; ironCount = 999;
+                    fruitCount = 999; berryCount = 999; fiberCount = 999;
+                }
                 const w = document.getElementById('inv-wood-count');
                 const s = document.getElementById('inv-stone-count');
                 const f = document.getElementById('inv-iron-count');
                 const fr = document.getElementById('inv-fruit-count');
                 const b = document.getElementById('inv-berry-count');
                 const fb = document.getElementById('inv-fiber-count');
-                if (w) w.textContent = String(woodCount);
-                if (s) s.textContent = String(stoneCount);
-                if (f) f.textContent = String(ironCount);
-                if (fr) fr.textContent = String(fruitCount);
-                if (b) b.textContent = String(berryCount);
-                if (fb) fb.textContent = String(fiberCount);
+                if (w) w.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(woodCount);
+                if (s) s.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(stoneCount);
+                if (f) f.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(ironCount);
+                if (fr) fr.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(fruitCount);
+                if (b) b.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(berryCount);
+                if (fb) fb.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(fiberCount);
                 updateCraftUI();
             }
             if (invBtn && invPanel) {
@@ -5459,22 +5877,29 @@
                 });
             }
             function tryCraft(kind) {
-                if (kind === 'axe' && !hasAxe && woodCount >= 2 && stoneCount >= 1) {
-                    woodCount -= 2; stoneCount -= 1; hasAxe = true; equippedTool = 'axe';
+                if (kind === 'axe' && !hasAxe && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && stoneCount >= 1))) {
+                    if (!DEV_UNLIMITED_RESOURCES) { woodCount -= 2; stoneCount -= 1; }
+                    hasAxe = true; equippedTool = 'axe';
                     groundAxe.visible = false;
                     showToast('Hache fabriquée !');
-                } else if (kind === 'pickaxe' && !hasPickaxe && woodCount >= 2 && stoneCount >= 3) {
-                    woodCount -= 2; stoneCount -= 3; hasPickaxe = true; equippedTool = 'pickaxe';
+                } else if (kind === 'pickaxe' && !hasPickaxe && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && stoneCount >= 3))) {
+                    if (!DEV_UNLIMITED_RESOURCES) { woodCount -= 2; stoneCount -= 3; }
+                    hasPickaxe = true; equippedTool = 'pickaxe';
                     groundPickaxe.visible = false;
                     showToast('Pioche fabriquée !');
-                } else if (kind === 'staff' && !hasStaff && woodCount >= 2) {
-                    woodCount -= 2; hasStaff = true; equippedTool = 'staff';
+                } else if (kind === 'staff' && !hasStaff && (DEV_UNLIMITED_RESOURCES || woodCount >= 2)) {
+                    if (!DEV_UNLIMITED_RESOURCES) { woodCount -= 2; }
+                    hasStaff = true; equippedTool = 'staff';
                     showToast('Bâton fabriqué !');
-                } else if (kind === 'spear' && !hasSpear && woodCount >= 3 && stoneCount >= 3 && fiberCount >= 2) {
-                    woodCount -= 3; stoneCount -= 3; fiberCount -= 2; hasSpear = true; equippedTool = 'spear';
+                } else if (kind === 'spear' && !hasSpear && (DEV_UNLIMITED_RESOURCES || (woodCount >= 3 && stoneCount >= 3 && fiberCount >= 2))) {
+                    if (!DEV_UNLIMITED_RESOURCES) { woodCount -= 3; stoneCount -= 3; fiberCount -= 2; }
+                    hasSpear = true; equippedTool = 'spear';
                     showToast('Lance à silex fabriquée !');
-                } else if (kind === 'campfire' && woodCount >= 4 && stoneCount >= 6) {
-                    enterCampfirePlacement();
+                } else if (kind === 'campfire' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 4 && stoneCount >= 6))) {
+                    enterPlacementMode('campfire');
+                    return;
+                } else if (kind === 'cabin' && (DEV_UNLIMITED_RESOURCES || woodCount >= 12)) {
+                    enterPlacementMode('cabin');
                     return;
                 } else {
                     return;
@@ -5488,6 +5913,7 @@
             if (craftStaffBtn) craftStaffBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('staff'); });
             if (craftSpearBtn) craftSpearBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('spear'); });
             if (craftCampfireBtn) craftCampfireBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('campfire'); });
+            if (craftCabinBtn) craftCabinBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('cabin'); });
             updateInventoryUI();
 
             document.getElementById('btn-continue').addEventListener('click', () => {
@@ -5500,6 +5926,13 @@
                 sitTargetFire = null;
                 nearbyCampfire = null;
                 if (sitPopup) sitPopup.classList.add('hidden');
+                activeCabin = null;
+                nearbyCabin = null;
+                isSleepingOnBed = false;
+                sleepProgress = 0;
+                if (cabinPopup) cabinPopup.classList.add('hidden');
+                cabins.forEach(cb => scene.remove(cb.group));
+                cabins.length = 0;
                 hasAxe = false;
                 hasPickaxe = false;
                 hasStaff = false;
@@ -5507,12 +5940,12 @@
                 campfires.forEach(cf => scene.remove(cf.group));
                 campfires.length = 0;
                 equippedTool = 'hand';
-                woodCount = 0;
-                stoneCount = 0;
-                ironCount = 0;
-                fruitCount = 0;
-                berryCount = 0;
-                fiberCount = 0;
+                woodCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
+                stoneCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
+                ironCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
+                fruitCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
+                berryCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
+                fiberCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
                 updateInventoryUI();
                 groundAxe.visible = true;
                 groundPickaxe.visible = true;
@@ -6518,8 +6951,63 @@
                     inZ = 0;
                 }
 
+                // Détection d'une cabane construite à proximité pour inviter à entrer / dormir / sortir
+                let closestCB = null;
+                let closestCBDist = 5.8;
+                if (gameStarted && !placementActive && !activeCabin) {
+                    for (let i = 0; i < cabins.length; i++) {
+                        const cb = cabins[i];
+                        if (cb.buildProgress < 1) continue;
+                        const d = Math.hypot(cb.x - player.x, cb.z - player.z);
+                        if (d < closestCBDist) {
+                            closestCBDist = d;
+                            closestCB = cb;
+                        }
+                    }
+                }
+                nearbyCabin = closestCB;
+                if (cabinPopup) {
+                    const showCabin = (!!nearbyCabin || !!activeCabin) && !placementActive && !isSitting;
+                    cabinPopup.classList.toggle('hidden', !showCabin);
+                    if (btnCabinLabel) btnCabinLabel.textContent = activeCabin ? 'Sortir' : 'Entrer';
+                    if (btnCabinSleep) {
+                        btnCabinSleep.classList.toggle('hidden', !activeCabin);
+                        btnCabinSleep.classList.toggle('flex', !!activeCabin);
+                    }
+                    if (btnCabinSleepLabel) btnCabinSleepLabel.textContent = isSleepingOnBed ? 'Se lever' : 'Dormir';
+                }
+                if (activeCabin) {
+                    if (isSleepingOnBed) {
+                        if (mag > 0.3 || keys.jump) {
+                            isSleepingOnBed = false;
+                            const inPt = cabinLocalToWorld(activeCabin, -0.45, 0.35);
+                            player.x = inPt.x;
+                            player.z = inPt.z;
+                            player.y = activeCabin.y + 0.38 + PLAYER_FOOT_OFFSET;
+                        } else {
+                            inX = 0; inZ = 0;
+                        }
+                    } else {
+                        // Maintient le personnage confortablement à l'intérieur sur le plancher de la cabane
+                        const dxC = player.x - activeCabin.x;
+                        const dzC = player.z - activeCabin.z;
+                        const cosR = Math.cos(-activeCabin.rotY);
+                        const sinR = Math.sin(-activeCabin.rotY);
+                        let lx = dxC * cosR + dzC * sinR;
+                        let lz = -dxC * sinR + dzC * cosR;
+                        lx = Math.max(-1.65, Math.min(1.65, lx));
+                        lz = Math.max(-1.55, Math.min(1.85, lz));
+                        const wp = cabinLocalToWorld(activeCabin, lx, lz);
+                        player.x = wp.x;
+                        player.z = wp.z;
+                        player.y = activeCabin.y + 0.38 + PLAYER_FOOT_OFFSET;
+                        player.vy = 0;
+                        player.grounded = true;
+                    }
+                }
+
                 const sprinting = keys.sprint || (joystick.active && mag > 0.85);
-                const targetSpeed = isSitting ? 0 : mag * (sprinting ? 10.5 : 6.2);
+                const targetSpeed = (isSitting || isSleepingOnBed) ? 0 : mag * (sprinting ? 10.5 : 6.2);
                 player.speed += (targetSpeed - player.speed) * Math.min(1, dt * 10);
 
                 if (mag > 0.05) {
@@ -7164,8 +7652,26 @@
                     lid.visible = blinkAmount > 0.03;
                 });
 
+                // Animation allongée détendue sur le lit de la cabane
+                const sleepTarget = isSleepingOnBed ? 1 : 0;
+                sleepProgress += (sleepTarget - sleepProgress) * Math.min(1, dt * 4.5);
+                if (sleepProgress < 0.005 && !isSleepingOnBed) sleepProgress = 0;
+                if (sleepProgress > 0.005) {
+                    const sl = sleepProgress * sleepProgress * (3 - 2 * sleepProgress);
+                    playerBody.rotation.x = -sl * (Math.PI * 0.48);
+                    playerBody.position.y = -sl * 0.35;
+                    leftArm.shoulder.rotation.x = sl * 0.22;
+                    rightArm.shoulder.rotation.x = sl * 0.22;
+                    leftArm.elbow.rotation.x = -sl * 0.35;
+                    rightArm.elbow.rotation.x = -sl * 0.35;
+                    leftLeg.hip.rotation.x = 0;
+                    rightLeg.hip.rotation.x = 0;
+                    leftLeg.knee.rotation.x = sl * 0.12;
+                    rightLeg.knee.rotation.x = sl * 0.12;
+                }
+
                 // Expressions faciales dynamiques
-                if (happyTimer > 0 || sitProgress > 0.25) {
+                if (happyTimer > 0 || sitProgress > 0.25 || sleepProgress > 0.25) {
                     if (happyTimer > 0) happyTimer -= dt;
                     browMeshes[0].position.y = 0.55; browMeshes[1].position.y = 0.55;
                     browMeshes[0].rotation.z = 1.48; browMeshes[1].rotation.z = -1.48;
@@ -7665,6 +8171,37 @@
                             sp.mesh.scale.setScalar(0.75 + cyc * 1.45);
                         }
                     });
+                    cabins.forEach(cb => {
+                        if (cb.buildProgress < 1) {
+                            cb.buildProgress = Math.min(1, cb.buildProgress + dt / cb.buildDuration);
+                            const p = cb.buildProgress;
+                            const animGroup = (parts, tStart, tEnd) => {
+                                const seg = (tEnd - tStart) / Math.max(1, parts.length);
+                                for (let i = 0; i < parts.length; i++) {
+                                    const m = parts[i];
+                                    const s0 = tStart + i * seg * 0.72;
+                                    const t = Math.max(0, Math.min(1, (p - s0) / Math.max(0.06, seg * 1.45)));
+                                    const ease = 1 - Math.pow(1 - t, 3);
+                                    m.scale.setScalar(Math.max(0.001, ease));
+                                    m.position.y = m.userData.startY + (m.userData.targetY - m.userData.startY) * ease;
+                                }
+                            };
+                            animGroup(cb.deckParts, 0.0, 0.25);
+                            animGroup(cb.wallParts, 0.24, 0.58);
+                            animGroup(cb.roofParts, 0.55, 0.84);
+                            const bedT = Math.max(0, Math.min(1, (p - 0.80) / 0.20));
+                            const bedEase = 1 - Math.pow(1 - bedT, 3);
+                            cb.bedGroup.scale.setScalar(Math.max(0.001, bedEase));
+                            cb.lanternLight.intensity = 2.1 * bedEase;
+                            if (cb.buildProgress >= 1 && !cb.buildNotified) {
+                                cb.buildNotified = true;
+                                showToast('Cabane construite ! Approche-toi pour entrer.');
+                            }
+                            return;
+                        }
+                        // Lueur chaleureuse vivante de la lanterne intérieure
+                        cb.lanternLight.intensity = 2.0 + Math.sin(elapsed * 3.5) * 0.16;
+                    });
                     volcanoSmoke.forEach(s => {
                         s.life += dt * s.speed;
                         if (s.life >= 1) s.life -= 1;
@@ -7835,7 +8372,7 @@
                     );
 
                     // Pluie 3D autour du joueur
-                    const showRain = rainAmount > 0.08 && activeTunnel === null;
+                    const showRain = rainAmount > 0.08 && activeTunnel === null && !activeCabin;
                     rainPoints.visible = showRain;
                     if (showRain) {
                         rainMat.opacity = Math.min(0.68, rainAmount * 0.72);

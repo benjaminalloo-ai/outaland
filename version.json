@@ -1,5 +1,5 @@
 {
-  "version": "2.11.1",
-  "updatedAt": "2026-12-31T01:45:00Z",
-  "notes": "Retour au système de mise à jour précédent avec pop-up « Mise à jour disponible ! » et rechargement au clic."
+  "version": "2.12.0",
+  "updatedAt": "2026-12-31T01:49:00Z",
+  "notes": "Ressources illimitées pour le développement (∞) et ajout de la cabane en bois fabricable avec mode placement, animation de construction, intérieur ouvert avec lit, lanterne chaude, popup Entrer/Sortir et bouton Dormir pour s'abriter la nuit ou sous la pluie."
 }
