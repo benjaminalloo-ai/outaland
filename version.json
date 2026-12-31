@@ -1,5 +1,5 @@
 {
-  "version": "2.14.1",
-  "updatedAt": "2026-12-31T02:07:00Z",
-  "notes": "Murs de la cabane uniquement en branches de bois serrées (feuilles retirées des murs ; le toit reste en feuilles et la corde tressée ceinture toujours la cabane)."
+  "version": "2.14.2",
+  "updatedAt": "2026-12-31T02:09:00Z",
+  "notes": "Correction définitive de la position couchée : le personnage reste bien posé sur la paillasse (hauteur verrouillée sur le plancher sur pilotis) et son corps entier tient à l'intérieur de la cabane sans dépasser des murs."
 }

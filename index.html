@@ -5533,11 +5533,11 @@
                     }
                 }
 
-                // 5) Paillasse au sol (paille tressée et oreiller en fibres roulées, directement posée par terre)
+                // 5) Paillasse au sol (centrée à l'intérieur pour que tout le corps allongé reste dedans)
                 const bedGroup = new THREE.Group();
-                bedGroup.position.set(0.75, 0.10, -0.92);
+                bedGroup.position.set(0.72, 0.10, -0.35);
 
-                const strawBase = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, 2.15), strawMats[0]);
+                const strawBase = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, 2.45), strawMats[0]);
                 strawBase.position.y = 0.07;
                 strawBase.receiveShadow = true;
                 addOutline(strawBase, 0.035, true);
@@ -5548,13 +5548,13 @@
                 for (let i = 0; i < 10; i++) {
                     const tuft = new THREE.Mesh(tuftGeo, strawMats[(i + 1) % strawMats.length]);
                     const side = i % 2 === 0 ? -1 : 1;
-                    tuft.position.set(side * (0.48 + (i % 3) * 0.08), 0.11 + (i % 2) * 0.02, -0.82 + Math.floor(i / 2) * 0.42);
+                    tuft.position.set(side * (0.48 + (i % 3) * 0.08), 0.11 + (i % 2) * 0.02, -0.96 + Math.floor(i / 2) * 0.48);
                     tuft.rotation.y = side * (0.14 + (i % 3) * 0.08);
                     bedGroup.add(tuft);
                 }
 
                 // Deux cordes tressées tenant la paillasse
-                [-0.55, 0.55].forEach(rz => {
+                [-0.62, 0.62].forEach(rz => {
                     const tie = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.05, 0.06), ropeDarkMat);
                     tie.position.set(0, 0.14, rz);
                     bedGroup.add(tie);
@@ -5563,7 +5563,7 @@
                 // Petit coussin roulé en paille/tissu clair
                 const pillow = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.12, 10), makeToonMat(0xf0e4c2, 'ground'));
                 pillow.rotation.z = Math.PI / 2;
-                pillow.position.set(0, 0.21, -0.78);
+                pillow.position.set(0, 0.21, -0.95);
                 addOutline(pillow, 0.03, true);
                 bedGroup.add(pillow);
 
@@ -5863,10 +5863,12 @@
                 if (!activeCabin) return;
                 isSleepingOnBed = !isSleepingOnBed;
                 if (isSleepingOnBed) {
-                    const bedPt = cabinLocalToWorld(activeCabin, 0.75, -0.05);
+                    const bedPt = cabinLocalToWorld(activeCabin, 0.72, 0.78);
                     player.x = bedPt.x;
                     player.z = bedPt.z;
                     player.y = activeCabin.y + 0.24 + PLAYER_FOOT_OFFSET;
+                    player.vy = 0;
+                    player.grounded = true;
                     player.rotY = activeCabin.rotY;
                     // Si c'est la nuit ou sous la pluie, fait passer doucement au beau matin
                     if (dayTime < 0.28 || dayTime > 0.72) {
@@ -7350,6 +7352,17 @@
                         if (player.vy < 0) player.vy = 0;
                     }
                     player.grounded = false;
+                } else if (activeCabin) {
+                    const cabinSurfaceY = activeCabin.y + (isSleepingOnBed ? 0.24 : 0.10) + PLAYER_FOOT_OFFSET;
+                    player.y = cabinSurfaceY;
+                    player.vy = 0;
+                    player.grounded = true;
+                    if (isSleepingOnBed) {
+                        const bedPt = cabinLocalToWorld(activeCabin, 0.72, 0.78);
+                        player.x = bedPt.x;
+                        player.z = bedPt.z;
+                        player.rotY = activeCabin.rotY;
+                    }
                 } else {
                     const groundY = terrainY + PLAYER_FOOT_OFFSET;
                     if (gameStarted && keys.jump && player.grounded) {
