@@ -3873,8 +3873,8 @@
             function createPebble(px, pz) {
                 const s = 0.85 + Math.random() * 0.45;
                 const py = getMinGroundY(px, pz, 0.42 * s);
-                if (py < WATER_LEVEL + 0.35) return false;
-                if (getTerrainSlope(px, pz) > 0.85) return false;
+                if (py < WATER_LEVEL + 0.15) return false;
+                if (getTerrainSlope(px, pz) > 0.88) return false;
                 const pg = new THREE.Group();
                 pg.position.set(px, py + 0.02 * s, pz);
                 pg.rotation.y = Math.random() * Math.PI * 2;
@@ -3892,15 +3892,49 @@
                 pebbles.push({ group: pg, x: px, z: pz, collected: false });
                 return true;
             }
-            // Quelques cailloux bien visibles près du point de départ + répartition sur tout le monde
-            [[1.8, 3.2], [-2.6, 2.4], [4.2, 0.8], [-4.8, -1.2], [0.8, -4.4], [5.5, 4.5]].forEach(pt => createPebble(pt[0], pt[1]));
+            // Quelques cailloux bien visibles près du point de départ + galets au bord du lac et des rivières + répartition globale abondante
+            [
+                [1.8, 3.2], [-2.6, 2.4], [4.2, 0.8], [-4.8, -1.2], [0.8, -4.4], [5.5, 4.5],
+                [7.4, -3.1], [-6.8, 4.6], [3.6, 9.2], [-8.4, -5.5], [10.5, 1.8], [-3.2, 11.4]
+            ].forEach(pt => createPebble(pt[0], pt[1]));
+
+            // Galets autour du lac de départ
+            for (let i = 0; i < 16; i++) {
+                const a = (i / 16) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+                const d = POND_RADIUS + 0.55 + Math.random() * 4.5;
+                createPebble(POND_X + Math.cos(a) * d, POND_Z + Math.sin(a) * d);
+            }
+
+            // Galets le long des berges de toutes les rivières
+            RIVER_NETWORK.forEach(r => {
+                const pts = r.pts;
+                const segCount = pts.length - 1;
+                for (let i = 0; i < segCount; i++) {
+                    const ax = pts[i][0], az = pts[i][1];
+                    const bx = pts[i + 1][0], bz = pts[i + 1][1];
+                    const segLen = Math.hypot(bx - ax, bz - az);
+                    if (segLen < 1) continue;
+                    const nx = -(bz - az) / segLen;
+                    const nz = (bx - ax) / segLen;
+                    const steps = Math.max(2, Math.floor(segLen / 55));
+                    for (let s = 0; s < steps; s++) {
+                        const t = (s + Math.random()) / steps;
+                        const frac = (i + t) / segCount;
+                        const halfW = r.wStart + (r.wEnd - r.wStart) * frac;
+                        const side = Math.random() < 0.5 ? -1 : 1;
+                        const off = halfW + 0.6 + Math.random() * 7.5;
+                        createPebble(ax + (bx - ax) * t + nx * side * off, az + (bz - az) * t + nz * side * off);
+                    }
+                }
+            });
+
             let pebblesPlaced = 0, pebbleTries = 0;
-            while (pebblesPlaced < 240 && pebbleTries < 4500) {
+            while (pebblesPlaced < 750 && pebbleTries < 14000) {
                 pebbleTries++;
                 const a = Math.random() * Math.PI * 2;
-                const r = pebblesPlaced < 30 ? (8 + Math.random() * 85) : (25 + Math.random() * 2220);
+                const r = pebblesPlaced < 120 ? (6 + Math.random() * 120) : (25 + Math.random() * 2220);
                 const px = Math.cos(a) * r, pz = Math.sin(a) * r;
-                if (Math.hypot(px - POND_X, pz - POND_Z) < POND_RADIUS + 1.0) continue;
+                if (Math.hypot(px - POND_X, pz - POND_Z) < POND_RADIUS + 0.45) continue;
                 if (createPebble(px, pz)) pebblesPlaced++;
             }
 
@@ -4774,26 +4808,59 @@
             const fiberSpots = [
                 [4.2, 4.5], [-4.8, 3.8], [6.5, -2.5], [-7.5, -3.5], [1.8, -7.2], [9.2, 6.2]
             ];
-            for (let i = 0; i < 104; i++) {
+            // Fibres denses tout autour du lac de départ
+            for (let i = 0; i < 22; i++) {
+                const ang = (i / 22) * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
+                const rad = POND_RADIUS + 0.45 + Math.random() * 4.2;
+                fiberSpots.push([POND_X + Math.cos(ang) * rad, POND_Z + Math.sin(ang) * rad]);
+            }
+            // Fibres abondantes le long des deux berges de chaque rivière
+            RIVER_NETWORK.forEach(r => {
+                const pts = r.pts;
+                const segCount = pts.length - 1;
+                for (let i = 0; i < segCount; i++) {
+                    const ax = pts[i][0], az = pts[i][1];
+                    const bx = pts[i + 1][0], bz = pts[i + 1][1];
+                    const segLen = Math.hypot(bx - ax, bz - az);
+                    if (segLen < 1) continue;
+                    const nx = -(bz - az) / segLen;
+                    const nz = (bx - ax) / segLen;
+                    const steps = Math.max(3, Math.floor(segLen / 30));
+                    for (let s = 0; s < steps; s++) {
+                        for (let side = -1; side <= 1; side += 2) {
+                            const t = (s + Math.random()) / steps;
+                            const frac = (i + t) / segCount;
+                            const halfW = r.wStart + (r.wEnd - r.wStart) * frac;
+                            const off = halfW + 0.4 + Math.random() * 6.0;
+                            fiberSpots.push([
+                                ax + (bx - ax) * t + nx * side * off,
+                                az + (bz - az) * t + nz * side * off
+                            ]);
+                        }
+                    }
+                }
+            });
+            // Répartition complémentaire dans les prairies et vallées
+            for (let i = 0; i < 240; i++) {
                 const ang = Math.random() * Math.PI * 2;
-                const rad = 14 + Math.random() * 1450;
+                const rad = i < 40 ? (10 + Math.random() * 110) : (14 + Math.random() * 1450);
                 fiberSpots.push([Math.cos(ang) * rad, Math.sin(ang) * rad]);
             }
             fiberSpots.forEach(pt => {
                 const fx = pt[0], fz = pt[1];
                 const fy = getRenderedGroundY(fx, fz);
-                if (fy < WATER_LEVEL + 0.55 || fy > 68 || getTerrainSlope(fx, fz) > 0.65) return;
+                if (fy < WATER_LEVEL + 0.12 || fy > 68 || getTerrainSlope(fx, fz) > 0.85) return;
                 const w = getRegionWeights(fx, fz);
-                if (w.mesas > 0.62 || w.saltbasin > 0.62 || w.glacier > 0.58) return;
+                if (w.mesas > 0.72 || w.saltbasin > 0.72 || w.glacier > 0.68) return;
                 const fg = new THREE.Group();
                 fg.position.set(fx, fy - 0.05, fz);
                 const blades = [];
-                for (let b = 0; b < 5; b++) {
-                    const ba = (b / 5) * Math.PI * 2;
+                for (let b = 0; b < 4; b++) {
+                    const ba = (b / 4) * Math.PI * 2 + Math.random() * 0.35;
                     const blade = new THREE.Mesh(fiberBladeGeo, b % 2 === 0 ? fiberMatA : fiberMatB);
                     blade.position.set(Math.cos(ba) * 0.18, 0, Math.sin(ba) * 0.18);
                     blade.rotation.set(Math.sin(ba) * 0.28, ba, -Math.cos(ba) * 0.28);
-                    blade.scale.set(1.0, 0.8 + (b % 3) * 0.18, 1.0);
+                    blade.scale.set(1.0, 0.85 + (b % 3) * 0.18, 1.0);
                     fg.add(blade);
                     blades.push(blade);
                 }
@@ -4801,7 +4868,7 @@
                 harvestables.push({
                     type: 'fiber',
                     x: fx, z: fz,
-                    radius: 1.55,
+                    radius: 1.65,
                     amount: 2,
                     hasItems: true,
                     regrowTimer: 0,
