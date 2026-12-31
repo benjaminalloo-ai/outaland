@@ -5361,19 +5361,53 @@
                     registerPart(deckParts, log, 0.13, 0.45);
                 });
 
-                // Petite marche / planche d'accès devant la porte (+Z) si la pente descend côté entrée
+                // Escalier d'accès solide devant la porte (+Z) avec deux voies/limons de bois reliés au sol
                 const doorWX = x + 0 * cosSt + 2.45 * sinSt;
                 const doorWZ = z - 0 * sinSt + 2.45 * cosSt;
                 const doorGroundY = getPlacementGroundY(doorWX, doorWZ);
                 const doorDrop = cy - doorGroundY;
-                if (doorDrop > 0.25) {
-                    const stepsCount = Math.min(4, Math.max(1, Math.round(doorDrop / 0.35)));
+                if (doorDrop > 0.20) {
+                    const stepsCount = Math.min(4, Math.max(1, Math.round(doorDrop / 0.34)));
+                    const endZ = 2.18 + (stepsCount + 0.5) * 0.44;
+                    const endGroundWX = x + 0 * cosSt + endZ * sinSt;
+                    const endGroundWZ = z - 0 * sinSt + endZ * cosSt;
+                    const endGroundY = getPlacementGroundY(endGroundWX, endGroundWZ);
+                    const totalDrop = Math.max(0.28, (cy - endGroundY) + 0.14);
+                    const startZ = 2.02;
+                    const runZ = endZ - startZ;
+                    const railLen = Math.hypot(runZ, totalDrop);
+                    const railAngle = Math.atan2(totalDrop, runZ);
+
+                    // Deux voies / limons inclinés en bois portant les marches de gauche et de droite
+                    [-0.80, 0.80].forEach(rx => {
+                        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, railLen), barkDark);
+                        const midY = -totalDrop * 0.5;
+                        const midZ = startZ + runZ * 0.5;
+                        rail.position.set(rx, midY, midZ);
+                        rail.rotation.x = railAngle;
+                        rail.castShadow = true;
+                        addOutline(rail, 0.03, true);
+                        g.add(rail);
+                        registerPart(deckParts, rail, midY, -0.35);
+
+                        // Deux petits piquets d'ancrage plantés en bas des limons
+                        const footPostH = 0.55;
+                        const footPost = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, footPostH, 6), barkDark);
+                        const footY = -totalDrop + footPostH * 0.35;
+                        footPost.position.set(rx, footY, endZ - 0.1);
+                        addOutline(footPost, 0.03, true);
+                        g.add(footPost);
+                        registerPart(deckParts, footPost, footY, -0.35);
+                    });
+
                     for (let s = 1; s <= stepsCount; s++) {
                         const frac = s / (stepsCount + 1);
-                        const stepY = -doorDrop * frac;
-                        const stepZ = 2.18 + s * 0.46;
-                        const step = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.11, 0.38), barkMid);
+                        const stepY = -totalDrop * frac + 0.06;
+                        const stepZ = startZ + runZ * frac;
+                        const step = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.10, 0.38), barkMid);
                         step.position.set(0, stepY, stepZ);
+                        step.castShadow = true;
+                        step.receiveShadow = true;
                         addOutline(step, 0.03, true);
                         g.add(step);
                         registerPart(deckParts, step, stepY, -0.35);
@@ -5413,19 +5447,10 @@
                     }
                 });
 
-                // Façade avant : 5 branches serrées de chaque côté de la porte ouverte (~2.1 m libre)
+                // Façade avant : 5 branches serrées de chaque côté de la porte ouverte (~2.1 m libre, sans barre horizontale en haut)
                 [-1.98, -1.78, -1.58, -1.38, -1.18, 1.18, 1.38, 1.58, 1.78, 1.98].forEach((fx, i) => {
                     addStake(fx, 1.98 + (i % 2) * 0.04, 1.0 + (i % 2) * 0.03, 0, (fx < 0 ? 1 : -1) * 0.02, i + 1);
                 });
-
-                // Traverse frontale haute au-dessus de l'entrée
-                const frontBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 4.35, 6), barkDark);
-                frontBeam.position.set(0, 2.48, 1.98);
-                frontBeam.rotation.z = Math.PI / 2;
-                frontBeam.castShadow = true;
-                addOutline(frontBeam, 0.035, true);
-                g.add(frontBeam);
-                registerPart(wallParts, frontBeam, 2.48, 0.9);
 
                 // Branches horizontales entrelacées sur les côtés et à l'arrière
                 [0.62, 1.32, 2.02].forEach((ry, ri) => {
@@ -5512,21 +5537,21 @@
                     });
                 }
 
-                // Couches de grandes feuilles vertes/olives qui couvrent le toit
-                const leafClusterGeo = new THREE.BoxGeometry(1.18, 0.22, 1.05);
+                // Couches fines de feuilles vertes/olives qui couvrent le toit
+                const leafClusterGeo = new THREE.BoxGeometry(1.18, 0.085, 1.05);
                 for (let side = -1; side <= 1; side += 2) {
                     for (let row = 0; row < 3; row++) {
                         for (let col = 0; col < 5; col++) {
                             const frac = row / 2;
                             const lx = side * (0.48 + frac * 1.42);
-                            const ly = 3.72 - frac * 1.05 + ((col + row) % 2) * 0.05;
+                            const ly = 3.68 - frac * 1.04 + ((col + row) % 2) * 0.03;
                             const lz = -1.95 + col * 0.96 + (row % 2) * 0.14;
                             const leaf = new THREE.Mesh(leafClusterGeo, leafMats[(row * 5 + col + (side > 0 ? 2 : 0)) % leafMats.length]);
                             leaf.position.set(lx, ly, lz);
-                            leaf.rotation.set(((col % 3) - 1) * 0.07, ((row + col) % 3 - 1) * 0.12, side * -0.68);
-                            leaf.scale.set(0.95 + (col % 2) * 0.18, 0.85 + (row % 2) * 0.35, 1.0 + ((row + col) % 2) * 0.16);
+                            leaf.rotation.set(((col % 3) - 1) * 0.06, ((row + col) % 3 - 1) * 0.11, side * -0.68);
+                            leaf.scale.set(0.96 + (col % 2) * 0.16, 0.78 + (row % 2) * 0.22, 1.0 + ((row + col) % 2) * 0.14);
                             leaf.castShadow = true;
-                            addOutline(leaf, 0.03, true);
+                            addOutline(leaf, 0.025, true);
                             g.add(leaf);
                             registerPart(roofParts, leaf, ly, 1.5);
                         }

@@ -1,5 +1,5 @@
 {
-  "version": "2.15.0",
-  "updatedAt": "2026-12-31T02:15:00Z",
-  "notes": "Validation stricte du placement des cabanes et feux de camp : impossible de les poser sur l'eau, dans une rivière, sur un décor (arbre, rocher, mine) ou sur un autre objet fabriqué. Anneau rouge/or et bouton bloqué si la position est invalide."
+  "version": "2.15.1",
+  "updatedAt": "2026-12-31T02:20:00Z",
+  "notes": "Escalier de cabane soutenu par deux voies de bois inclinées et piquets d'ancrage, suppression de la barre horizontale au-dessus de l'entrée pour une hauteur libre plus grande, et feuillage du toit affiné."
 }
