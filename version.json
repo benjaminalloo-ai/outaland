@@ -1,5 +1,5 @@
 {
-  "version": "2.6.4",
-  "updatedAt": "2026-12-31T01:05:30Z",
-  "notes": "Optimisation des performances (GPU & CPU) : pixelRatio plafonné à 1.35, ombres 1024×1024 douces, maillage d'eau 84×84, culling des herbes lointaines, et mise en cache des calculs nuages/oiseaux."
+  "version": "2.7.0",
+  "updatedAt": "2026-12-31T01:06:00Z",
+  "notes": "Ajout du feu de camp fabricable (4 bois + 6 cailloux) : cercle de pierres, bûches croisées, flammes animées, fumée et lumière chaude pour éclairer la nuit et les grottes."
 }

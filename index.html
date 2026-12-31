@@ -601,6 +601,22 @@
                         <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M12 20C10.5 14 7.5 10.5 4.5 7.5C6.8 11.2 8.2 15.2 9 20H12Z" fill="#8dc455" stroke="#2A1E1A" stroke-width="1.4"/><path d="M11 20C11 13.5 11.5 8.5 12.2 3.5C13 8.5 13.4 13.5 13.2 20H11Z" fill="#b4db6e" stroke="#2A1E1A" stroke-width="1.4"/></svg>2</span>
                     </div>
                 </button>
+                <!-- Feu de camp : 4 bois + 6 cailloux -->
+                <button id="craft-campfire" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Fabriquer un feu de camp">
+                    <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                        <path d="M5 18.5L19 15" stroke="#8a5230" stroke-width="3.2" stroke-linecap="round"/>
+                        <path d="M5 15L19 18.5" stroke="#a6693d" stroke-width="3.2" stroke-linecap="round"/>
+                        <path d="M12 3.2C14.8 6.4 16.6 9 16.6 11.8C16.6 14.3 14.6 16.2 12 16.2C9.4 16.2 7.4 14.3 7.4 11.8C7.4 9.5 9.1 7.2 10.6 5.2C10.9 7.1 11.8 7.5 12 3.2Z" fill="#ff7326" stroke="#2A1E1A" stroke-width="1.6" stroke-linejoin="round"/>
+                        <path d="M12 9.2C13.5 10.8 14.1 12 14.1 13.4C14.1 14.8 13.2 15.8 12 15.8C10.8 15.8 9.9 14.8 9.9 13.4C9.9 12 10.6 10.8 12 9.2Z" fill="#ffe066"/>
+                        <circle cx="7" cy="19" r="1.7" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.2"/>
+                        <circle cx="12" cy="19.6" r="1.8" fill="#8b9298" stroke="#2A1E1A" stroke-width="1.2"/>
+                        <circle cx="17" cy="19" r="1.7" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.2"/>
+                    </svg>
+                    <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                        <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>4</span>
+                        <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>6</span>
+                    </div>
+                </button>
             </div>
         </div>
 
@@ -4963,12 +4979,84 @@
             const craftPickaxeBtn = document.getElementById('craft-pickaxe');
             const craftStaffBtn = document.getElementById('craft-staff');
             const craftSpearBtn = document.getElementById('craft-spear');
+            const craftCampfireBtn = document.getElementById('craft-campfire');
+            const campfires = [];
+
+            function spawnCampfire(x, z) {
+                let cy = getRenderedGroundY(x, z);
+                if (activeTunnel !== null) {
+                    const hit = findClosestTunnelSample(caveTunnels[activeTunnel], x, z);
+                    cy = hit.sample.y - hit.sample.r * 0.40;
+                }
+                const g = new THREE.Group();
+                g.position.set(x, cy, z);
+
+                // Cercle de 8 pierres autour du foyer
+                const stGeo = new THREE.DodecahedronGeometry(0.24, 0);
+                const stMat = makeToonMat(0x888c90, 'rock');
+                for (let i = 0; i < 8; i++) {
+                    const a = (i / 8) * Math.PI * 2;
+                    const st = new THREE.Mesh(stGeo, stMat);
+                    st.position.set(Math.cos(a) * 0.72, 0.12, Math.sin(a) * 0.72);
+                    st.scale.set(1.0 + (i % 2) * 0.25, 0.65, 1.0);
+                    st.rotation.y = a;
+                    addOutline(st, 0.05, true);
+                    g.add(st);
+                }
+
+                // Bûches croisées au centre
+                const logGeo = new THREE.CylinderGeometry(0.09, 0.11, 1.05, 6);
+                const logMat = makeToonMat(0x6e4327, 'bark');
+                for (let i = 0; i < 3; i++) {
+                    const a = (i / 3) * Math.PI;
+                    const log = new THREE.Mesh(logGeo, logMat);
+                    log.position.y = 0.16;
+                    log.rotation.set(Math.PI * 0.42, a, 0);
+                    addOutline(log, 0.05, true);
+                    g.add(log);
+                }
+
+                // Flammes superposées animées
+                const outerFlame = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.38, 0.95, 7),
+                    new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.92 })
+                );
+                outerFlame.position.y = 0.52;
+                g.add(outerFlame);
+
+                const innerFlame = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.21, 0.62, 6),
+                    new THREE.MeshBasicMaterial({ color: 0xffe066 })
+                );
+                innerFlame.position.y = 0.42;
+                g.add(innerFlame);
+
+                // Lumière chaude éclairant la nuit et les grottes
+                const fireLight = new THREE.PointLight(0xff8c3a, 1.85, 22, 1.5);
+                fireLight.position.set(0, 1.05, 0);
+                g.add(fireLight);
+
+                // Petits panaches de fumée montante
+                const smokePuffs = [];
+                const smGeo = new THREE.SphereGeometry(0.22, 6, 5);
+                const smMat = new THREE.MeshBasicMaterial({ color: 0x706c68, transparent: true, opacity: 0.36, depthWrite: false });
+                for (let s = 0; s < 4; s++) {
+                    const puff = new THREE.Mesh(smGeo, smMat);
+                    puff.position.set(0, 1.2 + s * 0.6, 0);
+                    g.add(puff);
+                    smokePuffs.push({ mesh: puff, phase: s / 4 });
+                }
+
+                scene.add(g);
+                campfires.push({ group: g, outerFlame, innerFlame, fireLight, smokePuffs, phase: Math.random() * 10 });
+            }
 
             function updateCraftUI() {
                 const canAxe = !hasAxe && woodCount >= 2 && stoneCount >= 1;
                 const canPick = !hasPickaxe && woodCount >= 2 && stoneCount >= 3;
                 const canStaff = !hasStaff && woodCount >= 2;
                 const canSpear = !hasSpear && woodCount >= 3 && stoneCount >= 3 && fiberCount >= 2;
+                const canCampfire = woodCount >= 4 && stoneCount >= 6;
                 const applyState = (btn, can, owned) => {
                     if (!btn) return;
                     btn.disabled = !can;
@@ -4980,6 +5068,7 @@
                 applyState(craftPickaxeBtn, canPick, hasPickaxe);
                 applyState(craftStaffBtn, canStaff, hasStaff);
                 applyState(craftSpearBtn, canSpear, hasSpear);
+                applyState(craftCampfireBtn, canCampfire, false);
             }
 
             function updateInventoryUI() {
@@ -5041,6 +5130,12 @@
                 } else if (kind === 'spear' && !hasSpear && woodCount >= 3 && stoneCount >= 3 && fiberCount >= 2) {
                     woodCount -= 3; stoneCount -= 3; fiberCount -= 2; hasSpear = true; equippedTool = 'spear';
                     showToast('Lance à silex fabriquée !');
+                } else if (kind === 'campfire' && woodCount >= 4 && stoneCount >= 6) {
+                    woodCount -= 4; stoneCount -= 6;
+                    const fx = player.x + Math.sin(player.rotY) * 2.5;
+                    const fz = player.z + Math.cos(player.rotY) * 2.5;
+                    spawnCampfire(fx, fz);
+                    showToast('Feu de camp allumé !');
                 } else {
                     return;
                 }
@@ -5052,6 +5147,7 @@
             if (craftPickaxeBtn) craftPickaxeBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('pickaxe'); });
             if (craftStaffBtn) craftStaffBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('staff'); });
             if (craftSpearBtn) craftSpearBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('spear'); });
+            if (craftCampfireBtn) craftCampfireBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('campfire'); });
             updateInventoryUI();
 
             document.getElementById('btn-continue').addEventListener('click', () => {
@@ -5062,6 +5158,8 @@
                 hasPickaxe = false;
                 hasStaff = false;
                 hasSpear = false;
+                campfires.forEach(cf => scene.remove(cf.group));
+                campfires.length = 0;
                 equippedTool = 'hand';
                 woodCount = 0;
                 stoneCount = 0;
@@ -7051,6 +7149,19 @@
                             pf.mesh.position.x = Math.sin(elapsed * 1.6 + pf.phase * 6) * (cycle * 3.8);
                             pf.mesh.position.z = Math.cos(elapsed * 1.3 + pf.phase * 6) * (cycle * 2.6);
                             pf.mesh.scale.setScalar(pf.baseScale * (0.65 + cycle * 2.2));
+                        }
+                    });
+                    campfires.forEach(cf => {
+                        const fl = 0.88 + Math.sin(elapsed * 11.5 + cf.phase) * 0.14 + Math.cos(elapsed * 17.3 + cf.phase) * 0.08;
+                        cf.outerFlame.scale.set(0.95 + (fl - 1) * 0.5, fl, 0.95 + (fl - 1) * 0.5);
+                        cf.innerFlame.scale.set(1.0, 0.9 + Math.sin(elapsed * 14 + cf.phase) * 0.18, 1.0);
+                        cf.fireLight.intensity = 1.65 + Math.sin(elapsed * 12 + cf.phase) * 0.35;
+                        for (let s = 0; s < cf.smokePuffs.length; s++) {
+                            const sp = cf.smokePuffs[s];
+                            const cyc = (elapsed * 0.42 + sp.phase) % 1;
+                            sp.mesh.position.y = 1.05 + cyc * 3.6;
+                            sp.mesh.position.x = Math.sin(elapsed * 1.2 + sp.phase * 5 + cf.phase) * (cyc * 0.65);
+                            sp.mesh.scale.setScalar(0.75 + cyc * 1.45);
                         }
                     });
                     volcanoSmoke.forEach(s => {
