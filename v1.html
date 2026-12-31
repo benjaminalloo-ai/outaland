@@ -5139,6 +5139,25 @@
             const craftLumberjackBtn = document.getElementById('craft-lumberjack');
             const campfires = [];
             const cabins = [];
+            let flameGlowTexture = null;
+            function getFlameGlowTexture() {
+                if (flameGlowTexture) return flameGlowTexture;
+                const c = document.createElement('canvas');
+                c.width = 128;
+                c.height = 128;
+                const ctx = c.getContext('2d');
+                const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+                grad.addColorStop(0.0, 'rgba(255, 224, 150, 0.85)');
+                grad.addColorStop(0.22, 'rgba(255, 168, 72, 0.52)');
+                grad.addColorStop(0.48, 'rgba(255, 122, 38, 0.22)');
+                grad.addColorStop(0.74, 'rgba(255, 96, 26, 0.06)');
+                grad.addColorStop(1.0, 'rgba(255, 80, 18, 0.0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 128, 128);
+                flameGlowTexture = new THREE.CanvasTexture(c);
+                flameGlowTexture.needsUpdate = true;
+                return flameGlowTexture;
+            }
             const lumberjacks = [];
 
             const LUMBERJACK_LINES = {
@@ -6357,9 +6376,35 @@
                 torchInnerFlame.position.y = 1.36;
                 torchGroup.add(torchInnerFlame);
 
-                const lanternLight = new THREE.PointLight(0xff9d42, animateBuild ? 0 : 2.1, 15, 1.4);
-                lanternLight.position.set(0, 1.52, 0);
+                const lanternLight = new THREE.PointLight(0xffaa55, animateBuild ? 0 : 0.72, 18, 2.0);
+                lanternLight.position.set(0, 2.15, 0);
                 torchGroup.add(lanternLight);
+
+                const torchGlowMat = new THREE.SpriteMaterial({
+                    map: getFlameGlowTexture(),
+                    color: 0xffa64d,
+                    transparent: true,
+                    opacity: animateBuild ? 0 : 0.48,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const torchGlow = new THREE.Sprite(torchGlowMat);
+                torchGlow.position.set(0, 1.44, 0);
+                torchGlow.scale.set(2.9, 2.9, 1);
+                torchGroup.add(torchGlow);
+
+                const torchGroundGlowMat = new THREE.MeshBasicMaterial({
+                    map: getFlameGlowTexture(),
+                    color: 0xff9a3c,
+                    transparent: true,
+                    opacity: animateBuild ? 0 : 0.30,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const torchGroundGlow = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), torchGroundGlowMat);
+                torchGroundGlow.rotation.x = -Math.PI / 2;
+                torchGroundGlow.position.set(0, 0.02, 0);
+                torchGroup.add(torchGroundGlow);
 
                 if (animateBuild) torchGroup.scale.setScalar(0.001);
                 g.add(torchGroup);
@@ -6448,6 +6493,8 @@
                     torchZ,
                     smokePuffs: cabinSmokePuffs,
                     lanternLight,
+                    torchGlow,
+                    torchGroundGlow,
                     phase: Math.random() * 10,
                     isLumberjack: !!isLumberjack,
                     spawnedNpc: !animateBuild,
@@ -6893,10 +6940,36 @@
                 if (animateBuild) innerFlame.scale.set(0.001, 0.001, 0.001);
                 g.add(innerFlame);
 
-                // Lumière chaude éclairant la nuit et les grottes
-                const fireLight = new THREE.PointLight(0xff8c3a, animateBuild ? 0 : 1.85, 22, 1.5);
-                fireLight.position.set(0, 1.05, 0);
+                // Lumière chaude douce (évite le disque dur en cel-shading) + halo dégradé progressif
+                const fireLight = new THREE.PointLight(0xff9c4a, animateBuild ? 0 : 0.75, 24, 2.0);
+                fireLight.position.set(0, 2.65, 0);
                 g.add(fireLight);
+
+                const fireGlowMat = new THREE.SpriteMaterial({
+                    map: getFlameGlowTexture(),
+                    color: 0xff9e44,
+                    transparent: true,
+                    opacity: animateBuild ? 0 : 0.52,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const fireGlow = new THREE.Sprite(fireGlowMat);
+                fireGlow.position.set(0, 0.72, 0);
+                fireGlow.scale.set(4.6, 4.6, 1);
+                g.add(fireGlow);
+
+                const fireGroundGlowMat = new THREE.MeshBasicMaterial({
+                    map: getFlameGlowTexture(),
+                    color: 0xff9338,
+                    transparent: true,
+                    opacity: animateBuild ? 0 : 0.34,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const fireGroundGlow = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 9.6), fireGroundGlowMat);
+                fireGroundGlow.rotation.x = -Math.PI / 2;
+                fireGroundGlow.position.set(0, 0.05, 0);
+                g.add(fireGroundGlow);
 
                 // Petits panaches de fumée montante
                 const smokePuffs = [];
@@ -6918,6 +6991,8 @@
                     outerFlame,
                     innerFlame,
                     fireLight,
+                    fireGlow,
+                    fireGroundGlow,
                     smokePuffs,
                     phase: Math.random() * 10,
                     buildProgress: animateBuild ? 0 : 1,
@@ -9354,7 +9429,9 @@
                             const fSc = Math.max(0.001, fireEase);
                             cf.outerFlame.scale.set(fSc, fSc, fSc);
                             cf.innerFlame.scale.set(fSc, fSc, fSc);
-                            cf.fireLight.intensity = 1.85 * fireEase;
+                            cf.fireLight.intensity = 0.75 * fireEase;
+                            if (cf.fireGlow) cf.fireGlow.material.opacity = 0.52 * fireEase;
+                            if (cf.fireGroundGlow) cf.fireGroundGlow.material.opacity = 0.34 * fireEase;
                             for (let s = 0; s < cf.smokePuffs.length; s++) {
                                 cf.smokePuffs[s].mesh.visible = fireT > 0.25;
                             }
@@ -9369,7 +9446,18 @@
                         const fl = 0.88 + Math.sin(elapsed * 11.5 + cf.phase) * 0.14 + Math.cos(elapsed * 17.3 + cf.phase) * 0.08;
                         cf.outerFlame.scale.set(0.95 + (fl - 1) * 0.5, fl, 0.95 + (fl - 1) * 0.5);
                         cf.innerFlame.scale.set(1.0, 0.9 + Math.sin(elapsed * 14 + cf.phase) * 0.18, 1.0);
-                        cf.fireLight.intensity = 1.65 + Math.sin(elapsed * 12 + cf.phase) * 0.35;
+                        const fPulse = 0.88 + Math.sin(elapsed * 12 + cf.phase) * 0.12;
+                        cf.fireLight.intensity = 0.72 * fPulse;
+                        if (cf.fireGlow) {
+                            cf.fireGlow.material.opacity = 0.48 * fPulse;
+                            const gs = 4.45 + Math.sin(elapsed * 9.5 + cf.phase) * 0.28;
+                            cf.fireGlow.scale.set(gs, gs, 1);
+                        }
+                        if (cf.fireGroundGlow) {
+                            cf.fireGroundGlow.material.opacity = 0.32 * fPulse;
+                            const ggs = 0.97 + Math.sin(elapsed * 8.2 + cf.phase) * 0.05;
+                            cf.fireGroundGlow.scale.set(ggs, ggs, 1);
+                        }
                         for (let s = 0; s < cf.smokePuffs.length; s++) {
                             const sp = cf.smokePuffs[s];
                             const cyc = (elapsed * 0.42 + sp.phase) % 1;
@@ -9405,7 +9493,9 @@
                                     cb.smokePuffs[s].mesh.visible = bedT > 0.45;
                                 }
                             }
-                            cb.lanternLight.intensity = 2.1 * bedEase;
+                            cb.lanternLight.intensity = 0.72 * bedEase;
+                            if (cb.torchGlow) cb.torchGlow.material.opacity = 0.48 * bedEase;
+                            if (cb.torchGroundGlow) cb.torchGroundGlow.material.opacity = 0.30 * bedEase;
                             if (cb.buildProgress >= 1 && !cb.buildNotified) {
                                 cb.buildNotified = true;
                                 if (cb.isLumberjack && !cb.spawnedNpc) {
@@ -9423,7 +9513,16 @@
                         const tFl = 0.88 + Math.sin(elapsed * 12.5 + (cb.phase || 0)) * 0.14 + Math.cos(elapsed * 19 + (cb.phase || 0)) * 0.08;
                         if (cb.torchOuterFlame) cb.torchOuterFlame.scale.set(0.95 + (tFl - 1) * 0.4, tFl, 0.95 + (tFl - 1) * 0.4);
                         if (cb.torchInnerFlame) cb.torchInnerFlame.scale.set(1.0, 0.9 + Math.sin(elapsed * 15 + (cb.phase || 0)) * 0.18, 1.0);
-                        cb.lanternLight.intensity = 1.95 + Math.sin(elapsed * 11 + (cb.phase || 0)) * 0.25;
+                        const tPulse = 0.90 + Math.sin(elapsed * 11 + (cb.phase || 0)) * 0.10;
+                        cb.lanternLight.intensity = 0.68 * tPulse;
+                        if (cb.torchGlow) {
+                            cb.torchGlow.material.opacity = 0.45 * tPulse;
+                            const ts = 2.8 + Math.sin(elapsed * 9.2 + (cb.phase || 0)) * 0.18;
+                            cb.torchGlow.scale.set(ts, ts, 1);
+                        }
+                        if (cb.torchGroundGlow) {
+                            cb.torchGroundGlow.material.opacity = 0.28 * tPulse;
+                        }
                         if (cb.smokePuffs) {
                             for (let s = 0; s < cb.smokePuffs.length; s++) {
                                 const sp = cb.smokePuffs[s];

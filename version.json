@@ -1,5 +1,5 @@
 {
-  "version": "2.18.0",
-  "updatedAt": "2026-12-31T03:12:00Z",
-  "notes": "Les bûcherons IA rentrent dormir la nuit sur la paillasse de leur cabane (yeux fermés, sans hache, sur le côté avec bulle BD zzzzzzzz) et se réveillent le matin dans la V1 et la V2."
+  "version": "2.18.1",
+  "updatedAt": "2026-12-31T03:22:00Z",
+  "notes": "V1 : diffusion des lumières de flammes (feux de camp et flambeaux des cabanes) adoucie avec halo radial dégradé pour supprimer le disque net."
 }
