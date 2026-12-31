@@ -1,5 +1,5 @@
 {
-  "version": "2.6.2",
-  "updatedAt": "2026-12-31T01:04:00Z",
-  "notes": "Correctifs mobile & mode paysage : bouton Fabriquer de la même taille que Inventaire, pictogrammes colorés plus lisibles dans Fabriquer, et boutons +/− déplacés à côté de la carte pour éviter tout chevauchement."
+  "version": "2.6.3",
+  "updatedAt": "2026-12-31T01:04:30Z",
+  "notes": "Équilibrage météo & cycle jour/nuit : journées beaucoup plus longues (~16 min, départ en matinée lumineuse) et pluie nettement plus rare et plus douce."
 }
