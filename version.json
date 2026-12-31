@@ -1,5 +1,5 @@
 {
-  "version": "2.13.0",
-  "updatedAt": "2026-12-31T01:57:00Z",
-  "notes": "Cabane rudimentaire en branches et bouts de bois, toit de feuilles, corde tressée tout autour, paillasse au sol et animation du personnage qui se couche sur le côté, les yeux fermés et sans outil à la main."
+  "version": "2.13.1",
+  "updatedAt": "2026-12-31T02:02:00Z",
+  "notes": "Correction de la position du personnage couché sur la paillasse (bien allongé dessus), ajout de collisions solides sur les murs de la cabane (porte ouverte libre) et ajout de feuilles sur les murs."
 }

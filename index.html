@@ -5507,10 +5507,83 @@
                 lanternLight.position.set(-0.75, 2.05, -0.65);
                 g.add(lanternLight);
 
+                // Feuilles tissées sur les murs pour cacher en partie l'intérieur (avec ouverture porte libre)
+                const wallLeafGeo = new THREE.BoxGeometry(0.95, 0.72, 0.24);
+                // Mur du fond (-Z)
+                for (let row = 0; row < 3; row++) {
+                    for (let col = 0; col < 5; col++) {
+                        if (row === 1 && col === 2) continue; // léger interstice naturel
+                        const wl = new THREE.Mesh(wallLeafGeo, leafMats[(row * 5 + col) % leafMats.length]);
+                        const ty = 0.58 + row * 0.76 + ((col % 2) - 0.5) * 0.1;
+                        wl.position.set(-1.62 + col * 0.81, ty, -2.08 + ((row + col) % 2) * 0.05);
+                        wl.rotation.set(((col % 3) - 1) * 0.08, ((row + col) % 2 - 0.5) * 0.12, ((row + col) % 3 - 1) * 0.1);
+                        wl.scale.set(0.92 + (col % 2) * 0.22, 0.88 + (row % 2) * 0.2, 0.85);
+                        wl.castShadow = true;
+                        addOutline(wl, 0.028, true);
+                        g.add(wl);
+                        registerPart(wallParts, wl, ty, -0.9);
+                    }
+                }
+                // Murs latéraux gauche et droit (±X)
+                [-2.08, 2.08].forEach((wx, sideIdx) => {
+                    for (let row = 0; row < 3; row++) {
+                        for (let col = 0; col < 5; col++) {
+                            if (row === 1 && col === 2) continue; // petite fenêtre entre les feuilles
+                            const wl = new THREE.Mesh(wallLeafGeo, leafMats[(row * 3 + col + sideIdx * 2) % leafMats.length]);
+                            const ty = 0.58 + row * 0.76 + ((col % 2) - 0.5) * 0.1;
+                            wl.position.set(wx + (sideIdx === 0 ? -0.04 : 0.04), ty, -1.58 + col * 0.79);
+                            wl.rotation.set(((col % 3) - 1) * 0.08, Math.PI / 2, ((row + col) % 3 - 1) * 0.08);
+                            wl.scale.set(0.92 + (col % 2) * 0.18, 0.86 + (row % 2) * 0.22, 0.85);
+                            wl.castShadow = true;
+                            addOutline(wl, 0.028, true);
+                            g.add(wl);
+                            registerPart(wallParts, wl, ty, -0.9);
+                        }
+                    }
+                });
+                // Deux pans avant encadrant la porte (+Z)
+                [-1.66, 1.66].forEach((fx, fi) => {
+                    for (let row = 0; row < 3; row++) {
+                        const wl = new THREE.Mesh(wallLeafGeo, leafMats[(row + fi) % leafMats.length]);
+                        const ty = 0.60 + row * 0.78;
+                        wl.position.set(fx, ty, 2.08);
+                        wl.rotation.z = ((row + fi) % 2 - 0.5) * 0.12;
+                        wl.scale.set(0.86, 0.88, 0.85);
+                        wl.castShadow = true;
+                        addOutline(wl, 0.028, true);
+                        g.add(wl);
+                        registerPart(wallParts, wl, ty, -0.9);
+                    }
+                });
+
+                // Collisions solides autour des murs de la cabane (laissant l'ouverture de porte devant libre)
+                const cosR = Math.cos(rotY || 0), sinR = Math.sin(rotY || 0);
+                const cabinColliders = [];
+                const addWallCol = (lx, lz, r) => {
+                    const col = {
+                        x: x + lx * cosR + lz * sinR,
+                        z: z - lx * sinR + lz * cosR,
+                        r: r
+                    };
+                    colliders.push(col);
+                    cabinColliders.push(col);
+                };
+                // Mur du fond
+                [-1.65, -0.55, 0.55, 1.65].forEach(lx => addWallCol(lx, -2.02, 0.62));
+                // Murs latéraux
+                [-1.05, 0.0, 1.05].forEach(lz => {
+                    addWallCol(-2.04, lz, 0.62);
+                    addWallCol(2.04, lz, 0.62);
+                });
+                // Montants avant gauche et droit (l'entrée centrale reste dégagée)
+                addWallCol(-1.68, 2.02, 0.58);
+                addWallCol(1.68, 2.02, 0.58);
+
                 scene.add(g);
                 cabins.push({
                     group: g,
                     x, y: cy, z, rotY: rotY || 0,
+                    colliders: cabinColliders,
                     deckParts,
                     wallParts,
                     roofParts,
@@ -5760,7 +5833,7 @@
                 if (!activeCabin) return;
                 isSleepingOnBed = !isSleepingOnBed;
                 if (isSleepingOnBed) {
-                    const bedPt = cabinLocalToWorld(activeCabin, 0.75, -0.82);
+                    const bedPt = cabinLocalToWorld(activeCabin, 0.75, -0.05);
                     player.x = bedPt.x;
                     player.z = bedPt.z;
                     player.y = activeCabin.y + 0.24 + PLAYER_FOOT_OFFSET;
@@ -6014,7 +6087,15 @@
                 isSleepingOnBed = false;
                 sleepProgress = 0;
                 if (cabinPopup) cabinPopup.classList.add('hidden');
-                cabins.forEach(cb => scene.remove(cb.group));
+                cabins.forEach(cb => {
+                    if (cb.colliders) {
+                        cb.colliders.forEach(c => {
+                            const idx = colliders.indexOf(c);
+                            if (idx !== -1) colliders.splice(idx, 1);
+                        });
+                    }
+                    scene.remove(cb.group);
+                });
                 cabins.length = 0;
                 hasAxe = false;
                 hasPickaxe = false;
@@ -7742,16 +7823,17 @@
                 sleepProgress += (sleepTarget - sleepProgress) * Math.min(1, dt * 3.6);
                 if (sleepProgress < 0.005 && !isSleepingOnBed) {
                     sleepProgress = 0;
+                    playerBody.rotation.y = 0;
                     playerBody.rotation.z = 0;
                 }
                 if (sleepProgress > 0.005) {
                     const sl = sleepProgress * sleepProgress * (3 - 2 * sleepProgress);
-                    const sleepBreath = Math.sin(elapsed * 1.65) * 0.028 * sl;
-                    playerBody.rotation.x = -sl * (Math.PI * 0.48);
-                    playerBody.rotation.z = sl * 1.28;
-                    playerBody.position.y = -sl * 0.90 + sleepBreath;
-                    torsoPivot.rotation.x = -sl * 0.12 + sleepBreath * 0.8;
-                    torsoPivot.rotation.z = sl * 0.08;
+                    const sleepBreath = Math.sin(elapsed * 1.65) * 0.025 * sl;
+                    // En ordre XYZ : d'abord rotation Y (sur le côté face à l'intérieur), puis bascule X vers l'arrière sur la paillasse
+                    playerBody.rotation.set(-sl * (Math.PI * 0.48), -sl * (Math.PI * 0.48), 0);
+                    playerBody.position.y = sl * 0.42 + sleepBreath;
+                    torsoPivot.rotation.x = -sl * 0.10 + sleepBreath * 0.6;
+                    torsoPivot.rotation.z = 0;
                     // Bras repliés près de la poitrine / du coussin
                     leftArm.shoulder.rotation.x = -sl * 0.88;
                     rightArm.shoulder.rotation.x = -sl * 0.68;
@@ -7770,6 +7852,7 @@
                         lid.visible = true;
                     });
                 } else {
+                    playerBody.rotation.y = 0;
                     playerBody.rotation.z = 0;
                 }
 
