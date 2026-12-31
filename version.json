@@ -1,5 +1,5 @@
 {
-  "version": "2.22.0",
-  "updatedAt": "2026-12-31T09:50:00Z",
-  "notes": "Ajout de bruitages procéduraux réalistes dans la V1 et la V2 : pas par surface (herbe, sable, neige, roche avec écho en grotte, eau), hache dans le bois, chute d’arbre, bûches, pioche (pierre/fer), cueillette, saut, nage, fabrication et crépitement du feu."
+  "version": "2.23.0",
+  "updatedAt": "2026-12-31T23:49:00Z",
+  "notes": "Création de la Version 3 (v3.html) prête pour l'évolution photoréaliste, avec sélecteur V3 / V2 / V1 sur la page de démarrage."
 }
