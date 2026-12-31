@@ -1,5 +1,5 @@
 {
-  "version": "2.19.2",
-  "updatedAt": "2026-12-31T03:32:00Z",
-  "notes": "Cabane du bûcheron : enseigne en bois suspendue par deux cordes tressées avec une hache dessinée dessus (V1 & V2)."
+  "version": "2.20.0",
+  "updatedAt": "2026-12-31T03:37:00Z",
+  "notes": "Nouvelle page de démarrage du jeu avec sélecteur de version (V2 Réaliste / V1 Cartoon), titre animé Écho Sauvage, vignette cinématique, bouton Jouer et aide aux contrôles."
 }

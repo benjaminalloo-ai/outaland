@@ -457,34 +457,46 @@
         </div>
     </div>
 
-    <!-- Écran d'accueil -->
-    <div id="start-overlay" class="fixed inset-0 z-40 flex flex-col items-center justify-between py-8 sm:py-10 px-5 text-center">
-        <div class="mt-1">
-            <span class="inline-block hud-pill px-7 py-2.5 rounded-full text-xl sm:text-3xl uppercase tracking-[0.14em] text-[#F4C44E] font-bold mb-4">
-                Version 2 · Textures Réalistes
+    <!-- Page de démarrage du jeu -->
+    <div id="start-overlay" class="fixed inset-0 z-40 flex flex-col items-center justify-between py-6 sm:py-10 px-4 sm:px-6 text-center overflow-y-auto">
+        <!-- En-tête : sélecteur de version -->
+        <div class="flex flex-col items-center gap-3 mt-1">
+            <div class="hud-pill rounded-full p-1.5 flex items-center gap-1.5 text-sm sm:text-lg font-cartoon font-bold">
+                <span class="px-4 py-1.5 rounded-full bg-[#F4C44E] text-[#2A1E1A] border-2 border-[#2A1E1A] shadow-[0_2px_0_#2A1E1A]">V2 Réaliste</span>
+                <a href="./v1.html" class="px-4 py-1.5 rounded-full text-amber-50 hover:bg-white/15 transition">V1 Cartoon</a>
+            </div>
+        </div>
+
+        <!-- Centre : titre et sous-titre -->
+        <div class="flex flex-col items-center gap-3 sm:gap-4 my-auto py-4">
+            <span class="inline-block hud-pill px-5 py-1.5 rounded-full text-xs sm:text-base uppercase tracking-[0.22em] text-[#F4C44E] font-bold">
+                Outaland
             </span>
-            <a href="./v1.html" class="block mt-2 text-base sm:text-xl font-semibold text-amber-100/90 hover:text-[#F4C44E] underline underline-offset-4 drop-shadow-[0_2px_0_#2A1E1A]">
-                Accéder à la version 1 sauvegardée (Cartoon)
-            </a>
-            <h1 class="text-[clamp(3.4rem,10.5vw,9.2rem)] font-bold text-[#fff8e7] drop-shadow-[0_8px_0_#2A1E1A] leading-[1.02]">
+            <h1 class="start-title-anim text-[clamp(3.1rem,10vw,8.2rem)] font-bold text-[#fff8e7] drop-shadow-[0_8px_0_#2A1E1A] leading-[0.98]" style="-webkit-text-stroke: 3px #2A1E1A;">
                 Écho Sauvage
             </h1>
+            <p class="hud-pill rounded-2xl px-5 py-2.5 text-sm sm:text-xl text-amber-50/95 max-w-xl font-medium">
+                Explore, récolte, construis ton campement et survis dans une nature sauvage.
+            </p>
         </div>
-        <div class="flex flex-col items-center gap-5 mb-2">
+
+        <!-- Pied de page : bouton Jouer + installation PWA + contrôles -->
+        <div class="flex flex-col items-center gap-4 mb-1">
             <div class="flex flex-wrap items-center justify-center gap-4">
-                <button id="btn-start" class="font-cartoon px-16 sm:px-20 py-5 sm:py-6 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[5px] border-[#2A1E1A] font-bold text-5xl sm:text-6xl shadow-[0_9px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_3px_0_#2A1E1A] transition-all cursor-pointer">
-                    Explorer
+                <button id="btn-start" class="font-cartoon px-14 sm:px-20 py-4 sm:py-5 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[5px] border-[#2A1E1A] font-bold text-4xl sm:text-6xl active:translate-y-1 transition-all cursor-pointer flex items-center gap-3">
+                    <span>▶</span>
+                    <span>Jouer</span>
                 </button>
-                <button id="btn-install" type="button" class="hidden font-cartoon px-9 py-4 sm:py-5 rounded-full bg-[#fff7e6] hover:bg-[#DFC48C] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-bold text-3xl sm:text-4xl shadow-[0_7px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_2px_0_#2A1E1A] transition-all cursor-pointer">
-                    📲 Installer
+                <button id="btn-install" type="button" class="hidden font-cartoon px-8 py-4 rounded-full bg-[#fff7e6] hover:bg-[#DFC48C] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-bold text-2xl sm:text-3xl shadow-[0_7px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_2px_0_#2A1E1A] transition-all cursor-pointer">
+                    Installer
                 </button>
             </div>
-            <p id="ios-install-tip" class="hidden hud-pill rounded-2xl px-6 py-4 text-xl sm:text-3xl text-amber-50 max-w-3xl">
+            <p id="ios-install-tip" class="hidden hud-pill rounded-2xl px-5 py-3 text-sm sm:text-xl text-amber-50 max-w-2xl">
                 Sur iPhone/iPad : appuie sur <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.
             </p>
-            <div class="hud-pill rounded-2xl px-7 py-4 text-xl sm:text-3xl text-amber-50/95 max-w-5xl leading-snug">
-                <span class="hidden sm:inline"><strong>Clavier :</strong> ZQSD / WASD / Flèches · Shift : Sprint · Espace : Saut · Glisser souris : Caméra</span>
-                <span class="sm:hidden"><strong>Tactile :</strong> Joystick gauche · Glisser à droite : Caméra · Boutons Objet &amp; Saut</span>
+            <div class="hud-pill rounded-2xl px-5 py-3 text-xs sm:text-base text-amber-50/95 max-w-3xl leading-snug flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+                <span class="hidden sm:inline"><strong>ZQSD / Flèches :</strong> Déplacer · <strong>Shift :</strong> Sprint · <strong>Espace :</strong> Saut · <strong>Souris :</strong> Caméra</span>
+                <span class="sm:hidden"><strong>Joystick gauche</strong> · <strong>Glisser à droite :</strong> Caméra · <strong>Boutons :</strong> Action &amp; Saut</span>
             </div>
         </div>
     </div>
