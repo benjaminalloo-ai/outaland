@@ -156,6 +156,34 @@
             box-shadow: 0 2px 0 #2A1E1A;
             position: absolute;
         }
+        #npc-bubble {
+            position: fixed;
+            z-index: 25;
+            pointer-events: none;
+            transform: translate(-50%, -100%);
+            transition: opacity 0.18s ease;
+        }
+        #npc-bubble .bubble-body {
+            background: #fff8e7;
+            color: #2A1E1A;
+            border: 3.5px solid #2A1E1A;
+            border-radius: 22px;
+            box-shadow: 0 5px 0 #2A1E1A;
+            padding: 8px 16px;
+            font-family: 'Fredoka', 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: clamp(14px, 2.2vw, 20px);
+            line-height: 1.15;
+            max-width: 240px;
+            text-align: center;
+        }
+        #npc-bubble .bubble-dot {
+            background: #fff8e7;
+            border: 3px solid #2A1E1A;
+            border-radius: 50%;
+            box-shadow: 0 2px 0 #2A1E1A;
+            position: absolute;
+        }
         @keyframes toastPop {
             0% { opacity: 0; transform: translate(-50%, 10px) scale(0.94); }
             15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
@@ -661,6 +689,20 @@
                         <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>12</span>
                     </div>
                 </button>
+                <!-- Cabane du bûcheron : 14 bois + 4 pierres (recrute un bûcheron IA autonome) -->
+                <button id="craft-lumberjack" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Fabriquer la cabane du bûcheron">
+                    <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                        <polygon points="10.5,3 2,10.5 19,10.5" fill="#4f8236" stroke="#2A1E1A" stroke-width="1.6" stroke-linejoin="round"/>
+                        <rect x="4" y="10" width="13" height="9.5" rx="1" fill="#9c6236" stroke="#2A1E1A" stroke-width="1.6"/>
+                        <rect x="8" y="13" width="4.5" height="6.5" rx="0.6" fill="#4a2c1a" stroke="#2A1E1A" stroke-width="1.4"/>
+                        <path d="M18.5 19.5L21 11.5" stroke="#7d4a26" stroke-width="2.4" stroke-linecap="round"/>
+                        <path d="M18.5 12.2L22.5 10.6L21.5 14.2Z" fill="#cfd6dc" stroke="#2A1E1A" stroke-width="1.4" stroke-linejoin="round"/>
+                    </svg>
+                    <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                        <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>14</span>
+                        <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>4</span>
+                    </div>
+                </button>
             </div>
         </div>
 
@@ -704,6 +746,13 @@
             <div class="bubble-body">zzzzzzzz</div>
             <div class="bubble-dot" style="width: 14px; height: 14px; left: 26%; bottom: -14px;"></div>
             <div class="bubble-dot" style="width: 9px; height: 9px; left: 18%; bottom: -25px;"></div>
+        </div>
+
+        <!-- Bulle BD de dialogue du bûcheron IA -->
+        <div id="npc-bubble" class="hidden" aria-hidden="true">
+            <div id="npc-bubble-text" class="bubble-body">Salut chef !</div>
+            <div class="bubble-dot" style="width: 14px; height: 14px; left: 46%; bottom: -13px;"></div>
+            <div class="bubble-dot" style="width: 9px; height: 9px; left: 48%; bottom: -24px;"></div>
         </div>
 
         <!-- Bouton Carte du monde (en haut à droite) -->
@@ -5138,8 +5187,411 @@
             const craftSpearBtn = document.getElementById('craft-spear');
             const craftCampfireBtn = document.getElementById('craft-campfire');
             const craftCabinBtn = document.getElementById('craft-cabin');
+            const craftLumberjackBtn = document.getElementById('craft-lumberjack');
             const campfires = [];
             const cabins = [];
+            const lumberjacks = [];
+
+            const LUMBERJACK_LINES = {
+                idle: [
+                    'Salut chef ! Besoin de bois ?',
+                    'Belle journée pour couper du bois !',
+                    'Je veille sur le stock du clan !',
+                    'Prêt à abattre le prochain arbre !'
+                ],
+                walking: [
+                    'En route vers un bel arbre !',
+                    'J’ai repéré du bon bois !',
+                    'Hop, au boulot !'
+                ],
+                chopping: [
+                    'Attention dessous !',
+                    'Encore un arbre pour le clan !',
+                    'Shlac ! Celui-là va tomber !',
+                    'Du bois solide pour nos cabanes !'
+                ],
+                returning: [
+                    'Du bon bois bien sec !',
+                    'Je ramène ça au tas de bûches !',
+                    'La récolte est bonne !'
+                ],
+                happy: [
+                    'Belle coupe, hein ?',
+                    'Et un de plus pour le clan !'
+                ]
+            };
+
+            function buildLumberjackRig() {
+                const root = new THREE.Group();
+                const body = new THREE.Group();
+                root.add(body);
+
+                // Torse poire identique au personnage principal
+                const torso = new THREE.Group();
+                torso.position.y = 1.48;
+                body.add(torso);
+
+                const torsoMesh = new THREE.Mesh(torsoGeo, furTexturedMat);
+                torsoMesh.scale.set(1.02, 1.0, 0.90);
+                torsoMesh.castShadow = true;
+                addOutline(torsoMesh, 0.055, true);
+                torso.add(torsoMesh);
+
+                // Foulard / bandana rouge de bûcheron autour du cou
+                const scarfMat = makeToonMat(0xb8382c, 'ground');
+                const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.075, 7, 16), scarfMat);
+                scarf.rotation.x = Math.PI / 2;
+                scarf.position.set(0, -0.52, 0.02);
+                addOutline(scarf, 0.04, true);
+                torso.add(scarf);
+
+                // Petite ceinture en cuir de bûcheron
+                const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.14, 14), leatherMat);
+                belt.position.set(0, -0.26, 0);
+                belt.scale.set(1.0, 1.0, 0.90);
+                addOutline(belt, 0.03, true);
+                torso.add(belt);
+
+                // Crête de cheveux similaire au héros (légèrement plus foncée)
+                const hairMat = makeToonMat(0x52311b, 'bark');
+                [
+                    [0, 0.90, 0.04, 0.09, 0.24, 0.16],
+                    [-0.12, 0.86, 0.02, 0.08, 0.18, 0.12],
+                    [0.12, 0.86, 0.02, 0.08, 0.18, 0.12]
+                ].forEach(h => {
+                    const tuft = new THREE.Mesh(new THREE.ConeGeometry(h[3], h[4], 6), hairMat);
+                    tuft.position.set(h[0], h[1], h[2]);
+                    tuft.rotation.x = -0.18;
+                    torso.add(tuft);
+                });
+
+                // Visage expressif ressemblant au personnage principal
+                const fZ = 0.36;
+                [-0.14, 0.14].forEach(ex => {
+                    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 8), eyeWhiteMat);
+                    eye.position.set(ex, 0.32, fZ);
+                    eye.scale.set(0.88, 1.24, 0.52);
+                    torso.add(eye);
+
+                    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.046, 8, 8), pupilMat);
+                    pupil.position.set(ex, 0.32, fZ + 0.035);
+                    torso.add(pupil);
+
+                    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.038, 0.04), hairMat);
+                    brow.position.set(ex, 0.46, fZ + 0.02);
+                    brow.rotation.z = ex < 0 ? 0.18 : -0.18;
+                    torso.add(brow);
+                });
+
+                const nose = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), noseMat);
+                nose.position.set(0, 0.16, fZ + 0.06);
+                torso.add(nose);
+
+                const smile = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.042, 0.03), mouthDarkMat);
+                smile.position.set(0, -0.02, fZ + 0.04);
+                torso.add(smile);
+
+                // Bras articulés + hache en main droite
+                function mkArm(side) {
+                    const sh = new THREE.Group();
+                    sh.position.set(side * 0.46, 0.08, 0);
+                    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.085, 0.48, 8), furMat);
+                    upper.position.y = -0.22;
+                    addOutline(upper, 0.045, true);
+                    sh.add(upper);
+
+                    const elbow = new THREE.Group();
+                    elbow.position.y = -0.44;
+                    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.072, 0.44, 8), skinMat);
+                    fore.position.y = -0.20;
+                    addOutline(fore, 0.045, true);
+                    elbow.add(fore);
+
+                    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), skinMat);
+                    hand.position.y = -0.42;
+                    elbow.add(hand);
+
+                    sh.add(elbow);
+                    torso.add(sh);
+                    return { shoulder: sh, elbow, hand };
+                }
+                const lArm = mkArm(-1);
+                const rArm = mkArm(1);
+
+                // Hache de bûcheron fixée à la main droite
+                const axe = new THREE.Group();
+                const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 1.05, 6), makeToonMat(0x8c5530, 'bark'));
+                handle.position.y = 0.28;
+                addOutline(handle, 0.045, true);
+                axe.add(handle);
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.30, 0.28), makeToonMat(0xc8d0d6, 'rock'));
+                blade.position.set(0, 0.72, 0.14);
+                addOutline(blade, 0.05, true);
+                axe.add(blade);
+                axe.position.set(0, -0.40, 0.08);
+                axe.rotation.set(Math.PI / 2 + 0.15, 0, 0);
+                rArm.elbow.add(axe);
+
+                // Jambes articulées
+                function mkLeg(side) {
+                    const hip = new THREE.Group();
+                    hip.position.set(side * 0.22, 0.76, 0);
+                    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.44, 8), furDarkMat);
+                    thigh.position.y = -0.20;
+                    addOutline(thigh, 0.045, true);
+                    hip.add(thigh);
+
+                    const knee = new THREE.Group();
+                    knee.position.y = -0.40;
+                    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.078, 0.36, 8), skinMat);
+                    shin.position.y = -0.17;
+                    addOutline(shin, 0.045, true);
+                    knee.add(shin);
+
+                    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.09, 0.28), leatherMat);
+                    foot.position.set(0, -0.35, 0.06);
+                    addOutline(foot, 0.04, true);
+                    knee.add(foot);
+
+                    hip.add(knee);
+                    body.add(hip);
+                    return { hip, knee };
+                }
+                const lLeg = mkLeg(-1);
+                const rLeg = mkLeg(1);
+
+                return { root, body, torso, lArm, rArm, lLeg, rLeg, smile };
+            }
+
+            function spawnLumberjack(x, z, homeCabin) {
+                const rig = buildLumberjackRig();
+                const y = getRenderedGroundY(x, z) + PLAYER_FOOT_OFFSET;
+                rig.root.position.set(x, y, z);
+                scene.add(rig.root);
+
+                const lj = {
+                    rig,
+                    x, y, z,
+                    rotY: homeCabin ? homeCabin.rotY : 0,
+                    homeCabin,
+                    state: 'idle', // 'idle' | 'walking' | 'chopping' | 'returning'
+                    stateTimer: 1.5,
+                    targetTree: null,
+                    chopProgress: 0,
+                    chopDuration: 6.0,
+                    animTime: 0,
+                    happyTimer: 1.2,
+                    talkLine: LUMBERJACK_LINES.idle[0],
+                    talkTimer: 0
+                };
+                lumberjacks.push(lj);
+                return lj;
+            }
+
+            function updateLumberjacks(dt, elapsed) {
+                const npcBubbleEl = document.getElementById('npc-bubble');
+                const npcBubbleTextEl = document.getElementById('npc-bubble-text');
+                let closestTalking = null;
+                let closestTalkDist = 5.6;
+
+                for (let i = 0; i < lumberjacks.length; i++) {
+                    const lj = lumberjacks[i];
+                    const r = lj.rig;
+                    let moving = false;
+
+                    if (lj.happyTimer > 0) lj.happyTimer -= dt;
+
+                    // Position du tas de bûches devant la cabane du bûcheron
+                    const home = lj.homeCabin;
+                    const homeCos = home ? Math.cos(home.rotY) : 1;
+                    const homeSin = home ? Math.sin(home.rotY) : 0;
+                    const dropX = home ? (home.x - 1.65 * homeCos + 3.65 * homeSin) : lj.x;
+                    const dropZ = home ? (home.z + 1.65 * homeSin + 3.65 * homeCos) : lj.z;
+
+                    if (lj.state === 'idle') {
+                        lj.stateTimer -= dt;
+                        if (lj.stateTimer <= 0) {
+                            // Cherche un arbre non coupé le plus proche de sa cabane (< 95 m)
+                            let best = null;
+                            let bestD = 95;
+                            const refX = home ? home.x : lj.x;
+                            const refZ = home ? home.z : lj.z;
+                            for (let t = 0; t < trees.length; t++) {
+                                const tr = trees[t];
+                                if (tr.chopped) continue;
+                                const d = Math.hypot(tr.x - refX, tr.z - refZ);
+                                if (d < bestD && d > 2.5) {
+                                    bestD = d;
+                                    best = tr;
+                                }
+                            }
+                            if (best) {
+                                lj.targetTree = best;
+                                lj.state = 'walking';
+                            } else {
+                                lj.stateTimer = 3.0;
+                            }
+                        }
+                    } else if (lj.state === 'walking') {
+                        if (!lj.targetTree || lj.targetTree.chopped) {
+                            lj.targetTree = null;
+                            lj.state = 'idle';
+                            lj.stateTimer = 1.0;
+                        } else {
+                            const dx = lj.targetTree.x - lj.x;
+                            const dz = lj.targetTree.z - lj.z;
+                            const d = Math.hypot(dx, dz);
+                            const stopDist = (lj.targetTree.collider ? lj.targetTree.collider.r : 0.65) + 1.45;
+                            if (d <= stopDist) {
+                                lj.state = 'chopping';
+                                lj.chopProgress = 0;
+                            } else {
+                                moving = true;
+                                const targetYaw = Math.atan2(dx, dz);
+                                let diff = targetYaw - lj.rotY;
+                                while (diff > Math.PI) diff -= Math.PI * 2;
+                                while (diff < -Math.PI) diff += Math.PI * 2;
+                                lj.rotY += diff * Math.min(1, dt * 8);
+                                lj.x += (dx / d) * 3.8 * dt;
+                                lj.z += (dz / d) * 3.8 * dt;
+                            }
+                        }
+                    } else if (lj.state === 'chopping') {
+                        const tr = lj.targetTree;
+                        if (!tr || tr.chopped) {
+                            lj.targetTree = null;
+                            lj.state = 'returning';
+                        } else {
+                            const dx = tr.x - lj.x;
+                            const dz = tr.z - lj.z;
+                            lj.rotY = Math.atan2(dx, dz);
+                            lj.chopProgress += dt;
+                            lj.animTime += dt * 7.8;
+                            const swing = Math.sin(lj.animTime);
+                            r.rArm.shoulder.rotation.x = -1.45;
+                            r.lArm.shoulder.rotation.x = -1.45;
+                            r.rArm.shoulder.rotation.y = swing * 0.72;
+                            r.lArm.shoulder.rotation.y = swing * 0.72 - 0.3;
+                            r.rArm.elbow.rotation.x = -0.35;
+                            r.lArm.elbow.rotation.x = -0.4;
+                            r.torso.rotation.y = swing * 0.35;
+                            tr.group.rotation.z = Math.sin(lj.animTime * 2) * 0.032;
+
+                            if (lj.chopProgress >= lj.chopDuration) {
+                                tr.chopped = true;
+                                if (tr.collider) {
+                                    const ci = colliders.indexOf(tr.collider);
+                                    if (ci !== -1) colliders.splice(ci, 1);
+                                }
+                                const amount = Math.max(2, Math.round(tr.scale * 3));
+                                if (!DEV_UNLIMITED_RESOURCES) {
+                                    woodCount += amount;
+                                    updateInventoryUI();
+                                }
+                                fallingTrees.push({
+                                    group: tr.group,
+                                    angle: 0,
+                                    speed: 0.2,
+                                    dir: Math.random() * Math.PI * 2,
+                                    timer: 0
+                                });
+                                spawnDust(tr.x, getHeight(tr.x, tr.z) + 0.5, tr.z, 1.5);
+                                lj.happyTimer = 1.8;
+                                lj.targetTree = null;
+                                lj.state = 'returning';
+                            }
+                        }
+                    } else if (lj.state === 'returning') {
+                        const dx = dropX - lj.x;
+                        const dz = dropZ - lj.z;
+                        const d = Math.hypot(dx, dz);
+                        if (d < 1.0) {
+                            spawnDust(dropX, getHeight(dropX, dropZ) + 0.35, dropZ, 0.85);
+                            lj.state = 'idle';
+                            lj.stateTimer = 2.6 + Math.random() * 1.8;
+                            lj.happyTimer = 1.2;
+                        } else {
+                            moving = true;
+                            const targetYaw = Math.atan2(dx, dz);
+                            let diff = targetYaw - lj.rotY;
+                            while (diff > Math.PI) diff -= Math.PI * 2;
+                            while (diff < -Math.PI) diff += Math.PI * 2;
+                            lj.rotY += diff * Math.min(1, dt * 8);
+                            lj.x += (dx / d) * 3.6 * dt;
+                            lj.z += (dz / d) * 3.6 * dt;
+                        }
+                    }
+
+                    // Animation de marche ou repos si pas en train de couper
+                    if (lj.state !== 'chopping') {
+                        r.torso.rotation.y = 0;
+                        if (moving) {
+                            lj.animTime += dt * 7.2;
+                            const sw = Math.sin(lj.animTime) * 0.55;
+                            r.lArm.shoulder.rotation.x = -sw;
+                            r.rArm.shoulder.rotation.x = sw;
+                            r.lArm.shoulder.rotation.y = 0;
+                            r.rArm.shoulder.rotation.y = 0;
+                            r.lArm.elbow.rotation.x = -0.2;
+                            r.rArm.elbow.rotation.x = -0.2;
+                            r.lLeg.hip.rotation.x = sw;
+                            r.rLeg.hip.rotation.x = -sw;
+                            r.lLeg.knee.rotation.x = Math.max(0, -sw) * 0.65;
+                            r.rLeg.knee.rotation.x = Math.max(0, sw) * 0.65;
+                        } else {
+                            r.lArm.shoulder.rotation.x = 0;
+                            r.rArm.shoulder.rotation.x = 0;
+                            r.lArm.shoulder.rotation.y = 0;
+                            r.rArm.shoulder.rotation.y = 0;
+                            r.lArm.elbow.rotation.x = 0;
+                            r.rArm.elbow.rotation.x = 0;
+                            r.lLeg.hip.rotation.x = 0;
+                            r.rLeg.hip.rotation.x = 0;
+                            r.lLeg.knee.rotation.x = 0;
+                            r.rLeg.knee.rotation.x = 0;
+                        }
+                    }
+
+                    // Sourire plus large quand content
+                    r.smile.scale.set(lj.happyTimer > 0 ? 1.25 : 1.0, lj.happyTimer > 0 ? 2.2 : 1.0, 1.0);
+
+                    lj.y = getRenderedGroundY(lj.x, lj.z) + PLAYER_FOOT_OFFSET;
+                    r.root.position.set(lj.x, lj.y, lj.z);
+                    r.root.rotation.y = lj.rotY;
+
+                    // Dialogue BD lorsqu'on s'approche de lui
+                    const pd = Math.hypot(player.x - lj.x, player.z - lj.z);
+                    if (pd < closestTalkDist) {
+                        closestTalkDist = pd;
+                        closestTalking = lj;
+                    }
+                    lj.talkTimer -= dt;
+                    if (lj.talkTimer <= 0) {
+                        lj.talkTimer = 4.2 + Math.random() * 2.0;
+                        const pool = lj.happyTimer > 0 ? LUMBERJACK_LINES.happy : (LUMBERJACK_LINES[lj.state] || LUMBERJACK_LINES.idle);
+                        lj.talkLine = pool[Math.floor(Math.random() * pool.length)];
+                    }
+                }
+
+                if (npcBubbleEl && npcBubbleTextEl) {
+                    if (closestTalking && !isSleepingOnBed && !placementActive) {
+                        npcBubbleTextEl.textContent = closestTalking.talkLine;
+                        const bWorld = new THREE.Vector3(closestTalking.x, closestTalking.y + 2.85, closestTalking.z);
+                        bWorld.project(camera);
+                        if (bWorld.z < 1) {
+                            const sx = Math.max(115, Math.min(window.innerWidth - 115, (bWorld.x * 0.5 + 0.5) * window.innerWidth));
+                            const sy = Math.max(76, Math.min(window.innerHeight - 120, (-bWorld.y * 0.5 + 0.5) * window.innerHeight));
+                            npcBubbleEl.style.left = sx + 'px';
+                            npcBubbleEl.style.top = sy + 'px';
+                            npcBubbleEl.classList.remove('hidden');
+                        } else {
+                            npcBubbleEl.classList.add('hidden');
+                        }
+                    } else {
+                        npcBubbleEl.classList.add('hidden');
+                    }
+                }
+            }
 
             const placementBar = document.getElementById('placement-bar');
             const btnPlaceRotL = document.getElementById('btn-place-rot-l');
@@ -5302,7 +5754,7 @@
                 return maxY + 0.34;
             }
 
-            function spawnCabin(x, z, rotY, animateBuild) {
+            function spawnCabin(x, z, rotY, animateBuild, isLumberjack) {
                 const rY = rotY || 0;
                 const cy = getCabinFloorY(x, z, rY);
                 const g = new THREE.Group();
@@ -5711,6 +6163,39 @@
                 addWallCol(-1.68, 2.02, 0.58);
                 addWallCol(1.68, 2.02, 0.58);
 
+                // Décor spécifique de la cabane du bûcheron : billot avec hache + tas de bûches
+                if (isLumberjack) {
+                    const logPile = new THREE.Group();
+                    logPile.position.set(-1.65, 0.0, 3.35);
+                    const lpGeo = new THREE.CylinderGeometry(0.14, 0.14, 1.15, 7);
+                    [
+                        [-0.22, 0.14, 0], [0.0, 0.14, 0], [0.22, 0.14, 0],
+                        [-0.11, 0.36, 0], [0.11, 0.36, 0],
+                        [0.0, 0.58, 0]
+                    ].forEach((lp, li) => {
+                        const lg = new THREE.Mesh(lpGeo, barkMats[li % barkMats.length]);
+                        lg.rotation.z = Math.PI / 2;
+                        lg.position.set(lp[0], lp[1], lp[2]);
+                        addOutline(lg, 0.035, true);
+                        logPile.add(lg);
+                    });
+                    g.add(logPile);
+                    registerPart(deckParts, logPile, 0.0, -0.4);
+
+                    const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.58, 8), barkDark);
+                    stump.position.set(1.85, 0.29, 3.15);
+                    addOutline(stump, 0.035, true);
+                    g.add(stump);
+                    registerPart(deckParts, stump, 0.29, -0.3);
+
+                    // Petit panneau / enseigne hache croisée sur la façade
+                    const signWood = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.42, 0.08), barkDark);
+                    signWood.position.set(-1.58, 2.02, 2.16);
+                    addOutline(signWood, 0.04, true);
+                    g.add(signWood);
+                    registerPart(wallParts, signWood, 2.02, 0.5);
+                }
+
                 scene.add(g);
                 cabins.push({
                     group: g,
@@ -5728,6 +6213,8 @@
                     smokePuffs: cabinSmokePuffs,
                     lanternLight,
                     phase: Math.random() * 10,
+                    isLumberjack: !!isLumberjack,
+                    spawnedNpc: !animateBuild,
                     buildProgress: animateBuild ? 0 : 1,
                     buildDuration: 4.0,
                     buildNotified: !animateBuild
@@ -5737,6 +6224,7 @@
             function enterPlacementMode(kind) {
                 if (placementActive) return;
                 placementKind = kind || 'campfire';
+                const isCabinKind = placementKind === 'cabin' || placementKind === 'lumberjack';
 
                 if (!DEV_UNLIMITED_RESOURCES) {
                     if (placementKind === 'campfire') {
@@ -5744,6 +6232,9 @@
                         stoneCount -= 6;
                     } else if (placementKind === 'cabin') {
                         woodCount -= 12;
+                    } else if (placementKind === 'lumberjack') {
+                        woodCount -= 14;
+                        stoneCount -= 4;
                     }
                     updateInventoryUI();
                 }
@@ -5761,7 +6252,7 @@
                     yaw: camState.yaw,
                     targetYaw: camState.targetYaw
                 };
-                if (placementKind === 'cabin') {
+                if (isCabinKind) {
                     camState.targetDistance = Math.max(21.5, savedCam.targetDistance + 11);
                     camState.targetPitch = 0.56;
                 } else {
@@ -5769,7 +6260,7 @@
                     camState.targetPitch = 0.62;
                 }
 
-                const spawnDist = placementKind === 'cabin' ? 6.5 : 3.5;
+                const spawnDist = isCabinKind ? 6.5 : 3.5;
                 let px = player.x + Math.sin(player.rotY) * spawnDist;
                 let pz = player.z + Math.cos(player.rotY) * spawnDist;
                 const dWorld = Math.hypot(px, pz);
@@ -5790,12 +6281,12 @@
                 placementPos.x = px;
                 placementPos.z = pz;
                 // Pour la cabane, la porte (+Z) fait directement face au joueur
-                placementRotY = placementKind === 'cabin' ? (player.rotY + Math.PI) : player.rotY;
+                placementRotY = isCabinKind ? (player.rotY + Math.PI) : player.rotY;
 
-                placementGhost = placementKind === 'cabin' ? createCabinGhost() : createCampfireGhost();
+                placementGhost = isCabinKind ? createCabinGhost() : createCampfireGhost();
                 placementGhost.position.set(
                     px,
-                    placementKind === 'cabin' ? getCabinFloorY(px, pz, placementRotY) : getPlacementGroundY(px, pz),
+                    isCabinKind ? getCabinFloorY(px, pz, placementRotY) : getPlacementGroundY(px, pz),
                     pz
                 );
                 placementGhost.rotation.y = placementRotY;
@@ -5804,11 +6295,15 @@
                 if (placementBar) placementBar.classList.remove('hidden');
                 placementActive = true;
                 updatePlacementFeedback();
-                showToast(placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp');
+                showToast(
+                    placementKind === 'lumberjack'
+                        ? 'Place la cabane du bûcheron'
+                        : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp')
+                );
             }
 
             function checkPlacementValidity(kind, x, z, rotY) {
-                const isCabin = kind === 'cabin';
+                const isCabin = kind === 'cabin' || kind === 'lumberjack';
                 // 1) Interdit sur l'eau (océan, rivières, lac)
                 if (activeTunnel === null) {
                     const cosR = Math.cos(rotY || 0), sinR = Math.sin(rotY || 0);
@@ -5904,8 +6399,12 @@
                 }
 
                 if (confirmed) {
-                    if (kind === 'cabin') {
-                        spawnCabin(placementPos.x, placementPos.z, placementRotY, true);
+                    if (kind === 'lumberjack') {
+                        spawnCabin(placementPos.x, placementPos.z, placementRotY, true, true);
+                        happyTimer = 1.4;
+                        showToast('Construction de la cabane du bûcheron…');
+                    } else if (kind === 'cabin') {
+                        spawnCabin(placementPos.x, placementPos.z, placementRotY, true, false);
                         happyTimer = 1.4;
                         showToast('Construction de la cabane…');
                     } else {
@@ -5914,7 +6413,10 @@
                         showToast('Construction du feu de camp…');
                     }
                 } else if (!skipRefund && !DEV_UNLIMITED_RESOURCES) {
-                    if (kind === 'cabin') {
+                    if (kind === 'lumberjack') {
+                        woodCount += 14;
+                        stoneCount += 4;
+                    } else if (kind === 'cabin') {
                         woodCount += 12;
                     } else {
                         woodCount += 4;
@@ -6195,6 +6697,7 @@
                 const canSpear = !hasSpear && (DEV_UNLIMITED_RESOURCES || (woodCount >= 3 && stoneCount >= 3 && fiberCount >= 2));
                 const canCampfire = DEV_UNLIMITED_RESOURCES || (woodCount >= 4 && stoneCount >= 6);
                 const canCabin = DEV_UNLIMITED_RESOURCES || woodCount >= 12;
+                const canLumberjack = DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 4);
                 const applyState = (btn, can, owned) => {
                     if (!btn) return;
                     btn.disabled = !can;
@@ -6208,6 +6711,7 @@
                 applyState(craftSpearBtn, canSpear, hasSpear);
                 applyState(craftCampfireBtn, canCampfire, false);
                 applyState(craftCabinBtn, canCabin, false);
+                applyState(craftLumberjackBtn, canLumberjack, false);
             }
 
             function updateInventoryUI() {
@@ -6283,6 +6787,9 @@
                 } else if (kind === 'cabin' && (DEV_UNLIMITED_RESOURCES || woodCount >= 12)) {
                     enterPlacementMode('cabin');
                     return;
+                } else if (kind === 'lumberjack' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 4))) {
+                    enterPlacementMode('lumberjack');
+                    return;
                 } else {
                     return;
                 }
@@ -6296,6 +6803,7 @@
             if (craftSpearBtn) craftSpearBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('spear'); });
             if (craftCampfireBtn) craftCampfireBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('campfire'); });
             if (craftCabinBtn) craftCabinBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('cabin'); });
+            if (craftLumberjackBtn) craftLumberjackBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('lumberjack'); });
             updateInventoryUI();
 
             document.getElementById('btn-continue').addEventListener('click', () => {
@@ -6313,6 +6821,10 @@
                 isSleepingOnBed = false;
                 sleepProgress = 0;
                 if (cabinPopup) cabinPopup.classList.add('hidden');
+                const npcBub = document.getElementById('npc-bubble');
+                if (npcBub) npcBub.classList.add('hidden');
+                lumberjacks.forEach(lj => scene.remove(lj.rig.root));
+                lumberjacks.length = 0;
                 cabins.forEach(cb => {
                     if (cb.colliders) {
                         cb.colliders.forEach(c => {
@@ -7283,7 +7795,7 @@
                     }
                     placementGhost.position.set(
                         placementPos.x,
-                        placementKind === 'cabin'
+                        (placementKind === 'cabin' || placementKind === 'lumberjack')
                             ? getCabinFloorY(placementPos.x, placementPos.z, placementRotY)
                             : getPlacementGroundY(placementPos.x, placementPos.z),
                         placementPos.z
@@ -8653,7 +9165,14 @@
                             cb.lanternLight.intensity = 2.1 * bedEase;
                             if (cb.buildProgress >= 1 && !cb.buildNotified) {
                                 cb.buildNotified = true;
-                                showToast('Cabane construite ! Approche-toi pour entrer.');
+                                if (cb.isLumberjack && !cb.spawnedNpc) {
+                                    cb.spawnedNpc = true;
+                                    const npcPos = cabinLocalToWorld(cb, 0, 3.85);
+                                    spawnLumberjack(npcPos.x, npcPos.z, cb);
+                                    showToast('Un bûcheron rejoint le clan !');
+                                } else {
+                                    showToast('Cabane construite ! Approche-toi pour entrer.');
+                                }
                             }
                             return;
                         }
@@ -8675,6 +9194,7 @@
                             }
                         }
                     });
+                    updateLumberjacks(dt, elapsed);
                     volcanoSmoke.forEach(s => {
                         s.life += dt * s.speed;
                         if (s.life >= 1) s.life -= 1;
