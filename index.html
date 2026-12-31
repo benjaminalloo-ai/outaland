@@ -2438,22 +2438,6 @@
                 g.position.set(x, baseY - 0.3, z);
                 g.rotation.y = rotY;
 
-                // Paroi rocheuse en escalier derrière la cascade
-                const rMat = makeToonMat(rockHex);
-                const cliff = new THREE.Mesh(caveBlockGeo, rMat);
-                cliff.position.set(0, height * 0.48, -width * 0.42);
-                cliff.scale.set(width * 0.72, height * 0.62, width * 0.42);
-                addOutline(cliff, 0.03, Math.hypot(x, z) < 350);
-                g.add(cliff);
-
-                [-1, 1].forEach(side => {
-                    const pillar = new THREE.Mesh(caveBlockGeo, rMat);
-                    pillar.position.set(side * width * 0.58, height * 0.40, -width * 0.14);
-                    pillar.scale.set(width * 0.28, height * 0.52, width * 0.32);
-                    addOutline(pillar, 0.035, Math.hypot(x, z) < 350);
-                    g.add(pillar);
-                });
-
                 // Rideau d'eau animé (texture qui défile vers le bas)
                 const curtainTex = wfTex.clone();
                 curtainTex.needsUpdate = true;

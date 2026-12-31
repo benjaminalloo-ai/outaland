@@ -1,5 +1,5 @@
 {
-  "version": "2.2.2",
-  "updatedAt": "2026-12-30T23:57:00Z",
-  "notes": "Sentiers modelés vers les plus hauts sommets et cycle de l'eau logique : sources/grottes de montagne en amont, petites et grandes cascades placées automatiquement sur les vraies chutes de dénivelé vers l'aval."
+  "version": "2.2.3",
+  "updatedAt": "2026-12-31T00:12:00Z",
+  "notes": "Suppression des rochers artificiels derrière les cascades : l'eau s'écoule directement sur le relief naturel avec bassin d'écume et brume animée."
 }
