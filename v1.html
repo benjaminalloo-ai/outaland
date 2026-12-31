@@ -6554,12 +6554,104 @@
                     g.add(stump);
                     registerPart(deckParts, stump, stumpLocalY, -0.3);
 
-                    // Petit panneau / enseigne hache croisée sur la façade
-                    const signWood = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.42, 0.08), barkDark);
-                    signWood.position.set(-1.58, 2.02, 2.16);
-                    addOutline(signWood, 0.04, true);
-                    g.add(signWood);
-                    registerPart(wallParts, signWood, 2.02, 0.5);
+                    // Enseigne en bois suspendue par deux cordes avec une hache dessinée dessus
+                    const signGroup = new THREE.Group();
+                    signGroup.position.set(-1.58, 1.98, 2.22);
+
+                    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.56, 0.075), barkDark);
+                    addOutline(signBoard, 0.04, true);
+                    signGroup.add(signBoard);
+
+                    // Canvas 2D avec fond bois clair et hache dessinée
+                    const signCanvas = document.createElement('canvas');
+                    signCanvas.width = 512;
+                    signCanvas.height = 300;
+                    const sctx = signCanvas.getContext('2d');
+                    sctx.fillStyle = '#d9aa73';
+                    sctx.fillRect(0, 0, 512, 300);
+                    // Veines du bois
+                    sctx.strokeStyle = 'rgba(115, 70, 34, 0.28)';
+                    sctx.lineWidth = 4;
+                    [58, 118, 186, 242].forEach(gy => {
+                        sctx.beginPath();
+                        sctx.moveTo(0, gy);
+                        sctx.bezierCurveTo(160, gy - 8, 340, gy + 10, 512, gy - 3);
+                        sctx.stroke();
+                    });
+                    // Cadre peint foncé
+                    sctx.strokeStyle = '#52311b';
+                    sctx.lineWidth = 14;
+                    sctx.strokeRect(12, 12, 488, 276);
+                    // Dessin de la hache en diagonale
+                    sctx.save();
+                    sctx.translate(256, 152);
+                    sctx.rotate(-0.55);
+                    // Manche
+                    sctx.fillStyle = '#8a5230';
+                    sctx.strokeStyle = '#2A1E1A';
+                    sctx.lineWidth = 9;
+                    sctx.lineJoin = 'round';
+                    sctx.beginPath();
+                    sctx.roundRect(-18, -96, 36, 210, 14);
+                    sctx.fill();
+                    sctx.stroke();
+                    // Reflet clair sur le manche
+                    sctx.fillStyle = '#c4834e';
+                    sctx.beginPath();
+                    sctx.roundRect(-9, -82, 10, 180, 6);
+                    sctx.fill();
+                    // Fer / lame de la hache
+                    sctx.fillStyle = '#a4b5c2';
+                    sctx.beginPath();
+                    sctx.moveTo(-24, -78);
+                    sctx.lineTo(18, -82);
+                    sctx.quadraticCurveTo(68, -98, 96, -116);
+                    sctx.quadraticCurveTo(118, -60, 94, -4);
+                    sctx.quadraticCurveTo(64, -22, 18, -32);
+                    sctx.lineTo(-24, -36);
+                    sctx.closePath();
+                    sctx.fill();
+                    sctx.stroke();
+                    // Tranchant brillant
+                    sctx.strokeStyle = '#f2f7fb';
+                    sctx.lineWidth = 8;
+                    sctx.beginPath();
+                    sctx.moveTo(86, -100);
+                    sctx.quadraticCurveTo(104, -58, 84, -18);
+                    sctx.stroke();
+                    // Ligature du manche
+                    sctx.fillStyle = '#d4b16a';
+                    sctx.strokeStyle = '#2A1E1A';
+                    sctx.lineWidth = 6;
+                    sctx.fillRect(-20, -40, 40, 14);
+                    sctx.strokeRect(-20, -40, 40, 14);
+                    sctx.restore();
+
+                    const signTex = new THREE.CanvasTexture(signCanvas);
+                    signTex.needsUpdate = true;
+                    const signFaceMat = new THREE.MeshBasicMaterial({ map: signTex });
+                    const signFront = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.48), signFaceMat);
+                    signFront.position.set(0, 0, 0.041);
+                    signGroup.add(signFront);
+
+                    // Deux cordes tressées qui suspendent le panneau vers le débord de toit
+                    const signRopeMat = makeToonMat(0xd4b16a, 'ground');
+                    const ropeGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.54, 7);
+                    const knotGeo = new THREE.SphereGeometry(0.036, 7, 6);
+                    [-0.31, 0.31].forEach(rx => {
+                        const rope = new THREE.Mesh(ropeGeo, signRopeMat);
+                        rope.position.set(rx, 0.50, 0.0);
+                        addOutline(rope, 0.06, false);
+                        signGroup.add(rope);
+
+                        const knot = new THREE.Mesh(knotGeo, signRopeMat);
+                        knot.position.set(rx, 0.22, 0.042);
+                        addOutline(knot, 0.06, false);
+                        signGroup.add(knot);
+                    });
+
+                    g.add(signGroup);
+                    registerPart(wallParts, signGroup, 1.98, 0.5);
                 }
 
                 scene.add(g);
