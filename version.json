@@ -1,5 +1,5 @@
 {
-  "version": "2.18.1",
-  "updatedAt": "2026-12-31T03:22:00Z",
-  "notes": "V1 : diffusion des lumières de flammes (feux de camp et flambeaux des cabanes) adoucie avec halo radial dégradé pour supprimer le disque net."
+  "version": "2.19.0",
+  "updatedAt": "2026-12-31T03:25:00Z",
+  "notes": "Ajout du flambeau fabricable dans les outils (2 bois + 1 fibre) avec flamme animée et éclairage dynamique (halo radial doux en V1)."
 }

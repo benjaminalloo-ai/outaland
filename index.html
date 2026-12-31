@@ -801,6 +801,11 @@
                     <path d="M4.5 6.5C8 3.5 14 3.5 19.5 8.5C16.5 8.8 14.5 9.5 12 12C10.5 9.5 8 7.5 4.5 6.5Z"></path>
                     <path d="M19.5 8.5L21 10"></path>
                 </svg>
+                <svg id="item-icon-torch" class="w-[46%] h-[46%] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8.5 20.5L13 11.5"></path>
+                    <path d="M11 12.2L14.6 10.6"></path>
+                    <path d="M14.2 3.2C16.2 5.4 17.3 7.5 16.8 9.6C16.4 11.4 14.8 12.4 13.1 12.1C11.4 11.8 10.6 10.2 11 8.4C11.3 7 12.5 5.4 14.2 3.2Z"></path>
+                </svg>
             </button>
             <button id="btn-jump" class="action-btn w-[clamp(116px,21vw,224px)] h-[clamp(116px,21vw,224px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 5px;" title="Saut (Espace)">
                 <svg class="w-[46%] h-[46%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -899,7 +904,8 @@
             let hasPickaxe = false;
             let hasStaff = false;
             let hasSpear = false;
-            let equippedTool = 'hand'; // 'hand' | 'axe' | 'pickaxe' | 'staff' | 'spear'
+            let hasTorch = false;
+            let equippedTool = 'hand'; // 'hand' | 'axe' | 'pickaxe' | 'staff' | 'spear' | 'torch'
             let isHoldingItem = false;
             const DEV_UNLIMITED_RESOURCES = true;
             let woodCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
@@ -4928,6 +4934,46 @@
             equippedSpear.visible = false;
             rightArm.wrist.add(equippedSpear);
 
+            // Flambeau portatif (manche bois, lien en fibres, flammes animées et lumière chaude)
+            let equippedTorchOuterFlame = null;
+            let equippedTorchInnerFlame = null;
+            let equippedTorchLight = null;
+            function buildTorchMesh() {
+                const g = new THREE.Group();
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.056, 1.05, 8), makeToonMat(0x8a5230, 'bark'));
+                shaft.position.y = 0.28;
+                addOutline(shaft, 0.045, true);
+                g.add(shaft);
+                const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.062, 0.22, 8), makeToonMat(0x4b2e1b, 'bark'));
+                wrap.position.y = 0.78;
+                addOutline(wrap, 0.04, true);
+                g.add(wrap);
+                const tie = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.084, 0.06, 8), makeToonMat(0x8dc455, 'foliage'));
+                tie.position.y = 0.71;
+                g.add(tie);
+                equippedTorchOuterFlame = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.135, 0.34, 7),
+                    new THREE.MeshBasicMaterial({ color: 0xff6b1c, transparent: true, opacity: 0.92 })
+                );
+                equippedTorchOuterFlame.position.y = 1.02;
+                g.add(equippedTorchOuterFlame);
+                equippedTorchInnerFlame = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.072, 0.21, 6),
+                    new THREE.MeshBasicMaterial({ color: 0xffe26a })
+                );
+                equippedTorchInnerFlame.position.y = 0.96;
+                g.add(equippedTorchInnerFlame);
+                equippedTorchLight = new THREE.PointLight(0xff9d42, 0, 18, 1.5);
+                equippedTorchLight.position.set(0, 1.15, 0);
+                g.add(equippedTorchLight);
+                return g;
+            }
+            const equippedTorch = buildTorchMesh();
+            equippedTorch.position.set(0.0, -0.02, 0.14);
+            equippedTorch.rotation.set(Math.PI / 2 - 0.28, 0, -0.05);
+            equippedTorch.visible = false;
+            rightArm.wrist.add(equippedTorch);
+
             // Touffes d'herbes à fibres récoltables à la main (reprise du système harvestables)
             const fiberBladeGeo = new THREE.ConeGeometry(0.13, 1.15, 5);
             fiberBladeGeo.translate(0, 0.56, 0);
@@ -5185,6 +5231,7 @@
             const craftPickaxeBtn = document.getElementById('craft-pickaxe');
             const craftStaffBtn = document.getElementById('craft-staff');
             const craftSpearBtn = document.getElementById('craft-spear');
+            const craftTorchBtn = document.getElementById('craft-torch');
             const craftCampfireBtn = document.getElementById('craft-campfire');
             const craftCabinBtn = document.getElementById('craft-cabin');
             const craftLumberjackBtn = document.getElementById('craft-lumberjack');
@@ -6982,6 +7029,7 @@
                 const canPick = !hasPickaxe && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && stoneCount >= 3));
                 const canStaff = !hasStaff && (DEV_UNLIMITED_RESOURCES || woodCount >= 2);
                 const canSpear = !hasSpear && (DEV_UNLIMITED_RESOURCES || (woodCount >= 3 && stoneCount >= 3 && fiberCount >= 2));
+                const canTorch = !hasTorch && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1));
                 const canCampfire = DEV_UNLIMITED_RESOURCES || (woodCount >= 4 && stoneCount >= 6);
                 const canCabin = DEV_UNLIMITED_RESOURCES || woodCount >= 12;
                 const canLumberjack = DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 4);
@@ -6996,6 +7044,7 @@
                 applyState(craftPickaxeBtn, canPick, hasPickaxe);
                 applyState(craftStaffBtn, canStaff, hasStaff);
                 applyState(craftSpearBtn, canSpear, hasSpear);
+                applyState(craftTorchBtn, canTorch, hasTorch);
                 applyState(craftCampfireBtn, canCampfire, false);
                 applyState(craftCabinBtn, canCabin, false);
                 applyState(craftLumberjackBtn, canLumberjack, false);
@@ -7068,6 +7117,10 @@
                     if (!DEV_UNLIMITED_RESOURCES) { woodCount -= 3; stoneCount -= 3; fiberCount -= 2; }
                     hasSpear = true; equippedTool = 'spear';
                     showToast('Lance à silex fabriquée !');
+                } else if (kind === 'torch' && !hasTorch && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1))) {
+                    if (!DEV_UNLIMITED_RESOURCES) { woodCount -= 2; fiberCount -= 1; }
+                    hasTorch = true; equippedTool = 'torch';
+                    showToast('Flambeau fabriqué !');
                 } else if (kind === 'campfire' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 4 && stoneCount >= 6))) {
                     enterPlacementMode('campfire');
                     return;
@@ -7088,6 +7141,7 @@
             if (craftPickaxeBtn) craftPickaxeBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('pickaxe'); });
             if (craftStaffBtn) craftStaffBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('staff'); });
             if (craftSpearBtn) craftSpearBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('spear'); });
+            if (craftTorchBtn) craftTorchBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('torch'); });
             if (craftCampfireBtn) craftCampfireBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('campfire'); });
             if (craftCabinBtn) craftCabinBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('cabin'); });
             if (craftLumberjackBtn) craftLumberjackBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('lumberjack'); });
@@ -7133,6 +7187,7 @@
                 hasPickaxe = false;
                 hasStaff = false;
                 hasSpear = false;
+                hasTorch = false;
                 campfires.forEach(cf => scene.remove(cf.group));
                 campfires.length = 0;
                 equippedTool = 'hand';
@@ -7708,6 +7763,8 @@
                 equippedPickaxe.visible = showTool && equippedTool === 'pickaxe';
                 equippedStaff.visible = showTool && equippedTool === 'staff';
                 equippedSpear.visible = showTool && equippedTool === 'spear';
+                equippedTorch.visible = showTool && equippedTool === 'torch';
+                if (equippedTorchLight && !equippedTorch.visible) equippedTorchLight.intensity = 0;
                 updateItemButton();
             }
 
@@ -7717,6 +7774,7 @@
                 if (hasPickaxe) owned.push('pickaxe');
                 if (hasStaff) owned.push('staff');
                 if (hasSpear) owned.push('spear');
+                if (hasTorch) owned.push('torch');
                 if (owned.length <= 1) return;
                 const idx = owned.indexOf(equippedTool);
                 equippedTool = owned[(idx + 1) % owned.length];
@@ -7725,7 +7783,7 @@
                 mineTarget = null;
                 mineProgress = 0;
                 syncToolVisuals();
-                const labels = { hand: 'Mains nues', axe: 'Hache équipée', pickaxe: 'Pioche équipée', staff: 'Bâton équipé', spear: 'Lance équipée' };
+                const labels = { hand: 'Mains nues', axe: 'Hache équipée', pickaxe: 'Pioche équipée', staff: 'Bâton équipé', spear: 'Lance équipée', torch: 'Flambeau équipé' };
                 showToast(labels[equippedTool]);
             }
 
@@ -7780,13 +7838,15 @@
                 const pickIcon = document.getElementById('item-icon-pickaxe');
                 const staffIcon = document.getElementById('item-icon-staff');
                 const spearIcon = document.getElementById('item-icon-spear');
+                const torchIcon = document.getElementById('item-icon-torch');
                 if (dotIcon) dotIcon.classList.toggle('hidden', equippedTool !== 'hand');
                 if (axeIcon) axeIcon.classList.toggle('hidden', equippedTool !== 'axe');
                 if (pickIcon) pickIcon.classList.toggle('hidden', equippedTool !== 'pickaxe');
                 if (staffIcon) staffIcon.classList.toggle('hidden', equippedTool !== 'staff');
                 if (spearIcon) spearIcon.classList.toggle('hidden', equippedTool !== 'spear');
+                if (torchIcon) torchIcon.classList.toggle('hidden', equippedTool !== 'torch');
                 if (btnItem) btnItem.classList.toggle('active', equippedTool !== 'hand');
-                if (btnToolSwap) btnToolSwap.classList.toggle('hidden', !(hasAxe || hasPickaxe || hasStaff || hasSpear));
+                if (btnToolSwap) btnToolSwap.classList.toggle('hidden', !(hasAxe || hasPickaxe || hasStaff || hasSpear || hasTorch));
             }
 
             // =================================================================
@@ -9488,6 +9548,14 @@
                             }
                         }
                     });
+                    if (equippedTorch && equippedTorch.visible) {
+                        const htFl = 0.88 + Math.sin(elapsed * 12.8) * 0.14 + Math.cos(elapsed * 19.2) * 0.08;
+                        if (equippedTorchOuterFlame) equippedTorchOuterFlame.scale.set(0.95 + (htFl - 1) * 0.4, htFl, 0.95 + (htFl - 1) * 0.4);
+                        if (equippedTorchInnerFlame) equippedTorchInnerFlame.scale.set(1.0, 0.9 + Math.sin(elapsed * 15.5) * 0.18, 1.0);
+                        if (equippedTorchLight) equippedTorchLight.intensity = 1.95 + Math.sin(elapsed * 11.4) * 0.25;
+                    } else if (equippedTorchLight) {
+                        equippedTorchLight.intensity = 0;
+                    }
                     updateLumberjacks(dt, elapsed);
                     volcanoSmoke.forEach(s => {
                         s.life += dt * s.speed;
