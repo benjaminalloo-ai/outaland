@@ -628,6 +628,17 @@
             <button id="btn-place-cancel" type="button" class="action-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center bg-[#8c322a]/90 text-amber-50 font-cartoon text-xl sm:text-2xl font-bold cursor-pointer" style="border-width: 3px; border-color: #f3b5a8;" aria-label="Annuler le placement" title="Annuler">✕</button>
         </div>
 
+        <!-- Popup d'interaction près d'un feu de camp (S'asseoir / Se lever) -->
+        <div id="sit-popup" class="hidden fixed bottom-28 sm:bottom-32 left-1/2 -translate-x-1/2 z-30 pointer-events-auto">
+            <button id="btn-sit-toggle" type="button" class="flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[3px] border-[#2A1E1A] shadow-[0_5px_0_#2A1E1A] active:translate-y-0.5 font-cartoon text-xl sm:text-2xl font-bold cursor-pointer transition">
+                <svg class="w-6 h-6 sm:w-7 sm:h-7 shrink-0" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 3C14.8 6.2 16.6 8.8 16.6 11.7C16.6 14.3 14.6 16.2 12 16.2C9.4 16.2 7.4 14.3 7.4 11.7C7.4 9.3 9.1 7 10.6 5C10.9 6.9 11.8 7.3 12 3Z" fill="#ff7326" stroke="#2A1E1A" stroke-width="1.6" stroke-linejoin="round"/>
+                    <path d="M12 9C13.5 10.6 14.1 11.8 14.1 13.2C14.1 14.6 13.2 15.6 12 15.6C10.8 15.6 9.9 14.6 9.9 13.2C9.9 11.8 10.6 10.6 12 9Z" fill="#ffe066"/>
+                </svg>
+                <span id="btn-sit-label">S'asseoir</span>
+            </button>
+        </div>
+
         <!-- Bouton Carte du monde (en haut à droite) -->
         <button id="btn-map" type="button" class="action-btn fixed right-5 top-5 z-30 w-[clamp(86px,13vw,132px)] h-[clamp(86px,13vw,132px)] rounded-3xl flex items-center justify-center cursor-pointer pointer-events-auto" style="border-width: 5px;" aria-label="Carte du monde" title="Carte (M)">
             <svg class="w-[62%] h-[62%]" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -5256,6 +5267,40 @@
                 });
             }
 
+            const sitPopup = document.getElementById('sit-popup');
+            const btnSitToggle = document.getElementById('btn-sit-toggle');
+            const btnSitLabel = document.getElementById('btn-sit-label');
+            let isSitting = false;
+            let sitProgress = 0;
+            let sitTargetFire = null;
+            let nearbyCampfire = null;
+
+            function toggleSit() {
+                if (isSitting) {
+                    isSitting = false;
+                } else if (nearbyCampfire) {
+                    isSitting = true;
+                    sitTargetFire = nearbyCampfire;
+                    autoWalk = false;
+                    chopTarget = null;
+                    mineTarget = null;
+                    pickTimer = 0;
+                    pickupTimer = 0;
+                }
+                if (btnSitLabel) btnSitLabel.textContent = isSitting ? 'Se lever' : "S'asseoir";
+            }
+
+            if (sitPopup) {
+                sitPopup.addEventListener('pointerdown', e => e.stopPropagation());
+            }
+            if (btnSitToggle) {
+                btnSitToggle.addEventListener('pointerdown', e => e.stopPropagation());
+                btnSitToggle.addEventListener('click', e => {
+                    e.stopPropagation();
+                    toggleSit();
+                });
+            }
+
             function spawnCampfire(x, z, rotY, animateBuild) {
                 const cy = getPlacementGroundY(x, z);
                 const g = new THREE.Group();
@@ -5450,6 +5495,11 @@
             });
             document.getElementById('btn-replay').addEventListener('click', () => {
                 exitPlacementMode(false, true);
+                isSitting = false;
+                sitProgress = 0;
+                sitTargetFire = null;
+                nearbyCampfire = null;
+                if (sitPopup) sitPopup.classList.add('hidden');
                 hasAxe = false;
                 hasPickaxe = false;
                 hasStaff = false;
@@ -6421,8 +6471,55 @@
                     return;
                 }
 
+                // Détection d'un feu de camp allumé à proximité pour proposer de s'asseoir
+                let closestCF = null;
+                let closestCFDist = 4.0;
+                if (gameStarted && !placementActive && player.grounded) {
+                    for (let i = 0; i < campfires.length; i++) {
+                        const cf = campfires[i];
+                        if (cf.buildProgress < 1) continue;
+                        const d = Math.hypot(cf.group.position.x - player.x, cf.group.position.z - player.z);
+                        if (d < closestCFDist) {
+                            closestCFDist = d;
+                            closestCF = cf;
+                        }
+                    }
+                }
+                nearbyCampfire = closestCF;
+                if (sitPopup) {
+                    const showSit = !!nearbyCampfire || isSitting;
+                    sitPopup.classList.toggle('hidden', !showSit);
+                    if (btnSitLabel) btnSitLabel.textContent = isSitting ? 'Se lever' : "S'asseoir";
+                }
+                if (isSitting && (mag > 0.25 || keys.jump || !player.grounded)) {
+                    isSitting = false;
+                }
+                if (isSitting && sitTargetFire) {
+                    const fx = sitTargetFire.group.position.x;
+                    const fz = sitTargetFire.group.position.z;
+                    const dx = fx - player.x;
+                    const dz = fz - player.z;
+                    const dist = Math.hypot(dx, dz);
+                    const targetYaw = Math.atan2(dx, dz);
+                    let diff = targetYaw - player.rotY;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    player.rotY += diff * Math.min(1, dt * 8);
+                    // Ajuste doucement la distance pour être confortablement installé face au feu (~2.15 m)
+                    if (dist > 0.05 && (dist < 1.85 || dist > 2.6)) {
+                        const desiredDist = dist < 1.85 ? 1.95 : 2.35;
+                        const tx = fx - (dx / dist) * desiredDist;
+                        const tz = fz - (dz / dist) * desiredDist;
+                        player.x += (tx - player.x) * Math.min(1, dt * 3.5);
+                        player.z += (tz - player.z) * Math.min(1, dt * 3.5);
+                        player.y = getRenderedGroundY(player.x, player.z) + PLAYER_FOOT_OFFSET;
+                    }
+                    inX = 0;
+                    inZ = 0;
+                }
+
                 const sprinting = keys.sprint || (joystick.active && mag > 0.85);
-                const targetSpeed = mag * (sprinting ? 10.5 : 6.2);
+                const targetSpeed = isSitting ? 0 : mag * (sprinting ? 10.5 : 6.2);
                 player.speed += (targetSpeed - player.speed) * Math.min(1, dt * 10);
 
                 if (mag > 0.05) {
@@ -7032,6 +7129,28 @@
                     rightLeg.knee.rotation.x = 0;
                 }
 
+                // Animation fluide pour s'asseoir et se lever face au feu de camp
+                const sitTarget = isSitting ? 1 : 0;
+                sitProgress += (sitTarget - sitProgress) * Math.min(1, dt * 4.5);
+                if (sitProgress < 0.005 && !isSitting) sitProgress = 0;
+                if (sitProgress > 0.005) {
+                    const s = sitProgress * sitProgress * (3 - 2 * sitProgress);
+                    playerBody.position.y = -s * 0.72;
+                    torsoPivot.rotation.x = -s * 0.10 + Math.sin(elapsed * 1.8) * 0.025 * s;
+                    torsoPivot.rotation.y = Math.sin(elapsed * 0.9) * 0.045 * s;
+                    torsoPivot.rotation.z = 0;
+                    leftLeg.hip.rotation.x = -s * 1.48;
+                    rightLeg.hip.rotation.x = -s * 1.48;
+                    leftLeg.knee.rotation.x = s * 0.42;
+                    rightLeg.knee.rotation.x = s * 0.42;
+                    leftArm.shoulder.rotation.x = -s * 0.56 + Math.sin(elapsed * 2.1) * 0.02 * s;
+                    rightArm.shoulder.rotation.x = -s * 0.56 + Math.sin(elapsed * 2.1 + 0.6) * 0.02 * s;
+                    leftArm.shoulder.rotation.z = s * 0.12;
+                    rightArm.shoulder.rotation.z = -s * 0.12;
+                    leftArm.elbow.rotation.x = -s * 0.65;
+                    rightArm.elbow.rotation.x = -s * 0.65;
+                }
+
                 // Clignement naturel des paupières (~3.4s)
                 blinkTimer -= dt;
                 if (blinkTimer <= 0) {
@@ -7046,8 +7165,8 @@
                 });
 
                 // Expressions faciales dynamiques
-                if (happyTimer > 0) {
-                    happyTimer -= dt;
+                if (happyTimer > 0 || sitProgress > 0.25) {
+                    if (happyTimer > 0) happyTimer -= dt;
                     browMeshes[0].position.y = 0.55; browMeshes[1].position.y = 0.55;
                     browMeshes[0].rotation.z = 1.48; browMeshes[1].rotation.z = -1.48;
                     eyeMeshes.forEach(e => e.scale.set(0.95, 1.32, 0.52));
