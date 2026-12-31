@@ -1,5 +1,5 @@
 {
-  "version": "2.11.0",
-  "updatedAt": "2026-12-31T01:43:00Z",
-  "notes": "Mises à jour silencieuses en arrière-plan : le Service Worker s'active automatiquement sans forcer de rechargement ni interrompre la partie."
+  "version": "2.11.1",
+  "updatedAt": "2026-12-31T01:45:00Z",
+  "notes": "Retour au système de mise à jour précédent avec pop-up « Mise à jour disponible ! » et rechargement au clic."
 }

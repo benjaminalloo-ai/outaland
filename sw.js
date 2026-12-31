@@ -1,5 +1,5 @@
 /* Service Worker — Outaland (Écho Sauvage) */
-const CACHE_NAME = 'outaland-cache-v2.11.0';
+const CACHE_NAME = 'outaland-cache-v2.11.1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,8 +14,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {})
   );
-  // Active immédiatement la nouvelle version en arrière-plan sans forcer de rechargement
-  self.skipWaiting();
+  // Ne pas forcer skipWaiting() automatiquement :
+  // on attend le clic de l'utilisateur sur le pop-up "Mettre à jour".
 });
 
 self.addEventListener('activate', (event) => {

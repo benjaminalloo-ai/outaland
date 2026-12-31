@@ -7987,43 +7987,48 @@
         let deferredPrompt = null;
         let swReg = null;
         let waitingWorker = null;
+        let updateDismissed = false;
+        let isRefreshing = false;
         let baselineVersion = null;
         let baselineSig = null;
-        let silentUpdateNotified = false;
 
-        function notifySilentUpdate(label) {
-            if (silentUpdateNotified) return;
-            silentUpdateNotified = true;
-            const toastEl = document.getElementById('toast');
-            const toastTxt = document.getElementById('toast-text');
-            if (toastEl && toastTxt) {
-                toastTxt.textContent = label || 'Mise à jour installée (active au prochain lancement)';
-                toastEl.classList.remove('hidden', 'toast-anim');
-                void toastEl.offsetWidth;
-                toastEl.classList.add('toast-anim');
-            }
-        }
-
-        function applySilentUpdate(worker) {
-            if (worker) {
-                worker.postMessage({ type: 'SKIP_WAITING' });
-            } else if (swReg && swReg.active) {
-                swReg.active.postMessage({ type: 'CLEAR_CACHE' });
-            }
-            if (swReg) swReg.update().catch(() => {});
-            if (updateBanner) updateBanner.classList.add('hidden');
+        function showUpdateBanner(message) {
+            if (!updateBanner || updateDismissed) return;
+            if (message && updateText) updateText.textContent = message;
+            updateBanner.classList.remove('hidden');
         }
 
         if (updateLaterBtn) {
             updateLaterBtn.addEventListener('click', () => {
+                updateDismissed = true;
                 if (updateBanner) updateBanner.classList.add('hidden');
             });
         }
 
         if (updateNowBtn) {
             updateNowBtn.addEventListener('click', () => {
-                applySilentUpdate(waitingWorker);
-                notifySilentUpdate('Mise à jour appliquée en arrière-plan !');
+                updateNowBtn.disabled = true;
+                updateNowBtn.textContent = 'Mise à jour…';
+                if (waitingWorker) {
+                    waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+                    // Secours si controllerchange tarde sur certains navigateurs
+                    setTimeout(() => {
+                        if (!isRefreshing) {
+                            isRefreshing = true;
+                            location.reload();
+                        }
+                    }, 1800);
+                } else {
+                    if (swReg && swReg.active) {
+                        swReg.active.postMessage({ type: 'CLEAR_CACHE' });
+                    }
+                    setTimeout(() => {
+                        if (!isRefreshing) {
+                            isRefreshing = true;
+                            location.reload();
+                        }
+                    }, 250);
+                }
             });
         }
 
@@ -8060,7 +8065,7 @@
             }
         }
 
-        // Détection silencieuse des nouvelles versions publiées sur GitHub Pages
+        // Détection de nouvelle version publiée sur GitHub Pages
         async function checkForRemoteUpdate() {
             if (!isHttp) return;
             try {
@@ -8068,7 +8073,7 @@
                     swReg.update().catch(() => {});
                 }
 
-                // 1) Vérifie version.json sans cache et pré-charge en arrière-plan sans recharger
+                // 1) Vérifie version.json sans cache
                 const vRes = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
                 if (vRes.ok) {
                     const data = await vRes.json();
@@ -8076,19 +8081,14 @@
                     if (baselineVersion === null) {
                         baselineVersion = ver;
                     } else if (ver !== baselineVersion) {
-                        baselineVersion = ver;
-                        silentUpdateNotified = false;
-                        applySilentUpdate(waitingWorker);
-                        notifySilentUpdate(
-                            data.version
-                                ? ('Mise à jour v' + data.version + ' prête en arrière-plan')
-                                : 'Mise à jour prête en arrière-plan'
-                        );
+                        updateDismissed = false;
+                        const label = data.version ? ('Version ' + data.version + ' prête') : 'Une nouvelle version est prête';
+                        showUpdateBanner(data.notes ? (label + ' — ' + data.notes) : (label + ' sur GitHub.'));
                         return;
                     }
                 }
 
-                // 2) Vérifie aussi l'ETag / Last-Modified d'index.html
+                // 2) Vérifie aussi l'ETag / Last-Modified d'index.html (marche même si version.json n'a pas été modifié)
                 const hRes = await fetch('./index.html?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
                 if (hRes.ok) {
                     const sig = (hRes.headers.get('etag') || '') + '|' + (hRes.headers.get('last-modified') || '');
@@ -8096,10 +8096,8 @@
                         if (baselineSig === null) {
                             baselineSig = sig;
                         } else if (sig !== baselineSig) {
-                            baselineSig = sig;
-                            silentUpdateNotified = false;
-                            applySilentUpdate(waitingWorker);
-                            notifySilentUpdate('Mise à jour prête en arrière-plan');
+                            updateDismissed = false;
+                            showUpdateBanner('Une modification a été déployée sur GitHub.');
                         }
                     }
                 }
@@ -8115,7 +8113,7 @@
 
                     if (reg.waiting) {
                         waitingWorker = reg.waiting;
-                        applySilentUpdate(waitingWorker);
+                        showUpdateBanner('Une nouvelle version est prête à être installée.');
                     }
 
                     reg.addEventListener('updatefound', () => {
@@ -8124,8 +8122,8 @@
                         newWorker.addEventListener('statechange', () => {
                             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
                                 waitingWorker = newWorker;
-                                applySilentUpdate(newWorker);
-                                notifySilentUpdate('Mise à jour prête en arrière-plan');
+                                updateDismissed = false;
+                                showUpdateBanner('Une nouvelle version est prête à être installée.');
                             }
                         });
                     });
@@ -8134,9 +8132,11 @@
                     setInterval(checkForRemoteUpdate, 120000);
                 }).catch(() => {});
 
-                // Jamais de location.reload() forcé : la session en cours reste intacte
                 navigator.serviceWorker.addEventListener('controllerchange', () => {
-                    if (updateBanner) updateBanner.classList.add('hidden');
+                    if (!isRefreshing) {
+                        isRefreshing = true;
+                        location.reload();
+                    }
                 });
             });
 
