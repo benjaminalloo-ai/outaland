@@ -1,5 +1,5 @@
 {
-  "version": "2.4.0",
-  "updatedAt": "2026-12-31T00:21:00Z",
-  "notes": "Réseau de grottes souterraines connectées par 2 : les 12 entrées forment 6 tunnels souterrains avec grandes salles voûtées, stalactites, stalagmites, cristaux lumineux, navigation souterraine et tracé sur la carte."
+  "version": "2.4.1",
+  "updatedAt": "2026-12-31T00:30:00Z",
+  "notes": "Correction des entrées de grottes (arche élargie, suppression du disque opaque et masquage du sol de surface dans les tunnels pour éviter tout bug d'affichage) et suppression des 2 grands monolithes de la vallée nord."
 }

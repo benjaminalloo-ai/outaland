@@ -2371,28 +2371,28 @@
                 const sMat = theme === 'jungle' ? caveStoneJungleMat : caveStoneMountainMat;
                 const cMat = theme === 'jungle' ? caveCrystalJungleMat : caveCrystalMountainMat;
 
-                // Sol plat de l'entrée (accessible à pied)
-                const floor = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 6.4, 0.8, 12), caveFloorMat);
-                floor.position.set(0, 0.05, 0);
+                // Sol plat de l'entrée (légèrement avancé pour ne pas traverser la descente du tunnel)
+                const floor = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 6.2, 0.7, 12), caveFloorMat);
+                floor.position.set(0, 0.02, 1.0);
                 g.add(floor);
 
-                // Parois rocheuses latérales + arche (entrée avant ET accès tunnel arrière ouverts !)
+                // Parois rocheuses latérales + grande arche dégagée (entrée avant ET accès tunnel arrière grand ouverts)
                 const blocks = [
-                    // Piliers de l'entrée avant
-                    [-4.4, 2.8, 4.0, 2.1, 3.6, 2.1],
-                    [4.4, 2.8, 4.0, 2.1, 3.6, 2.1],
+                    // Piliers de l'entrée avant (bien écartés)
+                    [-5.4, 3.0, 4.2, 2.0, 3.9, 2.0],
+                    [5.4, 3.0, 4.2, 2.0, 3.9, 2.0],
                     // Murs latéraux
-                    [-5.2, 3.0, 0.8, 2.2, 3.8, 2.5],
-                    [5.2, 3.0, 0.8, 2.2, 3.8, 2.5],
+                    [-5.8, 3.2, 0.8, 2.0, 4.1, 2.4],
+                    [5.8, 3.2, 0.8, 2.0, 4.1, 2.4],
                     // Piliers encadrant la descente vers le tunnel souterrain
-                    [-4.5, 3.0, -3.0, 2.2, 3.8, 2.3],
-                    [4.5, 3.0, -3.0, 2.2, 3.8, 2.3],
-                    // Arche & toit voûté
-                    [-2.3, 6.4, 3.6, 2.4, 1.8, 2.3],
-                    [2.3, 6.4, 3.6, 2.4, 1.8, 2.3],
-                    [0.0, 6.9, 3.2, 3.6, 2.0, 2.4],
-                    [0.0, 7.1, -0.4, 5.6, 2.3, 4.4],
-                    [0.0, 6.6, -3.6, 4.8, 2.4, 2.6]
+                    [-5.4, 3.2, -3.2, 2.0, 4.0, 2.2],
+                    [5.4, 3.2, -3.2, 2.0, 4.0, 2.2],
+                    // Grande arche haute & toit voûté
+                    [-2.9, 6.8, 3.6, 2.6, 1.8, 2.2],
+                    [2.9, 6.8, 3.6, 2.6, 1.8, 2.2],
+                    [0.0, 7.6, 3.2, 3.9, 1.9, 2.4],
+                    [0.0, 7.7, -0.4, 6.0, 2.2, 4.2],
+                    [0.0, 7.4, -3.6, 5.2, 2.0, 2.2]
                 ];
                 blocks.forEach(b => {
                     const m = new THREE.Mesh(caveBlockGeo, sMat);
@@ -2402,36 +2402,28 @@
                     g.add(m);
                 });
 
-                // Voile sombre d'entrée du tunnel souterrain (incite à plonger sous terre)
-                const tunnelMouth = new THREE.Mesh(
-                    new THREE.CircleGeometry(3.4, 14),
-                    new THREE.MeshBasicMaterial({ color: 0x0d1216, side: THREE.DoubleSide })
-                );
-                tunnelMouth.position.set(0, 2.75, -3.9);
-                g.add(tunnelMouth);
-
                 // Détails extérieurs : mousse/lianes (jungle) ou neige (montagne)
                 if (theme === 'jungle') {
                     const mossTop = new THREE.Mesh(caveTopGeo, mossMat);
-                    mossTop.position.set(0, 8.9, -0.2);
-                    mossTop.scale.set(7.2, 1.5, 5.8);
+                    mossTop.position.set(0, 9.5, -0.2);
+                    mossTop.scale.set(7.6, 1.5, 5.8);
                     g.add(mossTop);
                     for (let v = -2; v <= 2; v++) {
-                        const vLen = 1.9 + Math.random() * 1.4;
+                        const vLen = 1.6 + Math.random() * 1.1;
                         const vine = new THREE.Mesh(sharedVineGeo, jungleVineMat);
-                        vine.position.set(v * 1.25, 5.6 - vLen * 0.5, 5.1);
+                        vine.position.set(v * 1.6, 6.6 - vLen * 0.5, 5.1);
                         vine.scale.set(1.1, vLen, 1.1);
                         g.add(vine);
                     }
                 } else {
                     const snowTop = new THREE.Mesh(caveTopGeo, caveSnowCapMat);
-                    snowTop.position.set(0, 8.9, -0.2);
-                    snowTop.scale.set(7.2, 1.5, 5.8);
+                    snowTop.position.set(0, 9.5, -0.2);
+                    snowTop.scale.set(7.6, 1.5, 5.8);
                     g.add(snowTop);
                 }
 
-                // Cristaux lumineux sur les bords pour baliser l'entrée du tunnel
-                [[-2.5, 1.1, -2.0, 1.0], [2.5, 1.25, -2.2, 1.15]].forEach(c => {
+                // Cristaux lumineux écartés sur les bords pour baliser l'ouverture sans gêner
+                [[-3.6, 1.0, -2.1, 0.95], [3.6, 1.15, -2.2, 1.1]].forEach(c => {
                     const crys = new THREE.Mesh(caveCrystalGeo, cMat);
                     crys.position.set(c[0], c[1], c[2]);
                     crys.scale.set(c[3] * 0.7, c[3] * 1.5, c[3] * 0.7);
@@ -2762,110 +2754,6 @@
             // =================================================================
             const yellowstoneGeysers = [];
             const landmarkMarkers = [];
-
-            // --- MONOLITHES DE GRANIT SCULPTÉS (dôme tranché & paroi verticale en proue) ---
-            const graniteSculptMat = new THREE.MeshStandardMaterial({
-                vertexColors: true,
-                map: pbrTextures.rock,
-                bumpMap: pbrTextures.rock,
-                bumpScale: 0.28,
-                roughness: 0.90,
-                metalness: 0.03
-            });
-
-            function createYosemiteMonolith(x, z, w, h, d, isDome) {
-                const baseY = getMinGroundY(x, z, Math.max(w, d) * 0.48);
-                const radSegs = 32;
-                const hSegs = 20;
-                const geo = new THREE.CylinderGeometry(1, 1, 1, radSegs, hSegs, false);
-                const pos = geo.attributes.position;
-                const colors = new Float32Array(pos.count * 3);
-                const c = new THREE.Color();
-                const seed = x * 0.017 + z * 0.023;
-
-                for (let i = 0; i < pos.count; i++) {
-                    const ux = pos.getX(i);
-                    const uy = pos.getY(i); // -0.5 à +0.5
-                    const uz = pos.getZ(i);
-                    const v = uy + 0.5;     // 0 (pied) -> 1 (sommet)
-                    const ang = Math.atan2(uz, ux);
-                    const rBase = Math.hypot(ux, uz);
-
-                    // Bruit géologique multi-fréquences (fissures verticales + vires horizontales)
-                    const flute = Math.sin(ang * 5 + seed) * 0.075
-                                + Math.cos(ang * 9 - seed * 1.3) * 0.045
-                                + Math.sin(ang * 14 + v * 3.0) * 0.025;
-                    const ledge = Math.sin(v * 20 + Math.cos(ang * 3) * 1.2) * 0.028;
-
-                    let nx = ux * w * 0.52;
-                    let nz = uz * d * 0.52;
-                    let ny = v * h;
-
-                    if (isDome) {
-                        // Profil en dôme tranché : dos arrondi massif, face avant quasi verticale et nette
-                        const domeProfile = v < 0.52
-                            ? 1.18 - v * 0.34
-                            : Math.max(0.18, Math.cos(((v - 0.52) / 0.48) * Math.PI * 0.46) * 1.0);
-                        const shear = uz > 0.08;
-                        let radScale = domeProfile + (rBase > 0.05 ? flute + ledge : 0);
-                        // Talus évasé au pied
-                        if (v < 0.24) radScale += Math.pow(1 - v / 0.24, 2) * 0.48;
-                        nx = ux * w * 0.56 * radScale;
-                        nz = uz * d * 0.54 * radScale;
-                        if (shear) {
-                            // Tranche verticale nette de la paroi nord-ouest
-                            const cliffPlane = d * 0.14 + Math.sin(ux * 3.5 + seed) * d * 0.055 + ledge * d * 0.22;
-                            nz = Math.min(nz, cliffPlane);
-                            ny = v * h * (0.97 + Math.sin(ux * 2.2) * 0.03);
-                        } else if (v > 0.96) {
-                            ny = h * (0.98 + Math.cos(ux * 1.8) * 0.025);
-                        }
-                    } else {
-                        // Profil en proue verticale (paroi abrupte érodée, sommet en plateau légèrement bombé)
-                        const taper = v < 0.28
-                            ? 1.38 - Math.pow(v / 0.28, 0.72) * 0.44
-                            : 0.94 - Math.max(0, v - 0.85) * 0.32;
-                        const prowBoost = 1 + Math.max(0, Math.sin(ang)) * 0.22;
-                        const radScale = taper * prowBoost + (rBase > 0.05 ? flute + ledge : 0);
-                        nx = ux * w * 0.54 * radScale;
-                        nz = uz * d * 0.52 * radScale;
-                        if (v > 0.94) {
-                            ny = h * (0.96 + Math.cos(ang * 2 + seed) * 0.04);
-                        }
-                    }
-
-                    pos.setXYZ(i, nx, ny, nz);
-
-                    // Couleurs de granit réalistes (face sombre verticale, dôme clair, traînées minérales, lichen à la base)
-                    const mineral = Math.sin(ang * 7 + seed) * 0.04;
-                    if (isDome && uz > 0.08 && v > 0.18) {
-                        c.setHex(0x6c727a); // paroi tranchée ombrée
-                    } else if (v > 0.84) {
-                        c.setHex(0xbcc0c6); // granit clair poli par le vent
-                    } else if (v < 0.20) {
-                        c.setHex(0x6c7369); // pied mousseux / éboulis
-                    } else {
-                        c.setHex(0x94989f); // granit gris moyen
-                    }
-                    c.offsetHSL(0, 0, ledge * 0.4 + mineral);
-                    colors[i * 3] = c.r;
-                    colors[i * 3 + 1] = c.g;
-                    colors[i * 3 + 2] = c.b;
-                }
-                geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-                geo.computeVertexNormals();
-
-                const mesh = new THREE.Mesh(geo, graniteSculptMat);
-                mesh.position.set(x, baseY - 6, z);
-                mesh.rotation.y = isDome ? -0.35 : 0.28;
-                mesh.castShadow = true;
-                mesh.receiveShadow = true;
-                addOutline(mesh, 0.018, true);
-                scene.add(mesh);
-                landmarkMarkers.push({ x, z, color: '#9aa0a6', border: '#2A1E1A', r: 7 });
-            }
-            createYosemiteMonolith(-185, -360, 128, 152, 92, false);
-            createYosemiteMonolith(245, -420, 124, 168, 98, true);
 
             // --- YELLOWSTONE : Sources chaudes prismatiques & Geysers actifs ---
             const ysSteamGeo = new THREE.SphereGeometry(1, 8, 6);
@@ -4876,6 +4764,10 @@
                     h.meshes.forEach(m => { m.visible = true; });
                 });
                 document.getElementById('victory-overlay').classList.add('hidden');
+                activeTunnel = null;
+                activeTunnelCooldown = 0;
+                groundMesh.visible = true;
+                waterMesh.visible = true;
                 player.x = 0; player.z = 0; player.y = getRenderedGroundY(0, 0) + PLAYER_FOOT_OFFSET; player.vy = 0;
             });
 
@@ -5573,10 +5465,12 @@
                         // Sortie naturelle par l'une ou l'autre des deux entrées reliées
                         const dA = Math.hypot(player.x - tn.caveA.mouthX, player.z - tn.caveA.mouthZ);
                         const dB = Math.hypot(player.x - tn.caveB.mouthX, player.z - tn.caveB.mouthZ);
-                        if (activeTunnelCooldown <= 0 && (dA < 2.6 || dB < 2.6) && hit.sample.u < 0.04 || (hit.sample.u > 0.96 && dB < 2.6 && activeTunnelCooldown <= 0)) {
+                        if (activeTunnelCooldown <= 0 && ((hit.sample.u < 0.06 && dA < 3.6) || (hit.sample.u > 0.94 && dB < 3.6))) {
                             const exitCave = dA < dB ? tn.caveA : tn.caveB;
                             activeTunnel = null;
                             activeTunnelCooldown = 1.4;
+                            groundMesh.visible = true;
+                            waterMesh.visible = true;
                             player.x = exitCave.x;
                             player.z = exitCave.z;
                             player.y = getRenderedGroundY(player.x, player.z) + PLAYER_FOOT_OFFSET;
@@ -5613,9 +5507,11 @@
                             for (let ci = 0; ci < caves.length; ci++) {
                                 const cv = caves[ci];
                                 if (cv.tunnelIdx < 0) continue;
-                                if (Math.hypot(player.x - cv.mouthX, player.z - cv.mouthZ) < 3.6) {
+                                if (Math.hypot(player.x - cv.mouthX, player.z - cv.mouthZ) < 4.2) {
                                     activeTunnel = cv.tunnelIdx;
                                     activeTunnelCooldown = 1.4;
+                                    groundMesh.visible = false;
+                                    waterMesh.visible = false;
                                     showToast('Tunnel souterrain !');
                                     break;
                                 }
