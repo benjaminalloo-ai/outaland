@@ -5225,6 +5225,7 @@
 
                 // Visage (+Z) : mêmes yeux et même large nez bulbeux que le personnage principal
                 const fZ = 0.31;
+                const lids = [];
                 [-0.14, 0.14].forEach(ex => {
                     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.155, 20, 16), eyeWhiteMat);
                     eye.position.set(ex, 0.36, fZ);
@@ -5240,6 +5241,14 @@
                     glint.position.set(0.02, 0.02, 0.036);
                     pg.add(glint);
                     torso.add(pg);
+
+                    const lid = new THREE.Mesh(new THREE.SphereGeometry(0.165, 18, 14), eyelidMat);
+                    lid.position.set(ex, 0.36, fZ + 0.052);
+                    lid.scale.set(0.94, 1.29, 0.56);
+                    addOutline(lid, 0.06, true);
+                    lid.visible = false;
+                    torso.add(lid);
+                    lids.push(lid);
                 });
 
                 // Sourcils broussailleux joyeux (même style cylindrique que le héros)
@@ -5421,7 +5430,7 @@
                 carriedLogs.visible = false;
                 torso.add(carriedLogs);
 
-                return { root, body, torso, lArm, rArm, lLeg, rLeg, smile, axe, carriedLogs };
+                return { root, body, torso, lArm, rArm, lLeg, rLeg, smile, axe, carriedLogs, lids };
             }
 
             function spawnLumberjack(x, z, homeCabin) {
@@ -5433,13 +5442,25 @@
                 const colObj = { x, z, r: 0.65 };
                 colliders.push(colObj);
 
+                const sleepBubbleEl = document.createElement('div');
+                sleepBubbleEl.className = 'hidden';
+                sleepBubbleEl.setAttribute('aria-hidden', 'true');
+                sleepBubbleEl.style.cssText = 'position:fixed;z-index:25;pointer-events:none;animation:sleepFloat 2.6s ease-in-out infinite;';
+                sleepBubbleEl.innerHTML =
+                    '<div style="background:#fff8e7;color:#2A1E1A;border:3.5px solid #2A1E1A;border-radius:9999px;box-shadow:0 5px 0 #2A1E1A;padding:8px 18px;font-family:Fredoka,Inter,sans-serif;font-weight:700;font-size:clamp(20px,3.2vw,30px);letter-spacing:0.06em;line-height:1;white-space:nowrap;">zzzzzzzz</div>' +
+                    '<div style="background:#fff8e7;border:3px solid #2A1E1A;border-radius:50%;box-shadow:0 2px 0 #2A1E1A;position:absolute;width:14px;height:14px;left:18px;bottom:-12px;"></div>' +
+                    '<div style="background:#fff8e7;border:3px solid #2A1E1A;border-radius:50%;box-shadow:0 2px 0 #2A1E1A;position:absolute;width:9px;height:9px;left:8px;bottom:-22px;"></div>';
+                (document.getElementById('hud') || document.body).appendChild(sleepBubbleEl);
+
                 const lj = {
                     rig,
                     x, y, z,
                     rotY: homeCabin ? homeCabin.rotY : 0,
                     homeCabin,
                     collider: colObj,
-                    state: 'idle', // 'idle' | 'walking' | 'chopping' | 'returning'
+                    sleepBubbleEl,
+                    sleepProgress: 0,
+                    state: 'idle', // 'idle' | 'walking' | 'chopping' | 'returning' | 'going_to_sleep' | 'sleeping'
                     stateTimer: 1.5,
                     targetTree: null,
                     chopProgress: 0,
@@ -5457,6 +5478,7 @@
             function updateLumberjacks(dt, elapsed) {
                 const npcBubbleEl = document.getElementById('npc-bubble');
                 const npcBubbleTextEl = document.getElementById('npc-bubble-text');
+                const isNight = dayTime < 0.25 || dayTime > 0.75;
                 let closestTalking = null;
                 let closestTalkDist = 2.9; // Ne s'arrête et ne parle que de très près
 
@@ -5467,15 +5489,113 @@
 
                     if (lj.happyTimer > 0) lj.happyTimer -= dt;
 
-                    const pd = Math.hypot(player.x - lj.x, player.z - lj.z);
-                    const isVeryClose = pd < 2.9 && !placementActive && !isSleepingOnBed;
-
-                    // Position du tas de bûches devant la cabane du bûcheron
                     const home = lj.homeCabin;
                     const homeCos = home ? Math.cos(home.rotY) : 1;
                     const homeSin = home ? Math.sin(home.rotY) : 0;
                     const dropX = home ? (home.x - 1.65 * homeCos + 3.65 * homeSin) : lj.x;
                     const dropZ = home ? (home.z + 1.65 * homeSin + 3.65 * homeCos) : lj.z;
+
+                    // Transitions jour / nuit
+                    if (isNight && home && lj.state !== 'going_to_sleep' && lj.state !== 'sleeping') {
+                        if (lj.targetTree && lj.targetTree.group) lj.targetTree.group.rotation.z = 0;
+                        lj.targetTree = null;
+                        lj.state = 'going_to_sleep';
+                    } else if (!isNight && (lj.state === 'sleeping' || lj.state === 'going_to_sleep')) {
+                        if (lj.state === 'sleeping' && home) {
+                            const outPt = cabinLocalToWorld(home, 0, 3.6);
+                            lj.x = outPt.x;
+                            lj.z = outPt.z;
+                        }
+                        lj.sleepProgress = 0;
+                        r.body.rotation.set(0, 0, 0);
+                        r.body.position.y = 0;
+                        r.torso.rotation.set(0, 0, 0);
+                        if (r.lids) r.lids.forEach(lid => { lid.visible = false; });
+                        if (lj.sleepBubbleEl) lj.sleepBubbleEl.classList.add('hidden');
+                        lj.state = 'idle';
+                        lj.stateTimer = 1.5;
+                    }
+
+                    const pd = Math.hypot(player.x - lj.x, player.z - lj.z);
+                    const isVeryClose = pd < 2.9 && !placementActive && !isSleepingOnBed && lj.state !== 'sleeping' && lj.state !== 'going_to_sleep';
+
+                    if (lj.state === 'sleeping' && home) {
+                        const bedPt = cabinLocalToWorld(home, 0.72, 0.78);
+                        lj.x = bedPt.x;
+                        lj.z = bedPt.z;
+                        lj.y = home.y + 0.24 + PLAYER_FOOT_OFFSET;
+                        lj.rotY = home.rotY;
+
+                        if (r.carriedLogs) r.carriedLogs.visible = false;
+                        if (r.axe) r.axe.visible = false;
+
+                        lj.sleepProgress += (1 - lj.sleepProgress) * Math.min(1, dt * 3.6);
+                        const sl = lj.sleepProgress * lj.sleepProgress * (3 - 2 * lj.sleepProgress);
+                        const sleepBreath = Math.sin(elapsed * 1.65 + i) * 0.025 * sl;
+
+                        r.body.rotation.set(-sl * (Math.PI * 0.48), -sl * (Math.PI * 0.48), 0);
+                        r.body.position.y = sl * 0.42 + sleepBreath;
+                        r.torso.rotation.x = -sl * 0.10 + sleepBreath * 0.6;
+                        r.torso.rotation.y = 0;
+                        r.torso.rotation.z = 0;
+
+                        r.lArm.shoulder.rotation.x = -sl * 0.88;
+                        r.rArm.shoulder.rotation.x = -sl * 0.68;
+                        r.lArm.shoulder.rotation.y = 0;
+                        r.rArm.shoulder.rotation.y = 0;
+                        r.lArm.shoulder.rotation.z = sl * 0.18;
+                        r.rArm.shoulder.rotation.z = -sl * 0.18;
+                        r.lArm.elbow.rotation.x = -sl * 0.95;
+                        r.rArm.elbow.rotation.x = -sl * 1.05;
+
+                        r.lLeg.hip.rotation.x = -sl * 0.52;
+                        r.rLeg.hip.rotation.x = -sl * 0.68;
+                        r.lLeg.knee.rotation.x = sl * 0.78;
+                        r.rLeg.knee.rotation.x = sl * 0.92;
+
+                        if (r.lids) r.lids.forEach(lid => { lid.visible = true; });
+                        r.smile.scale.set(1.08, 1.35, 1.0);
+
+                        if (lj.collider) {
+                            lj.collider.x = lj.x;
+                            lj.collider.z = lj.z;
+                        }
+                        r.root.position.set(lj.x, lj.y, lj.z);
+                        r.root.rotation.y = lj.rotY;
+
+                        if (lj.sleepBubbleEl) {
+                            if (lj.sleepProgress > 0.35) {
+                                const headPt = cabinLocalToWorld(home, 0.72, -1.15);
+                                const bWorld = new THREE.Vector3(headPt.x, home.y + 1.85, headPt.z);
+                                bWorld.project(camera);
+                                if (bWorld.z < 1) {
+                                    const sx = (bWorld.x * 0.5 + 0.5) * window.innerWidth;
+                                    const sy = (-bWorld.y * 0.5 + 0.5) * window.innerHeight;
+                                    lj.sleepBubbleEl.style.left = sx + 'px';
+                                    lj.sleepBubbleEl.style.top = sy + 'px';
+                                    lj.sleepBubbleEl.classList.remove('hidden');
+                                } else {
+                                    lj.sleepBubbleEl.classList.add('hidden');
+                                }
+                            } else {
+                                lj.sleepBubbleEl.classList.add('hidden');
+                            }
+                        }
+                        continue;
+                    }
+
+                    // Hors sommeil : remet la posture debout et masque la bulle zzzzzzzz
+                    if (lj.sleepProgress > 0) {
+                        lj.sleepProgress = 0;
+                        r.body.rotation.set(0, 0, 0);
+                        r.body.position.y = 0;
+                        r.torso.rotation.x = 0;
+                        r.torso.rotation.z = 0;
+                    }
+                    if (r.lids) r.lids.forEach(lid => { lid.visible = false; });
+                    if (lj.sleepBubbleEl) lj.sleepBubbleEl.classList.add('hidden');
+                    r.lArm.shoulder.rotation.z = 0;
+                    r.rArm.shoulder.rotation.z = 0;
 
                     if (isVeryClose) {
                         // S'arrête net, se tourne vers le joueur et discute
@@ -5490,6 +5610,23 @@
                         if (pd < closestTalkDist) {
                             closestTalkDist = pd;
                             closestTalking = lj;
+                        }
+                    } else if (lj.state === 'going_to_sleep' && home) {
+                        const doorPt = cabinLocalToWorld(home, 0, 3.3);
+                        const dx = doorPt.x - lj.x;
+                        const dz = doorPt.z - lj.z;
+                        const d = Math.hypot(dx, dz);
+                        if (d < 1.3) {
+                            lj.state = 'sleeping';
+                        } else {
+                            moving = true;
+                            const targetYaw = Math.atan2(dx, dz);
+                            let diff = targetYaw - lj.rotY;
+                            while (diff > Math.PI) diff -= Math.PI * 2;
+                            while (diff < -Math.PI) diff += Math.PI * 2;
+                            lj.rotY += diff * Math.min(1, dt * 8);
+                            lj.x += (dx / d) * 3.8 * dt;
+                            lj.z += (dz / d) * 3.8 * dt;
                         }
                     } else if (lj.state === 'idle') {
                         lj.stateTimer -= dt;
@@ -6927,6 +7064,7 @@
                         const ci = colliders.indexOf(lj.collider);
                         if (ci !== -1) colliders.splice(ci, 1);
                     }
+                    if (lj.sleepBubbleEl) lj.sleepBubbleEl.remove();
                     scene.remove(lj.rig.root);
                 });
                 lumberjacks.length = 0;
