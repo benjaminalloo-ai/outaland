@@ -482,10 +482,13 @@
 
         <!-- Pied de page : bouton Jouer + installation PWA + contrôles -->
         <div class="flex flex-col items-center gap-4 mb-1">
-            <div class="flex flex-wrap items-center justify-center gap-4">
-                <button id="btn-start" class="font-cartoon px-14 sm:px-20 py-4 sm:py-5 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[5px] border-[#2A1E1A] font-bold text-4xl sm:text-6xl active:translate-y-1 transition-all cursor-pointer flex items-center gap-3">
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+                <button id="btn-start" class="font-cartoon px-12 sm:px-18 py-4 sm:py-5 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[5px] border-[#2A1E1A] font-bold text-3xl sm:text-5xl active:translate-y-1 transition-all cursor-pointer flex items-center gap-3">
                     <span>▶</span>
-                    <span>Jouer</span>
+                    <span id="btn-start-label">Jouer (Outa)</span>
+                </button>
+                <button id="btn-customize" type="button" class="font-cartoon px-7 sm:px-9 py-4 sm:py-5 rounded-full bg-[#fff7e6] hover:bg-[#f2e2bf] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-bold text-2xl sm:text-3xl shadow-[0_7px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_2px_0_#2A1E1A] transition-all cursor-pointer">
+                    Personnaliser
                 </button>
                 <button id="btn-install" type="button" class="hidden font-cartoon px-8 py-4 rounded-full bg-[#fff7e6] hover:bg-[#DFC48C] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-bold text-2xl sm:text-3xl shadow-[0_7px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_2px_0_#2A1E1A] transition-all cursor-pointer">
                     Installer
@@ -498,6 +501,90 @@
                 <span class="hidden sm:inline"><strong>ZQSD / Flèches :</strong> Déplacer · <strong>Shift :</strong> Sprint · <strong>Espace :</strong> Saut · <strong>Souris :</strong> Caméra</span>
                 <span class="sm:hidden"><strong>Joystick gauche</strong> · <strong>Glisser à droite :</strong> Caméra · <strong>Boutons :</strong> Action &amp; Saut</span>
             </div>
+        </div>
+    </div>
+
+    <!-- Panneau de personnalisation du personnage -->
+    <div id="customize-panel" class="hidden fixed inset-0 z-50 pointer-events-none flex flex-col justify-end sm:justify-center sm:items-start p-3 sm:p-6">
+        <div class="pointer-events-auto w-full sm:w-[370px] max-h-[62vh] sm:max-h-[90vh] overflow-y-auto bg-[#fff7e6]/95 backdrop-blur-md border-[4px] border-[#2A1E1A] rounded-3xl p-4 sm:p-5 shadow-[0_10px_0_#2A1E1A] flex flex-col gap-3.5 text-[#2A1E1A]">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-cartoon text-2xl font-bold leading-tight">Ton personnage</h2>
+                    <p id="custom-preset-status" class="text-xs font-semibold text-[#7a5234]">Modèle actuel : Outa (défaut)</p>
+                </div>
+                <button id="btn-custom-close" type="button" class="font-cartoon w-10 h-10 rounded-full bg-[#DFC48C] hover:bg-[#ebd5a7] border-[3px] border-[#2A1E1A] font-bold text-lg shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer flex items-center justify-center" aria-label="Fermer">✕</button>
+            </div>
+
+            <!-- Rotation aperçu 3D -->
+            <div class="flex items-center justify-between gap-2">
+                <button id="btn-custom-outa" type="button" class="flex-1 font-cartoon px-3 py-2 rounded-xl bg-[#DFC48C] hover:bg-[#ebd5a7] border-[2.5px] border-[#2A1E1A] font-bold text-sm shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
+                    Outa (défaut)
+                </button>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-custom-rot-l" type="button" class="font-cartoon w-9 h-9 rounded-xl bg-[#fff8e7] hover:bg-[#f2e2bf] border-[2.5px] border-[#2A1E1A] font-bold text-base shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer" title="Tourner à gauche">↺</button>
+                    <button id="btn-custom-rot-r" type="button" class="font-cartoon w-9 h-9 rounded-xl bg-[#fff8e7] hover:bg-[#f2e2bf] border-[2.5px] border-[#2A1E1A] font-bold text-base shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer" title="Tourner à droite">↻</button>
+                </div>
+            </div>
+
+            <!-- Pelage -->
+            <div class="flex flex-col gap-1.5">
+                <span class="font-cartoon text-sm font-bold">Pelage</span>
+                <div id="custom-fur-options" class="flex flex-wrap gap-2">
+                    <button type="button" data-fur="#8e5530" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#8e5530" title="Outa brun"></button>
+                    <button type="button" data-fur="#dca74c" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#dca74c" title="Miel doré"></button>
+                    <button type="button" data-fur="#b84a2a" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#b84a2a" title="Roux ardent"></button>
+                    <button type="button" data-fur="#4f301e" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#4f301e" title="Chocolat"></button>
+                    <button type="button" data-fur="#6f757a" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#6f757a" title="Gris loup"></button>
+                    <button type="button" data-fur="#d9dfe5" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#d9dfe5" title="Neige"></button>
+                </div>
+            </div>
+
+            <!-- Peau -->
+            <div class="flex flex-col gap-1.5">
+                <span class="font-cartoon text-sm font-bold">Peau</span>
+                <div id="custom-skin-options" class="flex flex-wrap gap-2">
+                    <button type="button" data-skin="#e2a889" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#e2a889" title="Classique"></button>
+                    <button type="button" data-skin="#f2cbb2" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#f2cbb2" title="Claire"></button>
+                    <button type="button" data-skin="#c78862" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#c78862" title="Hâlée"></button>
+                    <button type="button" data-skin="#8f573b" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#8f573b" title="Foncée"></button>
+                </div>
+            </div>
+
+            <!-- Nez -->
+            <div class="flex flex-col gap-1.5">
+                <span class="font-cartoon text-sm font-bold">Nez</span>
+                <div id="custom-nose-options" class="flex flex-wrap gap-2">
+                    <button type="button" data-nose="#d97362" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#d97362" title="Corail"></button>
+                    <button type="button" data-nose="#e8929a" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#e8929a" title="Rose"></button>
+                    <button type="button" data-nose="#6b3b2c" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#6b3b2c" title="Brun"></button>
+                    <button type="button" data-nose="#2a1e1a" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#2a1e1a" title="Noir"></button>
+                </div>
+            </div>
+
+            <!-- Crête de cheveux -->
+            <div class="flex flex-col gap-1.5">
+                <span class="font-cartoon text-sm font-bold">Coiffure</span>
+                <div id="custom-crest-options" class="flex gap-2">
+                    <button type="button" data-crest="1" class="flex-1 font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Hérissée</button>
+                    <button type="button" data-crest="0" class="flex-1 font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Lisse</button>
+                </div>
+            </div>
+
+            <!-- Bandeau -->
+            <div class="flex flex-col gap-1.5">
+                <span class="font-cartoon text-sm font-bold">Bandeau</span>
+                <div id="custom-band-options" class="flex flex-wrap gap-2 items-center">
+                    <button type="button" data-band="none" class="font-cartoon px-3 h-9 rounded-full border-[2.5px] border-[#2A1E1A] bg-[#fff8e7] font-bold text-xs cursor-pointer shadow-[0_2px_0_#2A1E1A]">Aucun</button>
+                    <button type="button" data-band="#46883f" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#46883f" title="Vert forêt"></button>
+                    <button type="button" data-band="#c84232" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#c84232" title="Rouge"></button>
+                    <button type="button" data-band="#3b78b8" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#3b78b8" title="Bleu"></button>
+                    <button type="button" data-band="#f4c44e" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#f4c44e" title="Or"></button>
+                </div>
+            </div>
+
+            <button id="btn-custom-play" type="button" class="mt-1 font-cartoon w-full py-3 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] border-[4px] border-[#2A1E1A] font-bold text-2xl shadow-[0_5px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
+                ▶ Jouer
+            </button>
         </div>
     </div>
 
@@ -4583,6 +4670,29 @@
                 crestGroup.add(tuft);
             });
 
+            // Bandeau optionnel (personnalisation du personnage — masqué sur Outa par défaut)
+            const heroHeadbandMat = makeToonMat(0x46883f);
+            const heroHeadbandGroup = new THREE.Group();
+            heroHeadbandGroup.position.set(0, 0.56, 0);
+            const hbRing = new THREE.Mesh(new THREE.TorusGeometry(0.325, 0.048, 8, 28), heroHeadbandMat);
+            hbRing.rotation.x = Math.PI / 2;
+            hbRing.scale.set(1.02, 0.90, 1.0);
+            addOutline(hbRing, 0.045, true);
+            heroHeadbandGroup.add(hbRing);
+            const hbKnot = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 7), heroHeadbandMat);
+            hbKnot.position.set(0, 0, -0.31);
+            addOutline(hbKnot, 0.05, true);
+            heroHeadbandGroup.add(hbKnot);
+            [-0.045, 0.045].forEach((tx, idx) => {
+                const tail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.24, 0.024), heroHeadbandMat);
+                tail.position.set(tx, -0.10, -0.35);
+                tail.rotation.set(0.28, 0, idx === 0 ? 0.22 : -0.22);
+                addOutline(tail, 0.05, true);
+                heroHeadbandGroup.add(tail);
+            });
+            heroHeadbandGroup.visible = false;
+            torsoPivot.add(heroHeadbandGroup);
+
             // Visage (+Z)
             const faceZ = 0.34;
             const eyeMeshes = [];
@@ -5235,6 +5345,209 @@
             startBtn.addEventListener('click', startGame);
             startBtn.addEventListener('pointerup', startGame);
             startBtn.addEventListener('touchend', startGame, { passive: false });
+
+            // =================================================================
+            // PERSONNALISATION DU PERSONNAGE (OU OUTA PAR DÉFAUT)
+            // =================================================================
+            const HERO_STYLE_KEY = 'outaland_hero_style_v1';
+            const DEFAULT_HERO_STYLE = {
+                fur: '#8e5530',
+                skin: '#e2a889',
+                nose: '#d97362',
+                crest: true,
+                band: 'none'
+            };
+            let heroStyle = Object.assign({}, DEFAULT_HERO_STYLE);
+            let isCustomizing = false;
+            let customPreviewYaw = 0;
+
+            function loadHeroStyle() {
+                try {
+                    const raw = localStorage.getItem(HERO_STYLE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object') {
+                            heroStyle = Object.assign({}, DEFAULT_HERO_STYLE, parsed);
+                        }
+                    }
+                } catch (_) {}
+            }
+            function saveHeroStyle() {
+                try { localStorage.setItem(HERO_STYLE_KEY, JSON.stringify(heroStyle)); } catch (_) {}
+            }
+            function isOutaDefault(s) {
+                return s.fur === DEFAULT_HERO_STYLE.fur &&
+                       s.skin === DEFAULT_HERO_STYLE.skin &&
+                       s.nose === DEFAULT_HERO_STYLE.nose &&
+                       Boolean(s.crest) === DEFAULT_HERO_STYLE.crest &&
+                       s.band === DEFAULT_HERO_STYLE.band;
+            }
+            function rebuildFurTextureForHex(baseHex) {
+                const base = new THREE.Color(baseHex);
+                const dark = base.clone().multiplyScalar(0.72);
+                const midD = base.clone().multiplyScalar(0.88);
+                const light = base.clone().lerp(new THREE.Color(0xffffff), 0.18);
+                const light2 = base.clone().lerp(new THREE.Color(0xffffff), 0.30);
+                const deep = base.clone().multiplyScalar(0.56);
+                const c = document.createElement('canvas');
+                c.width = 512; c.height = 512;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#' + base.getHexString();
+                ctx.fillRect(0, 0, 512, 512);
+                const shades = ['#' + dark.getHexString(), '#' + midD.getHexString(), '#' + base.getHexString(), '#' + light.getHexString(), '#' + deep.getHexString(), '#' + light2.getHexString()];
+                ctx.lineCap = 'round';
+                for (let i = 0; i < 950; i++) {
+                    const x = Math.random() * 512, y = Math.random() * 512;
+                    const len = 18 + Math.random() * 44;
+                    const curve = (Math.random() - 0.5) * 8;
+                    ctx.strokeStyle = shades[i % shades.length];
+                    ctx.globalAlpha = 0.35 + Math.random() * 0.45;
+                    ctx.lineWidth = 1.1 + Math.random() * 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.quadraticCurveTo(x + curve, y + len * 0.5, x + curve * 0.3, y + len);
+                    ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+                const tex = new THREE.CanvasTexture(c);
+                tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 1); tex.needsUpdate = true;
+                return tex;
+            }
+            function rebuildForearmTextureForHex(skinHex) {
+                const base = new THREE.Color(skinHex);
+                const c = document.createElement('canvas');
+                c.width = 256; c.height = 256;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#' + base.getHexString();
+                ctx.fillRect(0, 0, 256, 256);
+                for (let i = 0; i < 420; i++) {
+                    const x = Math.random() * 256, y = Math.random() * 256, r = 1 + Math.random() * 4;
+                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,220,196,0.16)' : 'rgba(110,72,52,0.14)';
+                    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.strokeStyle = 'rgba(72,44,28,0.42)';
+                ctx.lineCap = 'round';
+                for (let i = 0; i < 120; i++) {
+                    const x = Math.random() * 230, y = 8 + Math.random() * 240, len = 10 + Math.random() * 18, curve = (Math.random() - 0.5) * 4;
+                    ctx.lineWidth = 0.8 + Math.random() * 1.1;
+                    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + len * 0.5, y + curve, x + len, y + curve * 0.4); ctx.stroke();
+                }
+                const tex = new THREE.CanvasTexture(c);
+                tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.needsUpdate = true;
+                return tex;
+            }
+            function applyHeroStyle(s) {
+                const furBase = new THREE.Color(s.fur);
+                const fTex = rebuildFurTextureForHex(s.fur);
+                furTexturedMat.map = fTex;
+                furTexturedMat.bumpMap = fTex;
+                furTexturedMat.needsUpdate = true;
+                furMat.color.copy(furBase);
+                furDarkMat.color.copy(furBase).multiplyScalar(0.76);
+                furLightMat.color.copy(furBase).lerp(new THREE.Color(0xffffff), 0.18);
+
+                const skBase = new THREE.Color(s.skin);
+                const skTex = rebuildForearmTextureForHex(s.skin);
+                forearmHairMat.map = skTex;
+                forearmHairMat.bumpMap = skTex;
+                forearmHairMat.needsUpdate = true;
+                skinMat.color.copy(skBase);
+                footMat.color.copy(skBase).multiplyScalar(0.84);
+                eyelidMat.color.copy(skBase).lerp(new THREE.Color(0xffffff), 0.12);
+
+                noseMat.color.set(s.nose);
+                crestGroup.visible = Boolean(s.crest);
+
+                if (s.band && s.band !== 'none') {
+                    heroHeadbandMat.color.set(s.band);
+                    heroHeadbandGroup.visible = true;
+                } else {
+                    heroHeadbandGroup.visible = false;
+                }
+
+                // Met à jour l'état visuel des boutons
+                const defaultActive = isOutaDefault(s);
+                const startLbl = document.getElementById('btn-start-label');
+                if (startLbl) startLbl.textContent = defaultActive ? 'Jouer (Outa)' : 'Jouer';
+                const statusEl = document.getElementById('custom-preset-status');
+                if (statusEl) statusEl.textContent = defaultActive ? 'Modèle actuel : Outa (défaut)' : 'Modèle actuel : Personnalisé';
+
+                document.querySelectorAll('#custom-fur-options button').forEach(b => {
+                    const sel = b.dataset.fur === s.fur;
+                    b.style.outline = sel ? '3.5px solid #F4C44E' : 'none';
+                    b.style.transform = sel ? 'scale(1.12)' : 'scale(1)';
+                });
+                document.querySelectorAll('#custom-skin-options button').forEach(b => {
+                    const sel = b.dataset.skin === s.skin;
+                    b.style.outline = sel ? '3.5px solid #F4C44E' : 'none';
+                    b.style.transform = sel ? 'scale(1.12)' : 'scale(1)';
+                });
+                document.querySelectorAll('#custom-nose-options button').forEach(b => {
+                    const sel = b.dataset.nose === s.nose;
+                    b.style.outline = sel ? '3.5px solid #F4C44E' : 'none';
+                    b.style.transform = sel ? 'scale(1.12)' : 'scale(1)';
+                });
+                document.querySelectorAll('#custom-crest-options button').forEach(b => {
+                    const sel = (b.dataset.crest === '1') === Boolean(s.crest);
+                    b.style.background = sel ? '#F4C44E' : '#fff8e7';
+                });
+                document.querySelectorAll('#custom-band-options button').forEach(b => {
+                    const sel = b.dataset.band === s.band;
+                    b.style.outline = sel ? '3.5px solid #F4C44E' : 'none';
+                    b.style.transform = sel ? 'scale(1.12)' : 'scale(1)';
+                });
+            }
+
+            loadHeroStyle();
+            applyHeroStyle(heroStyle);
+
+            const customizeBtn = document.getElementById('btn-customize');
+            const customizePanel = document.getElementById('customize-panel');
+            const customCloseBtn = document.getElementById('btn-custom-close');
+            const customOutaBtn = document.getElementById('btn-custom-outa');
+            const customPlayBtn = document.getElementById('btn-custom-play');
+            const customRotL = document.getElementById('btn-custom-rot-l');
+            const customRotR = document.getElementById('btn-custom-rot-r');
+
+            function setCustomizeOpen(open) {
+                isCustomizing = open;
+                if (customizePanel) customizePanel.classList.toggle('hidden', !open);
+                const so = document.getElementById('start-overlay');
+                if (so && !gameStarted) so.classList.toggle('hidden-overlay', open);
+                if (open) customPreviewYaw = 0;
+            }
+            if (customizeBtn) customizeBtn.addEventListener('click', e => { e.stopPropagation(); setCustomizeOpen(true); });
+            if (customCloseBtn) customCloseBtn.addEventListener('click', e => { e.stopPropagation(); setCustomizeOpen(false); });
+            if (customOutaBtn) customOutaBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                heroStyle = Object.assign({}, DEFAULT_HERO_STYLE);
+                applyHeroStyle(heroStyle);
+                saveHeroStyle();
+            });
+            if (customPlayBtn) customPlayBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                saveHeroStyle();
+                setCustomizeOpen(false);
+                startGame(e);
+            });
+            if (customRotL) customRotL.addEventListener('click', e => { e.stopPropagation(); customPreviewYaw -= Math.PI / 4; });
+            if (customRotR) customRotR.addEventListener('click', e => { e.stopPropagation(); customPreviewYaw += Math.PI / 4; });
+
+            document.querySelectorAll('#custom-fur-options button').forEach(b => b.addEventListener('click', e => {
+                e.stopPropagation(); heroStyle.fur = b.dataset.fur; applyHeroStyle(heroStyle); saveHeroStyle();
+            }));
+            document.querySelectorAll('#custom-skin-options button').forEach(b => b.addEventListener('click', e => {
+                e.stopPropagation(); heroStyle.skin = b.dataset.skin; applyHeroStyle(heroStyle); saveHeroStyle();
+            }));
+            document.querySelectorAll('#custom-nose-options button').forEach(b => b.addEventListener('click', e => {
+                e.stopPropagation(); heroStyle.nose = b.dataset.nose; applyHeroStyle(heroStyle); saveHeroStyle();
+            }));
+            document.querySelectorAll('#custom-crest-options button').forEach(b => b.addEventListener('click', e => {
+                e.stopPropagation(); heroStyle.crest = (b.dataset.crest === '1'); applyHeroStyle(heroStyle); saveHeroStyle();
+            }));
+            document.querySelectorAll('#custom-band-options button').forEach(b => b.addEventListener('click', e => {
+                e.stopPropagation(); heroStyle.band = b.dataset.band; applyHeroStyle(heroStyle); saveHeroStyle();
+            }));
             const invBtn = document.getElementById('btn-inventory');
             const invPanel = document.getElementById('inventory-panel');
             const craftBtn = document.getElementById('btn-craft');
@@ -9212,6 +9525,17 @@
 
             function updateCamera(dt, elapsed) {
                 if (!gameStarted) {
+                    if (isCustomizing) {
+                        const previewYaw = customPreviewYaw;
+                        const dist = window.innerWidth >= 640 ? 4.3 : 4.8;
+                        const targetY = window.innerWidth >= 640 ? (player.y + 1.55) : (player.y + 0.95);
+                        const camX = player.x + Math.sin(previewYaw) * dist;
+                        const camZ = player.z + Math.cos(previewYaw) * dist;
+                        const targetPos = new THREE.Vector3(camX, player.y + 1.95, camZ);
+                        camera.position.lerp(targetPos, Math.min(1, dt * 7));
+                        camera.lookAt(player.x, targetY, player.z);
+                        return;
+                    }
                     const a = elapsed * 0.16;
                     const cx = Math.sin(a) * 10.5, cz = Math.cos(a) * 10.5;
                     camera.position.set(cx, getHeight(cx, cz) + 3.6, cz);
