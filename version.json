@@ -1,5 +1,5 @@
 {
-  "version": "2.6.3",
-  "updatedAt": "2026-12-31T01:04:30Z",
-  "notes": "Équilibrage météo & cycle jour/nuit : journées beaucoup plus longues (~16 min, départ en matinée lumineuse) et pluie nettement plus rare et plus douce."
+  "version": "2.6.4",
+  "updatedAt": "2026-12-31T01:05:30Z",
+  "notes": "Optimisation des performances (GPU & CPU) : pixelRatio plafonné à 1.35, ombres 1024×1024 douces, maillage d'eau 84×84, culling des herbes lointaines, et mise en cache des calculs nuages/oiseaux."
 }

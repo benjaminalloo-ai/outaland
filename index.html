@@ -852,7 +852,7 @@
             const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 7500);
             const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
             renderer.setClearColor(0x7dc4ed, 1);
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -868,7 +868,7 @@
             const sunLight = new THREE.DirectionalLight(0xfff4df, 0.82);
             sunLight.position.copy(sunOffset);
             sunLight.castShadow = true;
-            sunLight.shadow.mapSize.set(2048, 2048);
+            sunLight.shadow.mapSize.set(1024, 1024);
             sunLight.shadow.camera.near = 1;
             sunLight.shadow.camera.far = 160;
             const shadowExtent = 38;
@@ -1807,7 +1807,7 @@
                 uRadius: { value: WORLD_SIZE * 0.5 }
             };
 
-            const waterGeo = new THREE.PlaneGeometry(WORLD_SIZE + 400, WORLD_SIZE + 400, 144, 144);
+            const waterGeo = new THREE.PlaneGeometry(WORLD_SIZE + 400, WORLD_SIZE + 400, 84, 84);
             const waterMat = new THREE.ShaderMaterial({
                 uniforms: waterUniforms,
                 transparent: true,
@@ -5762,7 +5762,7 @@
             const _fogC = new THREE.Color();
 
             // Pluie 3D dynamique autour du joueur
-            const rainCount = 480;
+            const rainCount = 280;
             const rainPos = new Float32Array(rainCount * 3);
             for (let i = 0; i < rainCount; i++) {
                 rainPos[i * 3] = (Math.random() - 0.5) * 70;
@@ -6889,16 +6889,21 @@
                     updateCamera(dt, elapsed);
                     if (mapOpen) drawMap();
 
+                    const updateCloudDesert = Math.floor(elapsed * 0.85) !== Math.floor((elapsed - dt) * 0.85);
                     clouds.forEach(c => {
                         c.angle += c.speed * dt;
                         const nx = c.baseX + Math.cos(c.angle) * c.driftRadius;
                         const nz = c.baseZ + Math.sin(c.angle) * c.driftRadius;
                         c.group.position.x = nx;
                         c.group.position.z = nz;
-                        c.group.visible = !isOverDesert(nx, nz);
+                        if (updateCloudDesert) c.group.visible = !isOverDesert(nx, nz);
                     });
                     grassTufts.forEach(g => {
-                        g.group.rotation.z = Math.sin(elapsed * 1.8 + g.phase) * 0.08;
+                        const dx = g.group.position.x - player.x;
+                        const dz = g.group.position.z - player.z;
+                        if (dx * dx + dz * dz < 12100) {
+                            g.group.rotation.z = Math.sin(elapsed * 1.8 + g.phase) * 0.08;
+                        }
                     });
                     butterflies.forEach(b => {
                         const a = elapsed * b.speed + b.phase;
@@ -7243,7 +7248,7 @@
                         b.angle += b.dir * b.speed * dt;
                         const bx = b.cx + Math.cos(b.angle) * b.radius;
                         const bz = b.cz + Math.sin(b.angle) * b.radius;
-                        const by = Math.max(b.alt, getBaseHeight(bx, bz) + 26) + Math.sin(elapsed * 0.8 + b.phase) * 4;
+                        const by = b.alt + Math.sin(elapsed * 0.8 + b.phase) * 4;
                         b.group.position.set(bx, by, bz);
                         b.group.rotation.y = Math.atan2(-Math.sin(b.angle) * b.dir, Math.cos(b.angle) * b.dir);
                         b.group.rotation.z = b.dir * 0.22;
