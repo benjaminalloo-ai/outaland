@@ -1,5 +1,5 @@
 {
-  "version": "2.3.0",
-  "updatedAt": "2026-12-31T00:15:00Z",
-  "notes": "Eau réaliste (visuel & physique) : vagues synchronisées GLSL/JS, Fresnel de Schlick (IOR 1.333), absorption Beer-Lambert, subsurface scattering, doubles caustiques, poussée d'Archimède, amortissement fluide et courant naturel des rivières."
+  "version": "2.3.1",
+  "updatedAt": "2026-12-31T00:15:30Z",
+  "notes": "Suppression des chutes d'eau (objets 3D, animation, repères et légende sur la carte). Les rivières, sources et océans réalistes restent intacts."
 }
