@@ -1,5 +1,5 @@
 {
-  "version": "2.5.1",
-  "updatedAt": "2026-12-31T00:40:00Z",
-  "notes": "Suppression de l'herbe dense réactive (InstancedMesh) autour du joueur."
+  "version": "2.6.0",
+  "updatedAt": "2026-12-31T00:53:00Z",
+  "notes": "Menu Fabriquer à côté de l'inventaire : hache (2 bois, 1 pierre), pioche (2 bois, 3 pierres), bâton (2 bois) et lance à silex (3 bois, 3 pierres, 2 fibres). Ajout des herbes à fibres récoltables à la main."
 }
