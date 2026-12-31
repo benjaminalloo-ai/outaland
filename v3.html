@@ -59,6 +59,13 @@
             width: 100%;
             height: 100%;
         }
+        #cinema-vignette {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 60%, rgba(10, 14, 18, 0.24) 100%);
+        }
         .hud-pill {
             background: rgba(42, 30, 26, 0.78);
             backdrop-filter: blur(8px);
@@ -416,6 +423,7 @@
 
     <!-- Conteneur WebGL -->
     <div id="canvas-container"></div>
+    <div id="cinema-vignette" aria-hidden="true"></div>
 
     <!-- Notification Toast -->
     <div id="toast" class="hidden fixed top-24 sm:top-28 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
@@ -1114,40 +1122,42 @@
             renderer.setClearColor(0x7dc4ed, 1);
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.outputEncoding = THREE.sRGBEncoding;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.04;
+            renderer.toneMappingExposure = 1.08;
             container.appendChild(renderer.domElement);
 
-            const hemiLight = new THREE.HemisphereLight(0xd0e8ff, 0x627352, 0.62);
+            const hemiLight = new THREE.HemisphereLight(0xcfe8ff, 0x5c6e4c, 0.72);
             scene.add(hemiLight);
 
             const baseSunOffset = new THREE.Vector3(24, 34, 20);
             const sunOffset = baseSunOffset.clone();
-            const sunLight = new THREE.DirectionalLight(0xfff4df, 0.82);
+            const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.05);
             sunLight.position.copy(sunOffset);
             sunLight.castShadow = true;
-            sunLight.shadow.mapSize.set(1024, 1024);
+            sunLight.shadow.mapSize.set(2048, 2048);
             sunLight.shadow.camera.near = 1;
-            sunLight.shadow.camera.far = 160;
-            const shadowExtent = 38;
+            sunLight.shadow.camera.far = 175;
+            const shadowExtent = 42;
             sunLight.shadow.camera.left = -shadowExtent;
             sunLight.shadow.camera.right = shadowExtent;
             sunLight.shadow.camera.top = shadowExtent;
             sunLight.shadow.camera.bottom = -shadowExtent;
-            sunLight.shadow.bias = -0.00035;
-            sunLight.shadow.normalBias = 0.025;
-            sunLight.shadow.radius = 5.2;
+            sunLight.shadow.bias = -0.00028;
+            sunLight.shadow.normalBias = 0.022;
+            sunLight.shadow.radius = 4.2;
             scene.add(sunLight);
             scene.add(sunLight.target);
 
+            // Ciel atmosphérique physique Rayleigh/Mie + disque solaire + halo + étoiles nocturnes
             const skyUniforms = {
-                uTopColor: { value: new THREE.Color(0x2e7fc2) },
-                uHorizonColor: { value: new THREE.Color(0xcce7f7) },
-                uBottomColor: { value: new THREE.Color(0x6b8f5e) },
-                uSunColor: { value: new THREE.Color(0xfff8e6) },
+                uTopColor: { value: new THREE.Color(0x216bb3) },
+                uHorizonColor: { value: new THREE.Color(0xcde6f7) },
+                uBottomColor: { value: new THREE.Color(0x526946) },
+                uSunColor: { value: new THREE.Color(0xfff6e0) },
                 uSunDir: { value: sunLight.position.clone().normalize() }
             };
-            const skyGeo = new THREE.SphereGeometry(5400, 24, 16);
+            const skyGeo = new THREE.SphereGeometry(5400, 32, 20);
             const skyMat = new THREE.ShaderMaterial({
                 uniforms: skyUniforms,
                 side: THREE.BackSide,
@@ -1167,20 +1177,83 @@
                     uniform vec3 uSunColor;
                     uniform vec3 uSunDir;
                     varying vec3 vWorldPos;
+                    float hash31(vec3 p) {
+                        p = fract(p * 0.1031);
+                        p += dot(p, p.yzx + 33.33);
+                        return fract((p.x + p.y) * p.z);
+                    }
                     void main() {
                         vec3 dir = normalize(vWorldPos);
+                        vec3 sDir = normalize(uSunDir);
                         float h = dir.y;
+                        // Diffusion atmosphérique Rayleigh (horizon lumineux -> zénith profond)
+                        float rayleigh = pow(clamp(h, 0.0, 1.0), 0.48);
                         vec3 col = h >= 0.0
-                            ? mix(uHorizonColor, uTopColor, pow(h, 0.55))
-                            : mix(uHorizonColor, uBottomColor, clamp(-h * 2.5, 0.0, 1.0));
-                        float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
-                        col += uSunColor * pow(sunDot, 16.0) * 0.35;
+                            ? mix(uHorizonColor, uTopColor, rayleigh)
+                            : mix(uHorizonColor, uBottomColor, clamp(-h * 2.8, 0.0, 1.0));
+                        // Bande de brume dorée à l'horizon
+                        float horizonGlow = pow(1.0 - clamp(abs(h), 0.0, 1.0), 6.0);
+                        col = mix(col, mix(uHorizonColor, uSunColor, 0.35), horizonGlow * 0.38);
+                        // Diffusion Mie autour du soleil + couronne + disque net
+                        float sunDot = max(dot(dir, sDir), 0.0);
+                        float mieWide = pow(sunDot, 6.0) * 0.28;
+                        float mieTight = pow(sunDot, 48.0) * 0.52;
+                        float sunDisc = smoothstep(0.9991, 0.99965, sunDot) * 2.1;
+                        float dayAmt = smoothstep(-0.12, 0.22, sDir.y);
+                        col += uSunColor * (mieWide + mieTight + sunDisc) * (0.25 + 0.75 * dayAmt);
+                        // Étoiles subtiles la nuit
+                        float nightAmt = clamp(1.0 - dayAmt * 1.4, 0.0, 1.0);
+                        if (nightAmt > 0.02 && h > 0.04) {
+                            vec3 cell = floor(dir * 260.0);
+                            float st = hash31(cell);
+                            if (st > 0.9965) {
+                                float bright = smoothstep(0.9965, 1.0, st) * nightAmt * smoothstep(0.04, 0.28, h);
+                                col += vec3(0.92, 0.95, 1.0) * bright * 1.25;
+                            }
+                        }
                         gl_FragColor = vec4(col, 1.0);
                     }
                 `
             });
             const skyDome = new THREE.Mesh(skyGeo, skyMat);
             scene.add(skyDome);
+
+            // Environnement IBL (PMREMGenerator) basé sur le ciel atmosphérique pour reflets PBR réalistes
+            try {
+                if (typeof THREE.PMREMGenerator === 'function') {
+                    const pmrem = new THREE.PMREMGenerator(renderer);
+                    pmrem.compileEquirectangularShader();
+                    const envScene = new THREE.Scene();
+                    const envSky = new THREE.Mesh(
+                        new THREE.SphereGeometry(40, 16, 12),
+                        new THREE.ShaderMaterial({
+                            side: THREE.BackSide,
+                            uniforms: {
+                                uTop: { value: new THREE.Color(0x3a82c9) },
+                                uHor: { value: new THREE.Color(0xd8eaf6) },
+                                uBot: { value: new THREE.Color(0x4c5d41) },
+                                uSun: { value: sunLight.position.clone().normalize() }
+                            },
+                            vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+                            fragmentShader: `
+                                uniform vec3 uTop, uHor, uBot, uSun;
+                                varying vec3 vP;
+                                void main(){
+                                    vec3 d = normalize(vP);
+                                    vec3 c = d.y >= 0.0 ? mix(uHor, uTop, pow(d.y, 0.55)) : mix(uHor, uBot, clamp(-d.y*2.0,0.0,1.0));
+                                    float sd = max(dot(d, normalize(uSun)), 0.0);
+                                    c += vec3(1.0, 0.94, 0.82) * (pow(sd, 12.0)*0.45 + smoothstep(0.992, 0.998, sd)*2.4);
+                                    gl_FragColor = vec4(c, 1.0);
+                                }
+                            `
+                        })
+                    );
+                    envScene.add(envSky);
+                    const envRT = pmrem.fromScene(envScene, 0.04);
+                    scene.environment = envRT.texture;
+                    pmrem.dispose();
+                }
+            } catch (_) {}
 
             // =================================================================
             // 3. VERSION 2 : TEXTURES PROCÉDURALES PBR RÉALISTES (SANS CONTOURS)
@@ -1302,6 +1375,70 @@
                 return tex;
             }
 
+            function buildNormalMapFromCanvas(srcCanvas, strength, rx, ry) {
+                const w = srcCanvas.width, h = srcCanvas.height;
+                const sctx = srcCanvas.getContext('2d');
+                const img = sctx.getImageData(0, 0, w, h).data;
+                const nc = document.createElement('canvas');
+                nc.width = w; nc.height = h;
+                const nctx = nc.getContext('2d');
+                const out = nctx.createImageData(w, h);
+                const od = out.data;
+                const sample = (x, y) => {
+                    const xi = (x + w) % w;
+                    const yi = (y + h) % h;
+                    return img[(yi * w + xi) * 4] / 255;
+                };
+                for (let y = 0; y < h; y++) {
+                    for (let x = 0; x < w; x++) {
+                        const tl = sample(x - 1, y - 1), t = sample(x, y - 1), tr = sample(x + 1, y - 1);
+                        const l = sample(x - 1, y), r = sample(x + 1, y);
+                        const bl = sample(x - 1, y + 1), b = sample(x, y + 1), br = sample(x + 1, y + 1);
+                        const dx = (tr + 2 * r + br) - (tl + 2 * l + bl);
+                        const dy = (bl + 2 * b + br) - (tl + 2 * t + tr);
+                        const nx = -dx * strength;
+                        const ny = -dy * strength;
+                        const nz = 1.0;
+                        const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+                        const idx = (y * w + x) * 4;
+                        od[idx] = Math.round(((nx / len) * 0.5 + 0.5) * 255);
+                        od[idx + 1] = Math.round(((ny / len) * 0.5 + 0.5) * 255);
+                        od[idx + 2] = Math.round(((nz / len) * 0.5 + 0.5) * 255);
+                        od[idx + 3] = 255;
+                    }
+                }
+                nctx.putImageData(out, 0, 0);
+                const tex = new THREE.CanvasTexture(nc);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                if (rx || ry) tex.repeat.set(rx || 1, ry || 1);
+                tex.needsUpdate = true;
+                return tex;
+            }
+
+            function buildRoughnessMapFromCanvas(srcCanvas, minR, maxR, rx, ry) {
+                const w = srcCanvas.width, h = srcCanvas.height;
+                const img = srcCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+                const rc = document.createElement('canvas');
+                rc.width = w; rc.height = h;
+                const rctx = rc.getContext('2d');
+                const out = rctx.createImageData(w, h);
+                const od = out.data;
+                for (let i = 0; i < img.length; i += 4) {
+                    const v = img[i] / 255;
+                    const r = Math.round((minR + (1 - v) * (maxR - minR)) * 255);
+                    od[i] = od[i + 1] = od[i + 2] = r;
+                    od[i + 3] = 255;
+                }
+                rctx.putImageData(out, 0, 0);
+                const tex = new THREE.CanvasTexture(rc);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                if (rx || ry) tex.repeat.set(rx || 1, ry || 1);
+                tex.needsUpdate = true;
+                return tex;
+            }
+
             const pbrTextures = {
                 ground: makePBRTexture(512, 'ground', 180, 180),
                 bark: makePBRTexture(256, 'bark', 1, 2),
@@ -1310,78 +1447,94 @@
                 snow: makePBRTexture(256, 'snow', 3, 3),
                 metal: makePBRTexture(128, 'metal', 1, 1)
             };
+            const pbrNormalMaps = {
+                ground: buildNormalMapFromCanvas(pbrTextures.ground.image, 2.2, 180, 180),
+                bark: buildNormalMapFromCanvas(pbrTextures.bark.image, 2.8, 1, 2),
+                foliage: buildNormalMapFromCanvas(pbrTextures.foliage.image, 1.9, 2, 2),
+                rock: buildNormalMapFromCanvas(pbrTextures.rock.image, 3.1, 2, 2),
+                snow: buildNormalMapFromCanvas(pbrTextures.snow.image, 1.2, 3, 3),
+                metal: buildNormalMapFromCanvas(pbrTextures.metal.image, 0.9, 1, 1)
+            };
+            const pbrRoughMaps = {
+                ground: buildRoughnessMapFromCanvas(pbrTextures.ground.image, 0.72, 0.98, 180, 180),
+                bark: buildRoughnessMapFromCanvas(pbrTextures.bark.image, 0.76, 0.98, 1, 2),
+                foliage: buildRoughnessMapFromCanvas(pbrTextures.foliage.image, 0.62, 0.92, 2, 2),
+                rock: buildRoughnessMapFromCanvas(pbrTextures.rock.image, 0.64, 0.95, 2, 2),
+                snow: buildRoughnessMapFromCanvas(pbrTextures.snow.image, 0.42, 0.78, 3, 3),
+                metal: buildRoughnessMapFromCanvas(pbrTextures.metal.image, 0.18, 0.46, 1, 1)
+            };
+            const pbrWetMaterials = [];
 
-            // Conserve le nom makeToonMat pour compatibilité, mais génère des matériaux PBR réalistes
+            // V3 Photoréaliste : vrais matériaux PBR avec normalMap, roughnessMap et envMap IBL
             function makeToonMat(color) {
                 const col = new THREE.Color(color);
                 const hsl = {};
                 col.getHSL(hsl);
-                let map = null, bumpMap = null, bumpScale = 0.05, roughness = 0.86, metalness = 0.02;
+                let map = null, normalMap = null, roughnessMap = null, normalScale = 0.85, roughness = 0.9, metalness = 0.02, envInt = 0.75;
 
                 if (col.r > 0.85 && col.g > 0.85 && col.b > 0.85) {
-                    // Neige / glace / blanc lumineux
                     map = pbrTextures.snow;
-                    bumpMap = pbrTextures.snow;
-                    bumpScale = 0.03;
-                    roughness = 0.72;
+                    normalMap = pbrNormalMaps.snow;
+                    roughnessMap = pbrRoughMaps.snow;
+                    normalScale = 0.55;
+                    roughness = 0.68;
+                    envInt = 0.95;
                 } else if (hsl.s > 0.16 && hsl.h >= 0.19 && hsl.h <= 0.45) {
-                    // Feuillages, herbes, mousses, lianes
                     map = pbrTextures.foliage;
-                    bumpMap = pbrTextures.foliage;
-                    bumpScale = 0.075;
-                    roughness = 0.88;
+                    normalMap = pbrNormalMaps.foliage;
+                    roughnessMap = pbrRoughMaps.foliage;
+                    normalScale = 0.75;
+                    roughness = 0.82;
+                    envInt = 0.62;
                 } else if (hsl.s >= 0.18 && hsl.h >= 0.02 && hsl.h <= 0.11 && hsl.l < 0.48) {
-                    // Écorces, troncs, bois, cuir
                     map = pbrTextures.bark;
-                    bumpMap = pbrTextures.bark;
-                    bumpScale = 0.11;
-                    roughness = 0.92;
+                    normalMap = pbrNormalMaps.bark;
+                    roughnessMap = pbrRoughMaps.bark;
+                    normalScale = 1.1;
+                    roughness = 0.94;
+                    envInt = 0.45;
                 } else if (hsl.s < 0.16 && hsl.l >= 0.18 && hsl.l <= 0.78) {
-                    // Rochers, pierre, basalte, falaises, fer
                     map = pbrTextures.rock;
-                    bumpMap = pbrTextures.rock;
-                    bumpScale = 0.12;
-                    roughness = 0.86;
-                    if (hsl.l < 0.34) metalness = 0.15;
+                    normalMap = pbrNormalMaps.rock;
+                    roughnessMap = pbrRoughMaps.rock;
+                    normalScale = 1.15;
+                    roughness = 0.88;
+                    if (hsl.l < 0.34) { metalness = 0.18; envInt = 0.9; }
                 } else if (color === 0xcfd8dc || color === 0xb0bec5 || color === 0xffffff) {
                     map = pbrTextures.metal;
-                    bumpMap = pbrTextures.metal;
-                    bumpScale = 0.03;
-                    roughness = 0.35;
-                    metalness = 0.72;
+                    normalMap = pbrNormalMaps.metal;
+                    roughnessMap = pbrRoughMaps.metal;
+                    normalScale = 0.4;
+                    roughness = 0.32;
+                    metalness = 0.82;
+                    envInt = 1.35;
                 } else {
-                    // Matières organiques (pelage, fruits, sable chaud, peau)
-                    roughness = 0.78;
-                    metalness = 0.03;
+                    roughness = 0.74;
+                    metalness = 0.04;
+                    envInt = 0.65;
                 }
 
-                return new THREE.MeshStandardMaterial({
+                const mat = new THREE.MeshStandardMaterial({
                     color: color,
                     map: map,
-                    bumpMap: bumpMap,
-                    bumpScale: bumpScale,
+                    normalMap: normalMap,
+                    normalScale: new THREE.Vector2(normalScale, normalScale),
+                    roughnessMap: roughnessMap,
                     roughness: roughness,
-                    metalness: metalness
+                    metalness: metalness,
+                    envMapIntensity: envInt
                 });
+                mat.userData.baseRoughness = roughness;
+                mat.userData.baseEnvInt = envInt;
+                pbrWetMaterials.push(mat);
+                return mat;
             }
 
-            const outlineMat = new THREE.MeshBasicMaterial({
-                color: PALETTE.ink,
-                side: THREE.BackSide
-            });
-
-            // Version 2 : textures PBR réalistes + contours encrés sur tous les objets (ombres conservées)
+            // V3 Photoréaliste : aucun contour noir encré (ombres douces conservées)
             function addOutline(mesh, thickness, castShadow) {
                 const shouldCast = castShadow !== false;
                 mesh.castShadow = shouldCast;
                 mesh.receiveShadow = shouldCast;
-                const outline = new THREE.Mesh(mesh.geometry, outlineMat);
-                outline.castShadow = false;
-                outline.receiveShadow = false;
-                outline.userData.isOutline = true;
-                const s = 1 + (thickness || 0.055);
-                outline.scale.set(s, s, s);
-                mesh.add(outline);
             }
 
             const mainPathPts = [[0, 26], [2, 14], [0, 0], [5, -6], [11, -11], [15, -14], [22, -22]];
@@ -1916,11 +2069,16 @@
             const groundMat = new THREE.MeshStandardMaterial({
                 vertexColors: true,
                 map: pbrTextures.ground,
-                bumpMap: pbrTextures.ground,
-                bumpScale: 0.16,
+                normalMap: pbrNormalMaps.ground,
+                normalScale: new THREE.Vector2(1.05, 1.05),
+                roughnessMap: pbrRoughMaps.ground,
                 roughness: 0.94,
-                metalness: 0.02
+                metalness: 0.02,
+                envMapIntensity: 0.65
             });
+            groundMat.userData.baseRoughness = 0.94;
+            groundMat.userData.baseEnvInt = 0.65;
+            pbrWetMaterials.push(groundMat);
             const groundMesh = new THREE.Mesh(groundGeo, groundMat);
             groundMesh.receiveShadow = true;
             scene.add(groundMesh);
@@ -4598,10 +4756,31 @@
             const furLightMat = makeToonMat(0xb87648);
             const skinMat = makeToonMat(0xe2a889);
             const footMat = makeToonMat(0xc48668);
-            const noseMat = makeToonMat(0xd97362);
+            const noseMat = new THREE.MeshPhysicalMaterial({
+                color: 0xd97362,
+                roughness: 0.34,
+                metalness: 0.02,
+                clearcoat: 0.65,
+                clearcoatRoughness: 0.22,
+                envMapIntensity: 1.15
+            });
             const leatherMat = makeToonMat(0x52311b);
-            const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-            const pupilMat = new THREE.MeshBasicMaterial({ color: 0x3a2318 });
+            const eyeWhiteMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                roughness: 0.08,
+                metalness: 0.0,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.06,
+                envMapIntensity: 1.35
+            });
+            const pupilMat = new THREE.MeshPhysicalMaterial({
+                color: 0x3a2318,
+                roughness: 0.05,
+                metalness: 0.0,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.04,
+                envMapIntensity: 1.5
+            });
             const mouthDarkMat = new THREE.MeshBasicMaterial({ color: 0x2d1010 });
             const teethMat = new THREE.MeshBasicMaterial({ color: 0xfffaf0 });
             const tongueMat = new THREE.MeshBasicMaterial({ color: 0xd95f66 });
@@ -10470,6 +10649,22 @@
                         if (windGain) windGain.gain.setTargetAtTime(windVol, now, 0.25);
                         if (windFilter) windFilter.frequency.setTargetAtTime(280 + altNorm * 420 + rainAmount * 220, now, 0.25);
                         if (rainGain) rainGain.gain.setTargetAtTime(activeTunnel !== null ? 0.0 : rainAmount * 0.09, now, 0.25);
+                        // Humidité PBR dynamique : surfaces plus brillantes et réfléchissantes sous la pluie
+                        if (typeof pbrWetMaterials !== 'undefined') {
+                            const wetTarget = activeTunnel !== null ? 0 : rainAmount;
+                            window._v3Wetness = (window._v3Wetness || 0) + (wetTarget - (window._v3Wetness || 0)) * Math.min(1, dt * 0.55);
+                            const wv = window._v3Wetness;
+                            if (Math.abs(wv - (window._v3LastWetness ?? -1)) > 0.008) {
+                                window._v3LastWetness = wv;
+                                for (let mi = 0; mi < pbrWetMaterials.length; mi++) {
+                                    const m = pbrWetMaterials[mi];
+                                    const br = m.userData.baseRoughness !== undefined ? m.userData.baseRoughness : 0.85;
+                                    const be = m.userData.baseEnvInt !== undefined ? m.userData.baseEnvInt : 0.65;
+                                    m.roughness = Math.max(0.18, br * (1 - wv * 0.52));
+                                    m.envMapIntensity = be * (1 + wv * 0.55);
+                                }
+                            }
+                        }
                         const distWater = Math.max(0, getRenderedGroundY(player.x, player.z) - WATER_LEVEL);
                         const waveVol = activeTunnel !== null ? 0 : Math.max(0, 1 - distWater / 22) * 0.08;
                         if (waveGain) waveGain.gain.setTargetAtTime(waveVol, now, 0.3);

@@ -1,5 +1,5 @@
 {
-  "version": "2.23.0",
-  "updatedAt": "2026-12-31T23:49:00Z",
-  "notes": "Création de la Version 3 (v3.html) prête pour l'évolution photoréaliste, avec sélecteur V3 / V2 / V1 sur la page de démarrage."
+  "version": "2.24.0",
+  "updatedAt": "2026-12-31T23:52:00Z",
+  "notes": "V3 Photoréaliste : suppression des contours encrés, éclairage IBL (PMREMGenerator + sRGBEncoding), cartes PBR normalMap/roughnessMap, ciel atmosphérique Rayleigh/Mie avec soleil et étoiles, ombres 2048 px, humidité dynamique sous la pluie, yeux/nez MeshPhysicalMaterial et vignette cinéma."
 }
