@@ -1,5 +1,5 @@
 {
-  "version": "2.14.0",
-  "updatedAt": "2026-12-31T02:05:00Z",
-  "notes": "Cabane sur pilotis adaptatifs : le plancher est toujours placé au-dessus du point le plus haut du terrain sous la cabane, avec 6 pilotis qui compensent le dénivelé, poutres porteuses et marches d'accès devant la porte."
+  "version": "2.14.1",
+  "updatedAt": "2026-12-31T02:07:00Z",
+  "notes": "Murs de la cabane uniquement en branches de bois serrées (feuilles retirées des murs ; le toit reste en feuilles et la corde tressée ceinture toujours la cabane)."
 }
