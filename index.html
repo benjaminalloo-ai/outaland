@@ -620,6 +620,14 @@
             </div>
         </div>
 
+        <!-- Barre de placement d'objet (rotation, validation, annulation) -->
+        <div id="placement-bar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-30 hud-pill rounded-full px-3 py-2 flex items-center gap-2.5 pointer-events-auto" role="toolbar" aria-label="Placement du feu de camp">
+            <button id="btn-place-rot-l" type="button" class="action-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center font-cartoon text-2xl font-bold cursor-pointer" style="border-width: 3px;" aria-label="Pivoter à gauche" title="Pivoter à gauche">↺</button>
+            <button id="btn-place-rot-r" type="button" class="action-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center font-cartoon text-2xl font-bold cursor-pointer" style="border-width: 3px;" aria-label="Pivoter à droite" title="Pivoter à droite">↻</button>
+            <button id="btn-place-confirm" type="button" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[3px] border-[#2A1E1A] shadow-[0_4px_0_#2A1E1A] active:translate-y-0.5 font-cartoon text-2xl sm:text-3xl font-bold cursor-pointer transition" aria-label="Valider la position" title="Valider">✓</button>
+            <button id="btn-place-cancel" type="button" class="action-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center bg-[#8c322a]/90 text-amber-50 font-cartoon text-xl sm:text-2xl font-bold cursor-pointer" style="border-width: 3px; border-color: #f3b5a8;" aria-label="Annuler le placement" title="Annuler">✕</button>
+        </div>
+
         <!-- Bouton Carte du monde (en haut à droite) -->
         <button id="btn-map" type="button" class="action-btn fixed right-5 top-5 z-30 w-[clamp(86px,13vw,132px)] h-[clamp(86px,13vw,132px)] rounded-3xl flex items-center justify-center cursor-pointer pointer-events-auto" style="border-width: 5px;" aria-label="Carte du monde" title="Carte (M)">
             <svg class="w-[62%] h-[62%]" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -4982,38 +4990,243 @@
             const craftCampfireBtn = document.getElementById('craft-campfire');
             const campfires = [];
 
-            function spawnCampfire(x, z) {
-                let cy = getRenderedGroundY(x, z);
+            const placementBar = document.getElementById('placement-bar');
+            const btnPlaceRotL = document.getElementById('btn-place-rot-l');
+            const btnPlaceRotR = document.getElementById('btn-place-rot-r');
+            const btnPlaceConfirm = document.getElementById('btn-place-confirm');
+            const btnPlaceCancel = document.getElementById('btn-place-cancel');
+
+            let placementActive = false;
+            let placementGhost = null;
+            let placementGhostRing = null;
+            let placementRotY = 0;
+            let placementPos = { x: 0, z: 0 };
+            let savedCam = null;
+
+            function getPlacementGroundY(x, z) {
                 if (activeTunnel !== null) {
                     const hit = findClosestTunnelSample(caveTunnels[activeTunnel], x, z);
-                    cy = hit.sample.y - hit.sample.r * 0.40;
+                    return hit.sample.y - hit.sample.r * 0.40;
                 }
-                const g = new THREE.Group();
-                g.position.set(x, cy, z);
+                return getRenderedGroundY(x, z);
+            }
 
-                // Cercle de 8 pierres autour du foyer
+            function createCampfireGhost() {
+                const g = new THREE.Group();
+
+                // Anneau de placement au sol + petite flèche de direction
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: 0xF4C44E,
+                    transparent: true,
+                    opacity: 0.85,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                });
+                const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.18, 28), ringMat);
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.y = 0.08;
+                g.add(ring);
+                placementGhostRing = ring;
+
+                const arrow = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.18, 0.42, 4),
+                    ringMat
+                );
+                arrow.rotation.x = Math.PI / 2;
+                arrow.position.set(0, 0.14, 1.28);
+                g.add(arrow);
+
+                // Pierres translucides
                 const stGeo = new THREE.DodecahedronGeometry(0.24, 0);
-                const stMat = makeToonMat(0x888c90, 'rock');
+                const stMat = new THREE.MeshBasicMaterial({ color: 0xb6bec4, transparent: true, opacity: 0.56 });
                 for (let i = 0; i < 8; i++) {
                     const a = (i / 8) * Math.PI * 2;
                     const st = new THREE.Mesh(stGeo, stMat);
                     st.position.set(Math.cos(a) * 0.72, 0.12, Math.sin(a) * 0.72);
                     st.scale.set(1.0 + (i % 2) * 0.25, 0.65, 1.0);
                     st.rotation.y = a;
-                    addOutline(st, 0.05, true);
                     g.add(st);
                 }
 
-                // Bûches croisées au centre
+                // Bûches translucides
                 const logGeo = new THREE.CylinderGeometry(0.09, 0.11, 1.05, 6);
-                const logMat = makeToonMat(0x6e4327, 'bark');
+                const logMat = new THREE.MeshBasicMaterial({ color: 0xbd7d4a, transparent: true, opacity: 0.58 });
                 for (let i = 0; i < 3; i++) {
                     const a = (i / 3) * Math.PI;
                     const log = new THREE.Mesh(logGeo, logMat);
                     log.position.y = 0.16;
                     log.rotation.set(Math.PI * 0.42, a, 0);
+                    g.add(log);
+                }
+
+                // Silhouette flamme translucide
+                const flameGhost = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.32, 0.8, 7),
+                    new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.42 })
+                );
+                flameGhost.position.y = 0.48;
+                g.add(flameGhost);
+
+                return g;
+            }
+
+            function enterCampfirePlacement() {
+                if (placementActive) return;
+                woodCount -= 4;
+                stoneCount -= 6;
+                updateInventoryUI();
+
+                if (craftPanel) {
+                    craftPanel.classList.add('hidden');
+                    if (craftBtn) { craftBtn.classList.remove('active'); craftBtn.setAttribute('aria-expanded', 'false'); }
+                }
+
+                savedCam = {
+                    distance: camState.distance,
+                    targetDistance: camState.targetDistance,
+                    pitch: camState.pitch,
+                    targetPitch: camState.targetPitch,
+                    yaw: camState.yaw,
+                    targetYaw: camState.targetYaw
+                };
+                camState.targetDistance = Math.max(17.5, savedCam.targetDistance + 8);
+                camState.targetPitch = 0.62;
+
+                let px = player.x + Math.sin(player.rotY) * 3.5;
+                let pz = player.z + Math.cos(player.rotY) * 3.5;
+                const dWorld = Math.hypot(px, pz);
+                if (dWorld > WORLD_RADIUS - 3) {
+                    const s = (WORLD_RADIUS - 3) / dWorld;
+                    px *= s; pz *= s;
+                }
+                if (activeTunnel !== null) {
+                    const tn = caveTunnels[activeTunnel];
+                    const hit = findClosestTunnelSample(tn, px, pz);
+                    const maxWallR = Math.max(2.4, hit.sample.r - 1.8);
+                    if (hit.dist > maxWallR && hit.dist > 0.001) {
+                        const s = maxWallR / hit.dist;
+                        px = hit.sample.x + (px - hit.sample.x) * s;
+                        pz = hit.sample.z + (pz - hit.sample.z) * s;
+                    }
+                }
+                placementPos.x = px;
+                placementPos.z = pz;
+                placementRotY = player.rotY;
+
+                placementGhost = createCampfireGhost();
+                placementGhost.position.set(px, getPlacementGroundY(px, pz), pz);
+                placementGhost.rotation.y = placementRotY;
+                scene.add(placementGhost);
+
+                if (placementBar) placementBar.classList.remove('hidden');
+                placementActive = true;
+                showToast('Place le feu de camp');
+            }
+
+            function exitPlacementMode(confirmed, skipRefund) {
+                if (!placementActive) return;
+                if (placementGhost) {
+                    scene.remove(placementGhost);
+                    placementGhost = null;
+                    placementGhostRing = null;
+                }
+                if (placementBar) placementBar.classList.add('hidden');
+                placementActive = false;
+
+                if (savedCam) {
+                    camState.targetDistance = savedCam.targetDistance;
+                    camState.targetPitch = savedCam.targetPitch;
+                    camState.targetYaw = savedCam.targetYaw;
+                    savedCam = null;
+                }
+
+                if (confirmed) {
+                    spawnCampfire(placementPos.x, placementPos.z, placementRotY, true);
+                    happyTimer = 1.4;
+                    showToast('Construction du feu de camp…');
+                } else if (!skipRefund) {
+                    woodCount += 4;
+                    stoneCount += 6;
+                    updateInventoryUI();
+                    showToast('Placement annulé');
+                }
+            }
+
+            if (placementBar) {
+                placementBar.addEventListener('pointerdown', e => e.stopPropagation());
+            }
+            if (btnPlaceRotL) {
+                btnPlaceRotL.addEventListener('pointerdown', e => e.stopPropagation());
+                btnPlaceRotL.addEventListener('click', e => {
+                    e.stopPropagation();
+                    placementRotY -= Math.PI / 6;
+                    if (placementGhost) placementGhost.rotation.y = placementRotY;
+                });
+            }
+            if (btnPlaceRotR) {
+                btnPlaceRotR.addEventListener('pointerdown', e => e.stopPropagation());
+                btnPlaceRotR.addEventListener('click', e => {
+                    e.stopPropagation();
+                    placementRotY += Math.PI / 6;
+                    if (placementGhost) placementGhost.rotation.y = placementRotY;
+                });
+            }
+            if (btnPlaceConfirm) {
+                btnPlaceConfirm.addEventListener('pointerdown', e => e.stopPropagation());
+                btnPlaceConfirm.addEventListener('click', e => {
+                    e.stopPropagation();
+                    exitPlacementMode(true);
+                });
+            }
+            if (btnPlaceCancel) {
+                btnPlaceCancel.addEventListener('pointerdown', e => e.stopPropagation());
+                btnPlaceCancel.addEventListener('click', e => {
+                    e.stopPropagation();
+                    exitPlacementMode(false);
+                });
+            }
+
+            function spawnCampfire(x, z, rotY, animateBuild) {
+                const cy = getPlacementGroundY(x, z);
+                const g = new THREE.Group();
+                g.position.set(x, cy, z);
+                g.rotation.y = rotY || 0;
+
+                // Cercle de 8 pierres autour du foyer
+                const stones = [];
+                const stGeo = new THREE.DodecahedronGeometry(0.24, 0);
+                const stMat = makeToonMat(0x888c90, 'rock');
+                for (let i = 0; i < 8; i++) {
+                    const a = (i / 8) * Math.PI * 2;
+                    const st = new THREE.Mesh(stGeo, stMat);
+                    const baseScale = { x: 1.0 + (i % 2) * 0.25, y: 0.65, z: 1.0 };
+                    const targetY = 0.12;
+                    st.position.set(Math.cos(a) * 0.72, animateBuild ? targetY + 0.55 : targetY, Math.sin(a) * 0.72);
+                    st.scale.set(
+                        animateBuild ? 0.001 : baseScale.x,
+                        animateBuild ? 0.001 : baseScale.y,
+                        animateBuild ? 0.001 : baseScale.z
+                    );
+                    st.rotation.y = a;
+                    addOutline(st, 0.05, true);
+                    g.add(st);
+                    stones.push({ mesh: st, targetY, baseScale });
+                }
+
+                // Bûches croisées au centre
+                const logs = [];
+                const logGeo = new THREE.CylinderGeometry(0.09, 0.11, 1.05, 6);
+                const logMat = makeToonMat(0x6e4327, 'bark');
+                for (let i = 0; i < 3; i++) {
+                    const a = (i / 3) * Math.PI;
+                    const log = new THREE.Mesh(logGeo, logMat);
+                    const targetY = 0.16;
+                    log.position.y = animateBuild ? targetY + 0.75 : targetY;
+                    log.scale.setScalar(animateBuild ? 0.001 : 1.0);
+                    log.rotation.set(Math.PI * 0.42, a, 0);
                     addOutline(log, 0.05, true);
                     g.add(log);
+                    logs.push({ mesh: log, targetY });
                 }
 
                 // Flammes superposées animées
@@ -5022,6 +5235,7 @@
                     new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.92 })
                 );
                 outerFlame.position.y = 0.52;
+                if (animateBuild) outerFlame.scale.set(0.001, 0.001, 0.001);
                 g.add(outerFlame);
 
                 const innerFlame = new THREE.Mesh(
@@ -5029,10 +5243,11 @@
                     new THREE.MeshBasicMaterial({ color: 0xffe066 })
                 );
                 innerFlame.position.y = 0.42;
+                if (animateBuild) innerFlame.scale.set(0.001, 0.001, 0.001);
                 g.add(innerFlame);
 
                 // Lumière chaude éclairant la nuit et les grottes
-                const fireLight = new THREE.PointLight(0xff8c3a, 1.85, 22, 1.5);
+                const fireLight = new THREE.PointLight(0xff8c3a, animateBuild ? 0 : 1.85, 22, 1.5);
                 fireLight.position.set(0, 1.05, 0);
                 g.add(fireLight);
 
@@ -5043,12 +5258,25 @@
                 for (let s = 0; s < 4; s++) {
                     const puff = new THREE.Mesh(smGeo, smMat);
                     puff.position.set(0, 1.2 + s * 0.6, 0);
+                    puff.visible = !animateBuild;
                     g.add(puff);
                     smokePuffs.push({ mesh: puff, phase: s / 4 });
                 }
 
                 scene.add(g);
-                campfires.push({ group: g, outerFlame, innerFlame, fireLight, smokePuffs, phase: Math.random() * 10 });
+                campfires.push({
+                    group: g,
+                    stones,
+                    logs,
+                    outerFlame,
+                    innerFlame,
+                    fireLight,
+                    smokePuffs,
+                    phase: Math.random() * 10,
+                    buildProgress: animateBuild ? 0 : 1,
+                    buildDuration: 3.0,
+                    buildNotified: !animateBuild
+                });
             }
 
             function updateCraftUI() {
@@ -5131,11 +5359,8 @@
                     woodCount -= 3; stoneCount -= 3; fiberCount -= 2; hasSpear = true; equippedTool = 'spear';
                     showToast('Lance à silex fabriquée !');
                 } else if (kind === 'campfire' && woodCount >= 4 && stoneCount >= 6) {
-                    woodCount -= 4; stoneCount -= 6;
-                    const fx = player.x + Math.sin(player.rotY) * 2.5;
-                    const fz = player.z + Math.cos(player.rotY) * 2.5;
-                    spawnCampfire(fx, fz);
-                    showToast('Feu de camp allumé !');
+                    enterCampfirePlacement();
+                    return;
                 } else {
                     return;
                 }
@@ -5154,6 +5379,7 @@
                 document.getElementById('victory-overlay').classList.add('hidden');
             });
             document.getElementById('btn-replay').addEventListener('click', () => {
+                exitPlacementMode(false, true);
                 hasAxe = false;
                 hasPickaxe = false;
                 hasStaff = false;
@@ -6085,6 +6311,46 @@
 
                 const mag = Math.hypot(inX, inZ);
                 if (mag > 1) { inX /= mag; inZ /= mag; }
+
+                if (placementActive && placementGhost) {
+                    if (mag > 0.05) {
+                        const fwdX = -Math.sin(camState.yaw), fwdZ = -Math.cos(camState.yaw);
+                        const rgtX = Math.cos(camState.yaw), rgtZ = -Math.sin(camState.yaw);
+                        const moveSpeed = 7.5;
+                        let nx = placementPos.x + (fwdX * (-inZ) + rgtX * inX) * moveSpeed * dt;
+                        let nz = placementPos.z + (fwdZ * (-inZ) + rgtZ * inX) * moveSpeed * dt;
+                        const distWorld = Math.hypot(nx, nz);
+                        if (distWorld > WORLD_RADIUS - 3) {
+                            const s = (WORLD_RADIUS - 3) / distWorld;
+                            nx *= s; nz *= s;
+                        }
+                        if (activeTunnel !== null) {
+                            const tn = caveTunnels[activeTunnel];
+                            const hit = findClosestTunnelSample(tn, nx, nz);
+                            const maxWallR = Math.max(2.4, hit.sample.r - 1.8);
+                            if (hit.dist > maxWallR && hit.dist > 0.001) {
+                                const s = maxWallR / hit.dist;
+                                nx = hit.sample.x + (nx - hit.sample.x) * s;
+                                nz = hit.sample.z + (nz - hit.sample.z) * s;
+                            }
+                        }
+                        placementPos.x = nx;
+                        placementPos.z = nz;
+                    }
+                    placementGhost.position.set(
+                        placementPos.x,
+                        getPlacementGroundY(placementPos.x, placementPos.z),
+                        placementPos.z
+                    );
+                    placementGhost.rotation.y = placementRotY;
+                    if (placementGhostRing) {
+                        const pulse = 1 + Math.sin(elapsed * 5.0) * 0.04;
+                        placementGhostRing.scale.set(pulse, pulse, 1);
+                    }
+                    player.speed = 0;
+                    return;
+                }
+
                 const sprinting = keys.sprint || (joystick.active && mag > 0.85);
                 const targetSpeed = mag * (sprinting ? 10.5 : 6.2);
                 player.speed += (targetSpeed - player.speed) * Math.min(1, dt * 10);
@@ -7152,6 +7418,52 @@
                         }
                     });
                     campfires.forEach(cf => {
+                        if (cf.buildProgress < 1) {
+                            cf.buildProgress = Math.min(1, cf.buildProgress + dt / cf.buildDuration);
+                            const p = cf.buildProgress;
+
+                            // Phase 1 (0–45%) : les 8 pierres tombent et se posent une par une
+                            const stoneCountCF = cf.stones.length;
+                            for (let i = 0; i < stoneCountCF; i++) {
+                                const stObj = cf.stones[i];
+                                const seg = 0.45 / stoneCountCF;
+                                const start = i * seg * 0.85;
+                                const t = Math.max(0, Math.min(1, (p - start) / (seg * 1.6)));
+                                const ease = 1 - Math.pow(1 - t, 3);
+                                const sc = Math.max(0.001, ease);
+                                stObj.mesh.scale.set(stObj.baseScale.x * sc, stObj.baseScale.y * sc, stObj.baseScale.z * sc);
+                                stObj.mesh.position.y = stObj.targetY + (1 - ease) * 0.55;
+                            }
+
+                            // Phase 2 (45–80%) : les 3 bûches s'emboîtent au centre
+                            const logCountCF = cf.logs.length;
+                            for (let i = 0; i < logCountCF; i++) {
+                                const lgObj = cf.logs[i];
+                                const start = 0.45 + i * 0.08;
+                                const t = Math.max(0, Math.min(1, (p - start) / 0.19));
+                                const ease = 1 - Math.pow(1 - t, 3);
+                                lgObj.mesh.scale.setScalar(Math.max(0.001, ease));
+                                lgObj.mesh.position.y = lgObj.targetY + (1 - ease) * 0.75;
+                            }
+
+                            // Phase 3 (80–100%) : les flammes s'allument et la lumière monte
+                            const fireT = Math.max(0, Math.min(1, (p - 0.80) / 0.20));
+                            const fireEase = 1 - Math.pow(1 - fireT, 2);
+                            const fSc = Math.max(0.001, fireEase);
+                            cf.outerFlame.scale.set(fSc, fSc, fSc);
+                            cf.innerFlame.scale.set(fSc, fSc, fSc);
+                            cf.fireLight.intensity = 1.85 * fireEase;
+                            for (let s = 0; s < cf.smokePuffs.length; s++) {
+                                cf.smokePuffs[s].mesh.visible = fireT > 0.25;
+                            }
+
+                            if (cf.buildProgress >= 1 && !cf.buildNotified) {
+                                cf.buildNotified = true;
+                                showToast('Feu de camp allumé !');
+                            }
+                            return;
+                        }
+
                         const fl = 0.88 + Math.sin(elapsed * 11.5 + cf.phase) * 0.14 + Math.cos(elapsed * 17.3 + cf.phase) * 0.08;
                         cf.outerFlame.scale.set(0.95 + (fl - 1) * 0.5, fl, 0.95 + (fl - 1) * 0.5);
                         cf.innerFlame.scale.set(1.0, 0.9 + Math.sin(elapsed * 14 + cf.phase) * 0.18, 1.0);
