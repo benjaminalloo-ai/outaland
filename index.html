@@ -125,6 +125,37 @@
             color: #2A1E1A;
             border-color: #2A1E1A;
         }
+        @keyframes sleepFloat {
+            0%, 100% { transform: translate(-50%, -100%) translateY(0px) rotate(-2deg); }
+            50% { transform: translate(-50%, -100%) translateY(-7px) rotate(1.5deg); }
+        }
+        #sleep-bubble {
+            position: fixed;
+            z-index: 25;
+            pointer-events: none;
+            animation: sleepFloat 2.6s ease-in-out infinite;
+        }
+        #sleep-bubble .bubble-body {
+            background: #fff8e7;
+            color: #2A1E1A;
+            border: 3.5px solid #2A1E1A;
+            border-radius: 9999px;
+            box-shadow: 0 5px 0 #2A1E1A;
+            padding: 8px 18px;
+            font-family: 'Fredoka', 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: clamp(20px, 3.2vw, 30px);
+            letter-spacing: 0.06em;
+            line-height: 1;
+            white-space: nowrap;
+        }
+        #sleep-bubble .bubble-dot {
+            background: #fff8e7;
+            border: 3px solid #2A1E1A;
+            border-radius: 50%;
+            box-shadow: 0 2px 0 #2A1E1A;
+            position: absolute;
+        }
         @keyframes toastPop {
             0% { opacity: 0; transform: translate(-50%, 10px) scale(0.94); }
             15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
@@ -666,6 +697,13 @@
                 </svg>
                 <span id="btn-cabin-label">Entrer</span>
             </button>
+        </div>
+
+        <!-- Bulle BD "zzzzzzzz" au-dessus du personnage lorsqu'il dort -->
+        <div id="sleep-bubble" class="hidden" aria-hidden="true">
+            <div class="bubble-body">zzzzzzzz</div>
+            <div class="bubble-dot" style="width: 14px; height: 14px; left: 26%; bottom: -14px;"></div>
+            <div class="bubble-dot" style="width: 9px; height: 9px; left: 18%; bottom: -25px;"></div>
         </div>
 
         <!-- Bouton Carte du monde (en haut à droite) -->
@@ -8021,6 +8059,7 @@
                 });
 
                 // Animation allongée sur le côté sur la paillasse (sans outil à la main, yeux fermés)
+                const sleepBubbleEl = document.getElementById('sleep-bubble');
                 const sleepTarget = isSleepingOnBed ? 1 : 0;
                 sleepProgress += (sleepTarget - sleepProgress) * Math.min(1, dt * 3.6);
                 if (sleepProgress < 0.005 && !isSleepingOnBed) {
@@ -8053,9 +8092,27 @@
                         lid.scale.y = 0.01 + Math.max(blinkAmount, sl) * 1.28;
                         lid.visible = true;
                     });
+                    // Bulle BD "zzzzzzzz" projetée au-dessus de la tête du personnage endormi
+                    if (sleepBubbleEl && sleepProgress > 0.35 && activeCabin) {
+                        const headPt = cabinLocalToWorld(activeCabin, 0.72, -1.15);
+                        const bubbleWorld = new THREE.Vector3(headPt.x, activeCabin.y + 1.85, headPt.z);
+                        bubbleWorld.project(camera);
+                        if (bubbleWorld.z < 1) {
+                            const sx = Math.max(96, Math.min(window.innerWidth - 96, (bubbleWorld.x * 0.5 + 0.5) * window.innerWidth));
+                            const sy = Math.max(76, Math.min(window.innerHeight - 110, (-bubbleWorld.y * 0.5 + 0.5) * window.innerHeight));
+                            sleepBubbleEl.style.left = sx + 'px';
+                            sleepBubbleEl.style.top = sy + 'px';
+                            sleepBubbleEl.classList.remove('hidden');
+                        } else {
+                            sleepBubbleEl.classList.add('hidden');
+                        }
+                    } else if (sleepBubbleEl) {
+                        sleepBubbleEl.classList.add('hidden');
+                    }
                 } else {
                     playerBody.rotation.y = 0;
                     playerBody.rotation.z = 0;
+                    if (sleepBubbleEl) sleepBubbleEl.classList.add('hidden');
                 }
 
                 // Expressions faciales dynamiques
