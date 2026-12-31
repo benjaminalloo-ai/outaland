@@ -572,6 +572,12 @@
             </svg>
         </button>
 
+        <!-- Boutons +/− pour ajuster le zoom de la caméra autour du personnage -->
+        <div id="cam-zoom-controls" class="fixed right-5 top-[calc(clamp(86px,13vw,132px)+2rem)] z-30 flex flex-col gap-2.5 pointer-events-auto">
+            <button id="btn-cam-zoom-in" type="button" class="action-btn font-cartoon w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center text-[clamp(28px,4.5vw,44px)] font-bold leading-none cursor-pointer" style="border-width: 4px;" aria-label="Zoomer sur le personnage" title="Zoomer (+)">+</button>
+            <button id="btn-cam-zoom-out" type="button" class="action-btn font-cartoon w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center text-[clamp(28px,4.5vw,44px)] font-bold leading-none cursor-pointer" style="border-width: 4px;" aria-label="Dézoomer du personnage" title="Dézoomer (−)">−</button>
+        </div>
+
         <!-- Joystick virtuel mobile -->
         <div id="joystick-zone" class="pointer-events-auto md:opacity-70 md:hover:opacity-100 transition-opacity">
             <div id="joystick-knob"></div>
@@ -740,6 +746,9 @@
                 pitch: 0.28,
                 targetPitch: 0.28,
                 distance: 9.5,
+                targetDistance: 9.5,
+                minDistance: 3.8,
+                maxDistance: 22.0,
                 isDragging: false,
                 pointerId: null,
                 lastX: 0,
@@ -6638,6 +6647,23 @@
                 }
             }
 
+            const btnCamZoomIn = document.getElementById('btn-cam-zoom-in');
+            const btnCamZoomOut = document.getElementById('btn-cam-zoom-out');
+            if (btnCamZoomIn) {
+                btnCamZoomIn.addEventListener('pointerdown', e => e.stopPropagation());
+                btnCamZoomIn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    camState.targetDistance = Math.max(camState.minDistance, camState.targetDistance - 2.4);
+                });
+            }
+            if (btnCamZoomOut) {
+                btnCamZoomOut.addEventListener('pointerdown', e => e.stopPropagation());
+                btnCamZoomOut.addEventListener('click', e => {
+                    e.stopPropagation();
+                    camState.targetDistance = Math.min(camState.maxDistance, camState.targetDistance + 2.4);
+                });
+            }
+
             function updateCamera(dt, elapsed) {
                 if (!gameStarted) {
                     const a = elapsed * 0.16;
@@ -6648,6 +6674,7 @@
                 }
                 camState.yaw += (camState.targetYaw - camState.yaw) * Math.min(1, dt * 8);
                 camState.pitch += (camState.targetPitch - camState.pitch) * Math.min(1, dt * 8);
+                camState.distance += (camState.targetDistance - camState.distance) * Math.min(1, dt * 8);
                 const lx = player.x, ly = player.y + 1.85, lz = player.z;
                 let desiredDist = camState.distance;
                 if (activeTunnel !== null) {
