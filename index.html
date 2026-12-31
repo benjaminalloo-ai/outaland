@@ -1500,6 +1500,33 @@
             }
             groundGeo.setAttribute('color', new THREE.BufferAttribute(gColors, 3));
             groundGeo.computeVertexNormals();
+            // Mélange réaliste selon la pente (façon triplanar) : roche nue sur les falaises raides, neige sur les replats d'altitude
+            const gNorm = groundGeo.attributes.normal;
+            const gColAttr = groundGeo.attributes.color;
+            const slopeCol = new THREE.Color();
+            for (let i = 0; i < gPos.count; i++) {
+                const ny = gNorm.getY(i);
+                const vx = gPos.getX(i);
+                const vy = gPos.getY(i);
+                const vz = gPos.getZ(i);
+                if (vy > WATER_LEVEL + 1.5 && ny < 0.84) {
+                    const steep = smoothStep(0.84, 0.42, ny);
+                    const w = getRegionWeights(vx, vz);
+                    if (w.mesas >= w.valley && w.mesas >= w.glacier) slopeCol.setHex(vy > 40 ? 0xa34328 : 0x7f341f);
+                    else if (w.saltbasin >= w.valley) slopeCol.setHex(0x8e5232);
+                    else if (w.geothermal >= w.valley) slopeCol.setHex(0x4b423c);
+                    else slopeCol.setHex(vy > 60 ? 0x676b70 : 0x5c5b57);
+                    tmpColor.fromBufferAttribute(gColAttr, i);
+                    tmpColor.lerp(slopeCol, steep * 0.82);
+                    gColAttr.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
+                } else if (vy > 68 && ny > 0.68) {
+                    const snowHold = smoothStep(0.68, 0.90, ny) * smoothStep(68, 108, vy);
+                    tmpColor.fromBufferAttribute(gColAttr, i);
+                    tmpColor.lerp(slopeCol.setHex(0xf1f6fb), snowHold * 0.72);
+                    gColAttr.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
+                }
+            }
+            gColAttr.needsUpdate = true;
             const groundMat = new THREE.MeshStandardMaterial({
                 vertexColors: true,
                 map: pbrTextures.ground,
@@ -4709,6 +4736,7 @@
                 if (gameStarted) return;
                 if (e && e.type === 'touchend') e.preventDefault();
                 gameStarted = true;
+                if (typeof initAmbientAudio === 'function') initAmbientAudio();
                 document.getElementById('start-overlay').classList.add('hidden-overlay');
                 document.getElementById('hud').classList.remove('opacity-0');
             }
@@ -5394,6 +5422,264 @@
             // =================================================================
             // 10. ANIMATION DU PERSONNAGE, EXPRESSIONS & BOUCLE PRINCIPALE
             // =================================================================
+            // =================================================================
+            // 9b. RÉALISME AVANCÉ : JOUR/NUIT, MÉTÉO, AUDIO, HERBE RÉACTIVE, OISEAUX & ÉCLABOUSSURES
+            // =================================================================
+
+            // --- Étoiles & Lune (apparaissent progressivement au crépuscule / la nuit) ---
+            const starCount = 460;
+            const starPos = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount; i++) {
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(Math.random() * 0.85);
+                const sr = 2400;
+                starPos[i * 3] = Math.sin(phi) * Math.cos(theta) * sr;
+                starPos[i * 3 + 1] = Math.cos(phi) * sr;
+                starPos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * sr;
+            }
+            const starGeo = new THREE.BufferGeometry();
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            const starMat = new THREE.PointsMaterial({ color: 0xeef6ff, size: 5.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false });
+            const starField = new THREE.Points(starGeo, starMat);
+            scene.add(starField);
+
+            const moonMat = new THREE.MeshBasicMaterial({ color: 0xeaf2ff, transparent: true, opacity: 0, depthWrite: false });
+            const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(48, 16, 12), moonMat);
+            scene.add(moonDisc);
+
+            // --- Cycle jour/nuit continu (~4 minutes) & Météo dynamique ---
+            let dayTime = 0.28; // 0 = minuit, 0.25 = aube, 0.50 = midi, 0.75 = crépuscule
+            let weatherTimer = 0;
+            let weatherTarget = 0; // 0 = clair, 0.5 = nuageux, 1 = pluie
+            let rainAmount = 0;
+            let windStrength = 1.0;
+            let lightningFlash = 0;
+            let nextLightning = 14;
+            let camShake = 0;
+            let stepSoundTimer = 0;
+
+            const _skyTopC = new THREE.Color();
+            const _skyHorC = new THREE.Color();
+            const _sunC = new THREE.Color();
+            const _hemiSkyC = new THREE.Color();
+            const _hemiGndC = new THREE.Color();
+            const _fogC = new THREE.Color();
+
+            // Pluie 3D dynamique autour du joueur
+            const rainCount = 480;
+            const rainPos = new Float32Array(rainCount * 3);
+            for (let i = 0; i < rainCount; i++) {
+                rainPos[i * 3] = (Math.random() - 0.5) * 70;
+                rainPos[i * 3 + 1] = Math.random() * 34;
+                rainPos[i * 3 + 2] = (Math.random() - 0.5) * 70;
+            }
+            const rainGeo = new THREE.BufferGeometry();
+            rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+            const rainMat = new THREE.PointsMaterial({
+                color: 0xcce8ff, size: 0.24, transparent: true, opacity: 0, depthWrite: false
+            });
+            const rainPoints = new THREE.Points(rainGeo, rainMat);
+            rainPoints.visible = false;
+            scene.add(rainPoints);
+
+            // --- Herbe haute dense et réactive autour du joueur (InstancedMesh) ---
+            const RG_COUNT = 340;
+            const rgGeo = new THREE.ConeGeometry(0.11, 0.85, 4);
+            rgGeo.translate(0, 0.42, 0);
+            const rgMat = new THREE.MeshStandardMaterial({ color: 0x5c9644, roughness: 0.88, side: THREE.DoubleSide });
+            const reactiveGrass = new THREE.InstancedMesh(rgGeo, rgMat, RG_COUNT);
+            reactiveGrass.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            const rgData = [];
+            const rgDummy = new THREE.Object3D();
+            for (let i = 0; i < RG_COUNT; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const rad = 2.0 + Math.sqrt(Math.random()) * 24.0;
+                rgData.push({
+                    ox: Math.cos(ang) * rad,
+                    oz: Math.sin(ang) * rad,
+                    phase: Math.random() * Math.PI * 2,
+                    scaleY: 0.72 + Math.random() * 0.68,
+                    yaw: Math.random() * Math.PI * 2,
+                    bendX: 0,
+                    bendZ: 0
+                });
+            }
+            scene.add(reactiveGrass);
+
+            // --- Éclaboussures 3D d'eau ---
+            const waterSplashes = [];
+            const splashGeo = new THREE.SphereGeometry(0.14, 5, 4);
+            function spawnWaterSplash(x, y, z, strength) {
+                const count = Math.min(10, Math.max(4, Math.round(5 * strength)));
+                for (let i = 0; i < count; i++) {
+                    const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xe8fbff : 0x7fdcf2, transparent: true, opacity: 0.85 });
+                    const m = new THREE.Mesh(splashGeo, mat);
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = (1.6 + Math.random() * 2.4) * strength;
+                    m.position.set(x, y + 0.15, z);
+                    const sc = 0.65 + Math.random() * 0.9;
+                    m.scale.setScalar(sc);
+                    scene.add(m);
+                    waterSplashes.push({
+                        mesh: m, mat,
+                        vx: Math.cos(ang) * spd,
+                        vy: (2.8 + Math.random() * 2.8) * Math.min(1.5, strength),
+                        vz: Math.sin(ang) * spd,
+                        life: 0,
+                        maxLife: 0.55 + Math.random() * 0.35
+                    });
+                }
+            }
+
+            // --- Oiseaux planeurs (rapaces en vallée/falaises, oiseaux marins vers la côte/lagons) ---
+            const soaringBirds = [];
+            const birdBodyGeo = new THREE.ConeGeometry(0.24, 1.1, 4);
+            birdBodyGeo.rotateX(Math.PI * 0.5);
+            const birdWingGeo = new THREE.BoxGeometry(1.65, 0.06, 0.42);
+            const birdDarkMat = new THREE.MeshBasicMaterial({ color: 0x2f2924 });
+            const birdWhiteMat = new THREE.MeshBasicMaterial({ color: 0xf4f6f8 });
+            for (let i = 0; i < 18; i++) {
+                const bg = new THREE.Group();
+                const isSeabird = i >= 10;
+                const mat = isSeabird ? birdWhiteMat : birdDarkMat;
+                bg.add(new THREE.Mesh(birdBodyGeo, mat));
+                const lw = new THREE.Mesh(birdWingGeo, mat);
+                lw.position.set(-0.78, 0.05, 0);
+                const rw = new THREE.Mesh(birdWingGeo, mat);
+                rw.position.set(0.78, 0.05, 0);
+                bg.add(lw, rw);
+                const cx = isSeabird ? (850 + (Math.random() - 0.5) * 900) : ((Math.random() - 0.5) * 900);
+                const cz = isSeabird ? (900 + (Math.random() - 0.5) * 900) : ((Math.random() - 0.5) * 700 - 150);
+                const alt = (isSeabird ? 38 : 68) + Math.random() * 48;
+                scene.add(bg);
+                soaringBirds.push({
+                    group: bg, lw, rw,
+                    cx, cz, alt,
+                    radius: 36 + Math.random() * 58,
+                    angle: Math.random() * Math.PI * 2,
+                    speed: 0.22 + Math.random() * 0.16,
+                    dir: Math.random() > 0.5 ? 1 : -1,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            // --- Audio procédural spatialisé (Web Audio API, zéro fichier externe) ---
+            let audioCtx = null;
+            let windGain = null, windFilter = null;
+            let rainGain = null, waveGain = null;
+            let audioReady = false;
+            let ambientChirpTimer = 2.5;
+
+            function initAmbientAudio() {
+                if (audioReady) {
+                    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                    return;
+                }
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                try {
+                    audioCtx = new AC();
+                    const bufLen = audioCtx.sampleRate * 2;
+                    const noiseBuf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+                    const data = noiseBuf.getChannelData(0);
+                    let last = 0;
+                    for (let i = 0; i < bufLen; i++) {
+                        const w = Math.random() * 2 - 1;
+                        last = (last + 0.04 * w) / 1.04;
+                        data[i] = last * 3.2;
+                    }
+
+                    // Vent continu modulé par l'altitude et la météo
+                    const windSrc = audioCtx.createBufferSource();
+                    windSrc.buffer = noiseBuf; windSrc.loop = true;
+                    windFilter = audioCtx.createBiquadFilter();
+                    windFilter.type = 'bandpass'; windFilter.frequency.value = 340; windFilter.Q.value = 0.8;
+                    windGain = audioCtx.createGain(); windGain.gain.value = 0.03;
+                    windSrc.connect(windFilter).connect(windGain).connect(audioCtx.destination);
+                    windSrc.start();
+
+                    // Pluie continue
+                    const rainSrc = audioCtx.createBufferSource();
+                    rainSrc.buffer = noiseBuf; rainSrc.loop = true;
+                    const rainFilter = audioCtx.createBiquadFilter();
+                    rainFilter.type = 'highpass'; rainFilter.frequency.value = 1100;
+                    rainGain = audioCtx.createGain(); rainGain.gain.value = 0;
+                    rainSrc.connect(rainFilter).connect(rainGain).connect(audioCtx.destination);
+                    rainSrc.start();
+
+                    // Ressac océanique / courant
+                    const waveSrc = audioCtx.createBufferSource();
+                    waveSrc.buffer = noiseBuf; waveSrc.loop = true;
+                    const waveFilter = audioCtx.createBiquadFilter();
+                    waveFilter.type = 'lowpass'; waveFilter.frequency.value = 260;
+                    waveGain = audioCtx.createGain(); waveGain.gain.value = 0;
+                    waveSrc.connect(waveFilter).connect(waveGain).connect(audioCtx.destination);
+                    waveSrc.start();
+
+                    audioReady = true;
+                } catch (e) { audioReady = false; }
+            }
+
+            function playFootstepSound(surface, isSprint, inCaveMode) {
+                if (!audioReady || !audioCtx || audioCtx.state !== 'running') return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                const vol = (isSprint ? 0.095 : 0.055) * (inCaveMode ? 1.25 : 1.0);
+                if (surface === 'water') {
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(95, now + 0.14);
+                } else if (surface === 'rock' || inCaveMode) {
+                    osc.type = 'square'; osc.frequency.setValueAtTime(inCaveMode ? 135 : 175, now);
+                    osc.frequency.exponentialRampToValueAtTime(60, now + (inCaveMode ? 0.13 : 0.06));
+                } else if (surface === 'sand' || surface === 'snow') {
+                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(surface === 'snow' ? 280 : 190, now);
+                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.08);
+                } else {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(115, now);
+                    osc.frequency.exponentialRampToValueAtTime(52, now + 0.065);
+                }
+                g.gain.setValueAtTime(vol, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + (inCaveMode ? 0.16 : 0.09));
+                osc.connect(g).connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + (inCaveMode ? 0.18 : 0.11));
+            }
+
+            function playAmbientChirp(isNight) {
+                if (!audioReady || !audioCtx || audioCtx.state !== 'running') return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                if (isNight) {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(3400 + Math.random() * 450, now);
+                    g.gain.setValueAtTime(0.012, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+                    osc.connect(g).connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + 0.13);
+                } else {
+                    osc.type = 'sine';
+                    const f0 = 1850 + Math.random() * 750;
+                    osc.frequency.setValueAtTime(f0, now);
+                    osc.frequency.exponentialRampToValueAtTime(f0 * 1.28, now + 0.08);
+                    g.gain.setValueAtTime(0.018, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                    osc.connect(g).connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + 0.16);
+                }
+            }
+
+            function detectFootSurface(x, z, y, inWaterFlag, inCaveFlag) {
+                if (inCaveFlag) return 'rock';
+                if (inWaterFlag) return 'water';
+                const w = getRegionWeights(x, z);
+                if (w.glacier > 0.45 || y > 72) return 'snow';
+                if (w.mesas > 0.42 || w.saltbasin > 0.42 || y < WATER_LEVEL + 2.4) return 'sand';
+                if (getTerrainSlope(x, z) > 0.48) return 'rock';
+                return 'grass';
+            }
+
             const clock = new THREE.Clock();
 
             let activeTunnel = null;
@@ -5588,14 +5874,30 @@
                     if (player.y <= groundY) {
                         if (!player.grounded && player.vy < -4) {
                             landingSquash = 0.25;
+                            camShake = Math.min(0.45, Math.abs(player.vy) * 0.032);
                             if (inWater) {
                                 spawnRipple(player.x, player.z, 5.8);
+                                spawnWaterSplash(player.x, waveSurfaceY, player.z, 1.15);
+                                playFootstepSound('water', true, false);
                             } else {
                                 spawnDust(player.x, terrainY, player.z, 1.35);
+                                playFootstepSound(detectFootSurface(player.x, player.z, terrainY, false, activeTunnel !== null), true, activeTunnel !== null);
                             }
                         }
                         player.y = groundY; player.vy = 0; player.grounded = true;
                     }
+                }
+
+                // Bruits de pas synchronisés au rythme de la marche / course selon la surface
+                if (player.grounded && player.speed > 0.65) {
+                    stepSoundTimer += dt;
+                    const sInt = sprinting ? 0.26 : 0.42;
+                    if (stepSoundTimer >= sInt) {
+                        stepSoundTimer = 0;
+                        playFootstepSound(detectFootSurface(player.x, player.z, terrainY, inWater, activeTunnel !== null), sprinting, activeTunnel !== null);
+                    }
+                } else {
+                    stepSoundTimer = 0.2;
                 }
 
                 if (player.grounded && !inWater && player.speed > 4.5) {
@@ -5606,12 +5908,14 @@
                     }
                 }
 
-                // Pieds mouillés : laisse des traces alternées gauche/droite en sortant de l'eau
+                // Empreintes : pieds mouillés après l'eau + traces creusées dans le sable et la neige
+                const curSurf = detectFootSurface(player.x, player.z, terrainY, inWater, activeTunnel !== null);
+                const onSoftGround = !inWater && (curSurf === 'sand' || curSurf === 'snow');
                 if (inWater) {
                     wetTimer = 14.0;
                     footprintTimer = 0;
-                } else if (wetTimer > 0) {
-                    wetTimer = Math.max(0, wetTimer - dt);
+                } else if (wetTimer > 0 || onSoftGround) {
+                    if (wetTimer > 0) wetTimer = Math.max(0, wetTimer - dt);
                     if (player.grounded && player.speed > 0.35) {
                         footprintTimer += dt;
                         const fpInterval = sprinting ? 0.22 : 0.34;
@@ -5619,7 +5923,7 @@
                             footprintTimer = 0;
                             const sideX = Math.cos(player.rotY) * 0.22 * footprintSide;
                             const sideZ = -Math.sin(player.rotY) * 0.22 * footprintSide;
-                            const wetness = Math.max(0.22, wetTimer / 14.0);
+                            const wetness = wetTimer > 0 ? Math.max(0.26, wetTimer / 14.0) : (curSurf === 'snow' ? 0.52 : 0.38);
                             spawnFootprint(player.x + sideX, player.z + sideZ, player.rotY, footprintSide, wetness);
                             footprintSide *= -1;
                         }
@@ -6143,8 +6447,20 @@
                 }
                 // Si la caméra est bloquée près du sol pour regarder en l'air, on lève le point visé vers le ciel
                 const lookUpOffset = camState.pitch < 0 ? (-camState.pitch * 6.5) : 0;
-                camState.currentPos.lerp(new THREE.Vector3(lx + ox, desiredY, lz + oz), Math.min(1, dt * 8));
-                camState.currentLookAt.lerp(new THREE.Vector3(lx, ly + lookUpOffset, lz), Math.min(1, dt * 8));
+                const moveBob = (player.grounded && player.speed > 0.5) ? Math.sin(player.animTime * 2) * 0.08 * Math.min(1, player.speed / 8) : 0;
+                camShake = Math.max(0, camShake - dt * 1.6);
+                const shX = camShake > 0.005 ? (Math.random() - 0.5) * camShake : 0;
+                const shY = camShake > 0.005 ? (Math.random() - 0.5) * camShake * 0.8 : 0;
+
+                // Boost dynamique de FOV lors du sprint (feeling vitesse façon GTA)
+                const targetFov = player.speed > 7.2 ? 65 : 58;
+                if (Math.abs(camera.fov - targetFov) > 0.05) {
+                    camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6.0);
+                    camera.updateProjectionMatrix();
+                }
+
+                camState.currentPos.lerp(new THREE.Vector3(lx + ox + shX, desiredY + moveBob + shY, lz + oz), Math.min(1, dt * 8));
+                camState.currentLookAt.lerp(new THREE.Vector3(lx, ly + lookUpOffset + moveBob * 0.5, lz), Math.min(1, dt * 8));
                 camera.position.copy(camState.currentPos);
                 camera.lookAt(camState.currentLookAt);
             }
@@ -6371,6 +6687,18 @@
                             an.curSpeed += (an.speed - an.curSpeed) * Math.min(1, dt * 3.5);
                         }
 
+                        // Réaction naturelle : les animaux fuient si le joueur approche trop près (surtout en sprint)
+                        const fdx = an.curX - player.x;
+                        const fdz = an.curZ - player.z;
+                        const fDist = Math.hypot(fdx, fdz);
+                        const fearRadius = player.speed > 7.2 ? 17.0 : 10.5;
+                        if (activeTunnel === null && fDist < fearRadius && fDist > 0.1) {
+                            an.pauseTimer = 0;
+                            an.walkTimer = 2.6;
+                            an.targetHeading = Math.atan2(fdx, fdz);
+                            an.curSpeed += ((an.speed * 2.15) - an.curSpeed) * Math.min(1, dt * 6.5);
+                        }
+
                         // Virage progressif fluide
                         let hDiff = an.targetHeading - an.heading;
                         while (hDiff > Math.PI) hDiff -= Math.PI * 2;
@@ -6527,6 +6855,183 @@
                         }
                         const t = fp.life / fp.maxLife;
                         fp.mat.opacity = fp.startOpacity * (1 - t * t);
+                    }
+
+                    // --- 1. Cycle jour/nuit continu + étoiles + lune ---
+                    dayTime = (dayTime + dt * 0.0042) % 1.0; // ~4 minutes par journée complète
+                    const sunAng = (dayTime - 0.25) * Math.PI * 2;
+                    const sunElev = Math.sin(sunAng); // -1 minuit, +1 midi
+                    const dayFactor = smoothStep(-0.18, 0.22, sunElev);
+                    const goldenFactor = Math.exp(-Math.pow(sunElev / 0.24, 2)) * (sunElev > -0.25 ? 1 : 0);
+                    const nightFactor = 1 - dayFactor;
+
+                    // Alternance météo douce (~55s par transition)
+                    weatherTimer += dt;
+                    if (weatherTimer > 55) {
+                        weatherTimer = 0;
+                        const r = Math.random();
+                        weatherTarget = r < 0.45 ? 0 : (r < 0.72 ? 0.5 : 1.0);
+                    }
+                    rainAmount += (Math.max(0, (weatherTarget - 0.5) * 2) - rainAmount) * Math.min(1, dt * 0.25);
+                    if (activeTunnel !== null || isOverDesert(player.x, player.z)) rainAmount *= 0.9;
+                    windStrength = 0.85 + rainAmount * 1.45;
+
+                    // Éclair lointain occasionnel par forte pluie
+                    lightningFlash = Math.max(0, lightningFlash - dt * 3.8);
+                    if (rainAmount > 0.65 && activeTunnel === null) {
+                        nextLightning -= dt;
+                        if (nextLightning <= 0) {
+                            nextLightning = 9 + Math.random() * 14;
+                            lightningFlash = 0.95;
+                        }
+                    }
+
+                    // Teintes continues du ciel, soleil, brume et eau
+                    _skyTopC.setHex(0x0c1428).lerp(_skyHorC.setHex(0x2d7ec2), dayFactor);
+                    _skyTopC.lerp(_sunC.setHex(0x524b78), goldenFactor * 0.45);
+                    _skyHorC.setHex(0x1f2847).lerp(_sunC.setHex(0xcce7f7), dayFactor);
+                    _skyHorC.lerp(_sunC.setHex(0xf0a672), goldenFactor * 0.68);
+                    if (rainAmount > 0.02) {
+                        _skyTopC.lerp(_fogC.setHex(0x52616e), rainAmount * 0.62);
+                        _skyHorC.lerp(_fogC.setHex(0x7c8a94), rainAmount * 0.62);
+                    }
+                    if (lightningFlash > 0.05) {
+                        _skyHorC.lerp(_fogC.setHex(0xeef6ff), lightningFlash * 0.65);
+                    }
+
+                    skyUniforms.uTopColor.value.copy(_skyTopC);
+                    skyUniforms.uHorizonColor.value.copy(_skyHorC);
+                    waterUniforms.uSkyTopColor.value.copy(_skyTopC);
+                    waterUniforms.uSkyHorizonColor.value.copy(_skyHorC);
+                    renderer.setClearColor(_skyHorC, 1);
+                    if (scene.fog) scene.fog.color.copy(_skyHorC);
+
+                    _hemiSkyC.setHex(0x3a4470).lerp(_sunC.setHex(0xbde0fe), dayFactor);
+                    _hemiGndC.setHex(0x1e222e).lerp(_sunC.setHex(0x6b8f5e), dayFactor);
+                    hemiLight.color.copy(_hemiSkyC);
+                    hemiLight.groundColor.copy(_hemiGndC);
+                    hemiLight.intensity = 0.24 + dayFactor * 0.20 + lightningFlash * 0.45;
+                    sunLight.intensity = (0.14 + dayFactor * 0.48) * (1 - rainAmount * 0.35) + lightningFlash * 0.55;
+                    // Sol légèrement brillant/humide quand il pleut
+                    groundMat.roughness = 0.94 - rainAmount * 0.34;
+
+                    // Étoiles & lune
+                    starMat.opacity = nightFactor * (1 - rainAmount * 0.85) * 0.88;
+                    moonMat.opacity = nightFactor * (1 - rainAmount * 0.65) * 0.92;
+                    moonDisc.position.set(
+                        player.x - Math.cos(sunAng) * 1900,
+                        Math.max(180, -sunElev * 1650),
+                        player.z - 650
+                    );
+
+                    // Pluie 3D autour du joueur
+                    const showRain = rainAmount > 0.08 && activeTunnel === null;
+                    rainPoints.visible = showRain;
+                    if (showRain) {
+                        rainMat.opacity = Math.min(0.68, rainAmount * 0.72);
+                        const rp = rainGeo.attributes.position;
+                        const pyBase = player.y - 4;
+                        for (let i = 0; i < rainCount; i++) {
+                            let rx = rp.getX(i);
+                            let ry = rp.getY(i) - dt * (28 + rainAmount * 14);
+                            let rz = rp.getZ(i);
+                            if (ry < pyBase || Math.abs(rx - player.x) > 36 || Math.abs(rz - player.z) > 36) {
+                                rx = player.x + (Math.random() - 0.5) * 68;
+                                ry = player.y + 18 + Math.random() * 18;
+                                rz = player.z + (Math.random() - 0.5) * 68;
+                            }
+                            rp.setXYZ(i, rx, ry, rz);
+                        }
+                        rp.needsUpdate = true;
+                    }
+
+                    // --- 2. Herbe haute dense et réactive autour du joueur (InstancedMesh) ---
+                    reactiveGrass.visible = activeTunnel === null;
+                    if (reactiveGrass.visible) {
+                        for (let i = 0; i < RG_COUNT; i++) {
+                            const g = rgData[i];
+                            const gx = Math.floor((player.x + g.ox) / 2) * 2 + (g.ox % 2);
+                            const gz = Math.floor((player.z + g.oz) / 2) * 2 + (g.oz % 2);
+                            const gy = getRenderedGroundY(gx, gz);
+                            const w = getRegionWeights(gx, gz);
+                            const grassy = (w.valley + w.lagoon * 0.8 + w.geothermal * 0.25) > 0.35 && gy > WATER_LEVEL + 0.4 && gy < 62 && getTerrainSlope(gx, gz) < 0.65;
+                            if (!grassy) {
+                                rgDummy.scale.set(0.001, 0.001, 0.001);
+                                rgDummy.updateMatrix();
+                                reactiveGrass.setMatrixAt(i, rgDummy.matrix);
+                                continue;
+                            }
+                            const dx = gx - player.x;
+                            const dz = gz - player.z;
+                            const d = Math.hypot(dx, dz);
+                            if (d < 1.8 && d > 0.01) {
+                                const push = (1 - d / 1.8) * 0.85;
+                                g.bendX += ((dx / d) * push - g.bendX) * Math.min(1, dt * 10);
+                                g.bendZ += ((dz / d) * push - g.bendZ) * Math.min(1, dt * 10);
+                            } else {
+                                g.bendX *= Math.max(0, 1 - dt * 4.5);
+                                g.bendZ *= Math.max(0, 1 - dt * 4.5);
+                            }
+                            const sway = Math.sin(elapsed * (1.8 * windStrength) + g.phase + gx * 0.12) * 0.14 * windStrength;
+                            rgDummy.position.set(gx, gy - 0.06, gz);
+                            rgDummy.rotation.set(g.bendZ + sway * 0.6, g.yaw, -g.bendX + sway);
+                            rgDummy.scale.set(1, g.scaleY, 1);
+                            rgDummy.updateMatrix();
+                            reactiveGrass.setMatrixAt(i, rgDummy.matrix);
+                        }
+                        reactiveGrass.instanceMatrix.needsUpdate = true;
+                    }
+
+                    // --- 3. Oiseaux planeurs ---
+                    soaringBirds.forEach(b => {
+                        b.angle += b.dir * b.speed * dt;
+                        const bx = b.cx + Math.cos(b.angle) * b.radius;
+                        const bz = b.cz + Math.sin(b.angle) * b.radius;
+                        const by = Math.max(b.alt, getBaseHeight(bx, bz) + 26) + Math.sin(elapsed * 0.8 + b.phase) * 4;
+                        b.group.position.set(bx, by, bz);
+                        b.group.rotation.y = Math.atan2(-Math.sin(b.angle) * b.dir, Math.cos(b.angle) * b.dir);
+                        b.group.rotation.z = b.dir * 0.22;
+                        const flap = Math.sin(elapsed * 5.2 + b.phase) > 0.7 ? Math.sin(elapsed * 14) * 0.42 : 0.06;
+                        b.lw.rotation.z = flap;
+                        b.rw.rotation.z = -flap;
+                    });
+
+                    // --- 4. Physique des éclaboussures 3D d'eau ---
+                    for (let i = waterSplashes.length - 1; i >= 0; i--) {
+                        const sp = waterSplashes[i];
+                        sp.life += dt;
+                        if (sp.life >= sp.maxLife) {
+                            scene.remove(sp.mesh);
+                            sp.mat.dispose();
+                            waterSplashes.splice(i, 1);
+                            continue;
+                        }
+                        sp.vy -= 9.81 * dt;
+                        sp.mesh.position.x += sp.vx * dt;
+                        sp.mesh.position.y += sp.vy * dt;
+                        sp.mesh.position.z += sp.vz * dt;
+                        sp.mat.opacity = 0.85 * (1 - sp.life / sp.maxLife);
+                    }
+
+                    // --- 5. Modulation audio procédurale (vent, pluie, vagues, oiseaux/criquets) ---
+                    if (audioReady && audioCtx && audioCtx.state === 'running') {
+                        const now = audioCtx.currentTime;
+                        const altNorm = Math.max(0, Math.min(1, (player.y - 4) / 110));
+                        const windVol = activeTunnel !== null ? 0.015 : (0.025 + altNorm * 0.06 + rainAmount * 0.05);
+                        if (windGain) windGain.gain.setTargetAtTime(windVol, now, 0.25);
+                        if (windFilter) windFilter.frequency.setTargetAtTime(280 + altNorm * 420 + rainAmount * 220, now, 0.25);
+                        if (rainGain) rainGain.gain.setTargetAtTime(activeTunnel !== null ? 0.0 : rainAmount * 0.09, now, 0.25);
+                        const distWater = Math.max(0, getRenderedGroundY(player.x, player.z) - WATER_LEVEL);
+                        const waveVol = activeTunnel !== null ? 0 : Math.max(0, 1 - distWater / 22) * 0.08;
+                        if (waveGain) waveGain.gain.setTargetAtTime(waveVol, now, 0.3);
+
+                        if (activeTunnel === null && rainAmount < 0.45) {
+                            ambientChirpTimer -= dt;
+                            if (ambientChirpTimer <= 0) {
+                                ambientChirpTimer = (nightFactor > 0.5 ? 1.8 : 3.2) + Math.random() * 4.5;
+                                playAmbientChirp(nightFactor > 0.5);
+                            }
+                        }
                     }
 
                     // Animation des arbres qui tombent
