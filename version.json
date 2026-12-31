@@ -1,5 +1,5 @@
 {
-  "version": "2.3.1",
-  "updatedAt": "2026-12-31T00:15:30Z",
-  "notes": "Suppression des chutes d'eau (objets 3D, animation, repères et légende sur la carte). Les rivières, sources et océans réalistes restent intacts."
+  "version": "2.4.0",
+  "updatedAt": "2026-12-31T00:21:00Z",
+  "notes": "Réseau de grottes souterraines connectées par 2 : les 12 entrées forment 6 tunnels souterrains avec grandes salles voûtées, stalactites, stalagmites, cristaux lumineux, navigation souterraine et tracé sur la carte."
 }

@@ -2371,23 +2371,22 @@
                 const sMat = theme === 'jungle' ? caveStoneJungleMat : caveStoneMountainMat;
                 const cMat = theme === 'jungle' ? caveCrystalJungleMat : caveCrystalMountainMat;
 
-                // Sol plat de la caverne (accessible à pied)
-                const floor = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.2, 0.8, 10), caveFloorMat);
+                // Sol plat de l'entrée (accessible à pied)
+                const floor = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 6.4, 0.8, 12), caveFloorMat);
                 floor.position.set(0, 0.05, 0);
                 g.add(floor);
 
-                // Parois rocheuses latérales + fond + voûte (entrée avant grande ouverte !)
+                // Parois rocheuses latérales + arche (entrée avant ET accès tunnel arrière ouverts !)
                 const blocks = [
-                    // Piliers de l'entrée
-                    [-4.3, 2.8, 4.0, 2.1, 3.6, 2.1],
-                    [4.3, 2.8, 4.0, 2.1, 3.6, 2.1],
+                    // Piliers de l'entrée avant
+                    [-4.4, 2.8, 4.0, 2.1, 3.6, 2.1],
+                    [4.4, 2.8, 4.0, 2.1, 3.6, 2.1],
                     // Murs latéraux
-                    [-5.1, 3.0, 0.8, 2.2, 3.8, 2.5],
-                    [5.1, 3.0, 0.8, 2.2, 3.8, 2.5],
-                    [-4.6, 3.1, -2.5, 2.3, 3.9, 2.4],
-                    [4.6, 3.1, -2.5, 2.3, 3.9, 2.4],
-                    // Mur du fond
-                    [0.0, 3.3, -4.6, 5.2, 4.2, 2.4],
+                    [-5.2, 3.0, 0.8, 2.2, 3.8, 2.5],
+                    [5.2, 3.0, 0.8, 2.2, 3.8, 2.5],
+                    // Piliers encadrant la descente vers le tunnel souterrain
+                    [-4.5, 3.0, -3.0, 2.2, 3.8, 2.3],
+                    [4.5, 3.0, -3.0, 2.2, 3.8, 2.3],
                     // Arche & toit voûté
                     [-2.3, 6.4, 3.6, 2.4, 1.8, 2.3],
                     [2.3, 6.4, 3.6, 2.4, 1.8, 2.3],
@@ -2402,6 +2401,14 @@
                     addOutline(m, 0.03, Math.hypot(x, z) < 350);
                     g.add(m);
                 });
+
+                // Voile sombre d'entrée du tunnel souterrain (incite à plonger sous terre)
+                const tunnelMouth = new THREE.Mesh(
+                    new THREE.CircleGeometry(3.4, 14),
+                    new THREE.MeshBasicMaterial({ color: 0x0d1216, side: THREE.DoubleSide })
+                );
+                tunnelMouth.position.set(0, 2.75, -3.9);
+                g.add(tunnelMouth);
 
                 // Détails extérieurs : mousse/lianes (jungle) ou neige (montagne)
                 if (theme === 'jungle') {
@@ -2423,8 +2430,8 @@
                     g.add(snowTop);
                 }
 
-                // Cristaux lumineux à l'intérieur pour guider l'exploration
-                [[-1.6, 1.1, -2.2, 1.0], [1.4, 1.35, -2.5, 1.25], [0.1, 0.9, -2.8, 0.85]].forEach(c => {
+                // Cristaux lumineux sur les bords pour baliser l'entrée du tunnel
+                [[-2.5, 1.1, -2.0, 1.0], [2.5, 1.25, -2.2, 1.15]].forEach(c => {
                     const crys = new THREE.Mesh(caveCrystalGeo, cMat);
                     crys.position.set(c[0], c[1], c[2]);
                     crys.scale.set(c[3] * 0.7, c[3] * 1.5, c[3] * 0.7);
@@ -2433,28 +2440,34 @@
 
                 scene.add(g);
 
-                // Colliders uniquement sur les murs gauche/droite et le fond (entrée libre !)
+                // Colliders uniquement sur les piliers gauche/droite (entrée ET fond ouverts pour passer sous terre !)
                 const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+                const toWorld = (lx, lz) => ({
+                    x: x + lx * cosR + lz * sinR,
+                    z: z - lx * sinR + lz * cosR
+                });
                 const addLocalCol = (lx, lz, r) => {
-                    colliders.push({
-                        x: x + lx * cosR + lz * sinR,
-                        z: z - lx * sinR + lz * cosR,
-                        r: r
-                    });
+                    const p = toWorld(lx, lz);
+                    colliders.push({ x: p.x, z: p.z, r: r });
                 };
                 addLocalCol(-4.6, 3.8, 1.9);
                 addLocalCol(4.6, 3.8, 1.9);
                 addLocalCol(-5.2, 0.5, 2.0);
                 addLocalCol(5.2, 0.5, 2.0);
-                addLocalCol(-4.4, -2.6, 2.0);
-                addLocalCol(4.4, -2.6, 2.0);
-                addLocalCol(0, -4.5, 3.4);
+                addLocalCol(-4.6, -3.0, 1.9);
+                addLocalCol(4.6, -3.0, 1.9);
 
-                caves.push({ x: x, z: z, theme: theme });
-                return true;
+                const backMouth = toWorld(0, -3.4);
+                const entry = {
+                    x: x, z: z, y: y - 0.15, rotY: rotY, theme: theme,
+                    mouthX: backMouth.x, mouthZ: backMouth.z,
+                    tunnelIdx: -1
+                };
+                caves.push(entry);
+                return entry;
             }
 
-            // 6 grottes explorables dans la jungle tropicale (Sud-Est)
+            // 6 grottes explorables dans la jungle tropicale (Sud-Est) — reliées par 2
             const jungleCaveSpots = [
                 [520, 420, -2.2],
                 [690, 610, -1.5],
@@ -2463,9 +2476,9 @@
                 [760, 920, -2.8],
                 [1240, 1020, -1.9]
             ];
-            jungleCaveSpots.forEach(s => createCave(s[0], s[1], s[2], 'jungle'));
+            const jungleCaves = jungleCaveSpots.map(s => createCave(s[0], s[1], s[2], 'jungle')).filter(Boolean);
 
-            // 6 grottes explorables dans les montagnes alpines (Nord)
+            // 6 grottes explorables dans les montagnes alpines (Nord) — reliées par 2
             const mountainCaveSpots = [
                 [-260, -610, 0.3],
                 [-40, -760, -0.2],
@@ -2474,7 +2487,218 @@
                 [-360, -960, 0.1],
                 [140, -1040, -0.4]
             ];
-            mountainCaveSpots.forEach(s => createCave(s[0], s[1], s[2], 'mountain'));
+            const mountainCaves = mountainCaveSpots.map(s => createCave(s[0], s[1], s[2], 'mountain')).filter(Boolean);
+
+            // =================================================================
+            // 6a. RÉSEAU DE TUNNELS SOUTERRAINS & GRANDES SALLES (grottes reliées par 2)
+            // =================================================================
+            const caveTunnels = [];
+            const stalGeo = new THREE.ConeGeometry(1, 1, 6);
+
+            function buildUndergroundTunnel(caveA, caveB, theme, tIdx) {
+                caveA.tunnelIdx = tIdx;
+                caveB.tunnelIdx = tIdx;
+
+                const midX = (caveA.mouthX + caveB.mouthX) * 0.5;
+                const midZ = (caveA.mouthZ + caveB.mouthZ) * 0.5;
+                const dx = caveB.mouthX - caveA.mouthX;
+                const dz = caveB.mouthZ - caveA.mouthZ;
+                const dist = Math.hypot(dx, dz) || 1;
+                const px = -dz / dist;
+                const pz = dx / dist;
+
+                // Profondeur souterraine garantie sous le relief naturel
+                const deepY = Math.min(caveA.y, caveB.y) - 22 - Math.min(18, dist * 0.04);
+                const sway = (tIdx % 2 === 0 ? 1 : -1) * Math.min(48, dist * 0.14);
+
+                const p0 = new THREE.Vector3(caveA.mouthX, caveA.y, caveA.mouthZ);
+                const p1 = new THREE.Vector3(
+                    caveA.mouthX + dx * 0.18 + px * sway * 0.5,
+                    deepY + 6,
+                    caveA.mouthZ + dz * 0.18 + pz * sway * 0.5
+                );
+                const p2 = new THREE.Vector3(
+                    midX + px * sway,
+                    deepY,
+                    midZ + pz * sway
+                );
+                const p3 = new THREE.Vector3(
+                    caveA.mouthX + dx * 0.82 - px * sway * 0.45,
+                    deepY + 6,
+                    caveA.mouthZ + dz * 0.82 - pz * sway * 0.45
+                );
+                const p4 = new THREE.Vector3(caveB.mouthX, caveB.y, caveB.mouthZ);
+
+                const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3, p4]);
+
+                // Emplacements des grandes salles souterraines le long du tunnel
+                const chambers = dist > 300 ? [0.34, 0.66] : [0.50];
+
+                function getRadiusAt(u) {
+                    let r = 5.4;
+                    for (let c = 0; c < chambers.length; c++) {
+                        const d = Math.abs(u - chambers[c]);
+                        if (d < 0.14) {
+                            const s = 1 - smoothStep(0.0, 0.14, d);
+                            r = Math.max(r, 5.4 + s * 11.8); // grande salle jusqu'à ~17.2m de rayon !
+                        }
+                    }
+                    // Ouverture resserrée aux entrées pour un raccord naturel avec l'arche
+                    const endFade = Math.min(1, Math.min(u / 0.06, (1 - u) / 0.06));
+                    return r * (0.76 + 0.24 * endFade);
+                }
+
+                // Échantillonnage rapide de la courbe pour physique & caméra
+                const numSamples = 64;
+                const samples = [];
+                for (let i = 0; i <= numSamples; i++) {
+                    const u = i / numSamples;
+                    const pt = curve.getPointAt(u);
+                    samples.push({ u, x: pt.x, y: pt.y, z: pt.z, r: getRadiusAt(u) });
+                }
+
+                // Maillage tubulaire à rayon variable (tunnels étroits + vastes salles voûtées)
+                const segsU = 56;
+                const segsV = 14;
+                const positions = [];
+                const colors = [];
+                const uvs = [];
+                const indices = [];
+                const c = new THREE.Color();
+                const baseHex = theme === 'jungle' ? 0x3b453a : 0x3b434d;
+                const floorHex = theme === 'jungle' ? 0x2c3029 : 0x2c3138;
+                const up = new THREE.Vector3(0, 1, 0);
+
+                for (let i = 0; i <= segsU; i++) {
+                    const u = i / segsU;
+                    const pt = curve.getPointAt(u);
+                    const tan = curve.getTangentAt(u).normalize();
+                    const right = new THREE.Vector3().crossVectors(tan, up).normalize();
+                    const localUp = new THREE.Vector3().crossVectors(right, tan).normalize();
+                    const rad = getRadiusAt(u);
+
+                    for (let j = 0; j <= segsV; j++) {
+                        const v = j / segsV;
+                        const ang = v * Math.PI * 2;
+                        const sinA = Math.sin(ang);
+                        const cosA = Math.cos(ang);
+                        // Sol légèrement aplati pour marcher confortablement dans le tunnel & les salles
+                        const vert = sinA < -0.35 ? -0.42 : sinA * 0.85;
+                        const jitter = 1 + Math.sin(u * 38 + ang * 3) * 0.06;
+                        const rx = cosA * rad * jitter;
+                        const ry = vert * rad * (sinA < -0.35 ? 1.0 : jitter);
+
+                        const vx = pt.x + right.x * rx + localUp.x * ry;
+                        const vy = pt.y + right.y * rx + localUp.y * ry;
+                        const vz = pt.z + right.z * rx + localUp.z * ry;
+                        positions.push(vx, vy, vz);
+                        uvs.push(u * 12, v * 2);
+
+                        c.setHex(sinA < -0.35 ? floorHex : baseHex);
+                        c.offsetHSL(0, 0, Math.sin(u * 24 + ang * 2) * 0.03);
+                        colors.push(c.r, c.g, c.b);
+                    }
+                }
+
+                const stride = segsV + 1;
+                for (let i = 0; i < segsU; i++) {
+                    for (let j = 0; j < segsV; j++) {
+                        const a = i * stride + j;
+                        const b = (i + 1) * stride + j;
+                        const d = (i + 1) * stride + (j + 1);
+                        const e = i * stride + (j + 1);
+                        indices.push(a, b, d, a, d, e);
+                    }
+                }
+
+                const tunnelGeo = new THREE.BufferGeometry();
+                tunnelGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                tunnelGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+                tunnelGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                tunnelGeo.setIndex(indices);
+                tunnelGeo.computeVertexNormals();
+
+                const tunnelMat = new THREE.MeshStandardMaterial({
+                    vertexColors: true,
+                    map: pbrTextures.rock,
+                    bumpMap: pbrTextures.rock,
+                    bumpScale: 0.22,
+                    roughness: 0.94,
+                    side: THREE.BackSide
+                });
+                const tunnelMesh = new THREE.Mesh(tunnelGeo, tunnelMat);
+                scene.add(tunnelMesh);
+
+                // Aménagement des grandes salles souterraines (stalactites, stalagmites, cristaux, lumière)
+                const cMat = theme === 'jungle' ? caveCrystalJungleMat : caveCrystalMountainMat;
+                const rockDecMat = theme === 'jungle' ? caveStoneJungleMat : caveStoneMountainMat;
+                const lightHex = theme === 'jungle' ? 0x4ee6d4 : 0x8fd6ff;
+                const chamberCoords = [];
+
+                chambers.forEach(cu => {
+                    const pt = curve.getPointAt(cu);
+                    const rad = getRadiusAt(cu);
+                    chamberCoords.push({ x: pt.x, y: pt.y, z: pt.z, r: rad });
+
+                    // Éclairage souterrain doux révélant l'architecture de la grande salle
+                    const pLight = new THREE.PointLight(lightHex, 1.35, rad * 3.4, 1.3);
+                    pLight.position.set(pt.x, pt.y + rad * 0.25, pt.z);
+                    scene.add(pLight);
+
+                    // Stalactites suspendues à la voûte & stalagmites en bordure
+                    for (let k = 0; k < 10; k++) {
+                        const a = (k / 10) * Math.PI * 2 + cu * 5;
+                        const dr = rad * (0.45 + (k % 3) * 0.16);
+                        const hStal = 3.2 + (k % 4) * 1.4;
+                        const stalactite = new THREE.Mesh(stalGeo, rockDecMat);
+                        stalactite.rotation.x = Math.PI;
+                        stalactite.scale.set(0.85, hStal, 0.85);
+                        stalactite.position.set(pt.x + Math.cos(a) * dr, pt.y + rad * 0.72 - hStal * 0.45, pt.z + Math.sin(a) * dr);
+                        scene.add(stalactite);
+
+                        if (k % 2 === 0) {
+                            const stalagmite = new THREE.Mesh(stalGeo, rockDecMat);
+                            const hMite = 2.4 + (k % 3) * 1.3;
+                            stalagmite.scale.set(0.95, hMite, 0.95);
+                            stalagmite.position.set(pt.x + Math.cos(a + 0.3) * (rad * 0.68), pt.y - rad * 0.40 + hMite * 0.45, pt.z + Math.sin(a + 0.3) * (rad * 0.68));
+                            scene.add(stalagmite);
+                        }
+                    }
+
+                    // Grappes de cristaux lumineux guidant le regard dans la salle
+                    for (let q = 0; q < 5; q++) {
+                        const a = (q / 5) * Math.PI * 2 + 0.4;
+                        const cr = rad * 0.62;
+                        const crys = new THREE.Mesh(caveCrystalGeo, cMat);
+                        const sc = 1.2 + (q % 3) * 0.45;
+                        crys.scale.set(sc * 0.75, sc * 1.85, sc * 0.75);
+                        crys.position.set(pt.x + Math.cos(a) * cr, pt.y - rad * 0.40 + sc * 0.8, pt.z + Math.sin(a) * cr);
+                        scene.add(crys);
+                    }
+                });
+
+                // Petits cristaux balises le long des couloirs entre les salles
+                for (let u = 0.14; u <= 0.86; u += 0.18) {
+                    const pt = curve.getPointAt(u);
+                    const rad = getRadiusAt(u);
+                    const crys = new THREE.Mesh(caveCrystalGeo, cMat);
+                    crys.scale.set(0.55, 1.35, 0.55);
+                    crys.position.set(pt.x, pt.y - rad * 0.38, pt.z);
+                    scene.add(crys);
+                }
+
+                caveTunnels.push({
+                    caveA, caveB, theme, curve, samples, chambers: chamberCoords, mesh: tunnelMesh
+                });
+            }
+
+            // Connecte les 12 entrées déjà placées par paires (3 tunnels jungle + 3 tunnels montagne)
+            for (let i = 0; i + 1 < jungleCaves.length; i += 2) {
+                buildUndergroundTunnel(jungleCaves[i], jungleCaves[i + 1], 'jungle', caveTunnels.length);
+            }
+            for (let i = 0; i + 1 < mountainCaves.length; i += 2) {
+                buildUndergroundTunnel(mountainCaves[i], mountainCaves[i + 1], 'mountain', caveTunnels.length);
+            }
 
             const wfPoolGeo = new THREE.CircleGeometry(1, 20);
             wfPoolGeo.rotateX(-Math.PI / 2);
@@ -4763,6 +4987,28 @@
                 octx.fill();
                 octx.stroke();
 
+                // Tunnels souterrains reliant les grottes par 2 (+ salles souterraines)
+                octx.save();
+                octx.setLineDash([4, 4]);
+                octx.lineWidth = 2.2;
+                caveTunnels.forEach(tn => {
+                    octx.strokeStyle = tn.theme === 'jungle' ? 'rgba(78, 230, 212, 0.85)' : 'rgba(153, 220, 255, 0.85)';
+                    octx.beginPath();
+                    tn.samples.forEach((s, i) => {
+                        if (i === 0) octx.moveTo(toMapX(s.x), toMapY(s.z));
+                        else octx.lineTo(toMapX(s.x), toMapY(s.z));
+                    });
+                    octx.stroke();
+                    tn.chambers.forEach(ch => {
+                        octx.fillStyle = tn.theme === 'jungle' ? 'rgba(78, 230, 212, 0.55)' : 'rgba(153, 220, 255, 0.55)';
+                        octx.beginPath();
+                        octx.arc(toMapX(ch.x), toMapY(ch.z), 4.2, 0, Math.PI * 2);
+                        octx.fill();
+                    });
+                });
+                octx.setLineDash([]);
+                octx.restore();
+
                 // Repères des grottes explorables (jungle & montagnes)
                 caves.forEach(cv => {
                     const cx = toMapX(cv.x);
@@ -5258,6 +5504,25 @@
             // =================================================================
             const clock = new THREE.Clock();
 
+            let activeTunnel = null;
+            let activeTunnelCooldown = 0;
+
+            function findClosestTunnelSample(tn, x, z) {
+                let bestIdx = 0;
+                let bestD2 = Infinity;
+                const samples = tn.samples;
+                for (let i = 0; i < samples.length; i++) {
+                    const dx = x - samples[i].x;
+                    const dz = z - samples[i].z;
+                    const d2 = dx * dx + dz * dz;
+                    if (d2 < bestD2) {
+                        bestD2 = d2;
+                        bestIdx = i;
+                    }
+                }
+                return { sample: samples[bestIdx], idx: bestIdx, dist: Math.sqrt(bestD2) };
+            }
+
             function updatePlayer(dt, elapsed) {
                 let inX = 0, inZ = 0;
                 if (gameStarted) {
@@ -5267,6 +5532,8 @@
                     if (keys.right) inX += 1;
                     if (joystick.active) { inX = joystick.x; inZ = joystick.y; }
                 }
+
+                if (activeTunnelCooldown > 0) activeTunnelCooldown -= dt;
 
                 const mag = Math.hypot(inX, inZ);
                 if (mag > 1) { inX /= mag; inZ /= mag; }
@@ -5290,38 +5557,92 @@
                         const s = (WORLD_RADIUS - 3) / distWorld;
                         fx *= s; fz *= s;
                     }
-                    colliders.forEach(c => {
-                        const dx = fx - c.x, dz = fz - c.z, d = Math.hypot(dx, dz);
-                        if (d < c.r + 0.55 && d > 0.001) { fx = c.x + (dx / d) * (c.r + 0.55); fz = c.z + (dz / d) * (c.r + 0.55); }
-                    });
-                    // Zones infranchissables : parois de canyons / falaises trop raides et lave du volcan
-                    const curY = getRenderedGroundY(player.x, player.z);
-                    const nextY = getRenderedGroundY(fx, fz);
-                    const dvLava = Math.hypot(fx - VOLCANO_X, fz - VOLCANO_Z);
-                    if (dvLava < 58) {
-                        const nx = (fx - VOLCANO_X) / Math.max(0.001, dvLava);
-                        const nz = (fz - VOLCANO_Z) / Math.max(0.001, dvLava);
-                        fx = VOLCANO_X + nx * 58;
-                        fz = VOLCANO_Z + nz * 58;
-                    } else if (nextY > curY + 0.04 && getTerrainSlope(fx, fz) > MAX_CLIMB_SLOPE) {
-                        // Glissement le long de la falaise (autorise X seul ou Z seul si franchissable)
-                        const tryX = getRenderedGroundY(fx, player.z);
-                        const tryZ = getRenderedGroundY(player.x, fz);
-                        const canX = !(tryX > curY + 0.04 && getTerrainSlope(fx, player.z) > MAX_CLIMB_SLOPE);
-                        const canZ = !(tryZ > curY + 0.04 && getTerrainSlope(player.x, fz) > MAX_CLIMB_SLOPE);
-                        if (canX && !canZ) { fz = player.z; }
-                        else if (canZ && !canX) { fx = player.x; }
-                        else { fx = player.x; fz = player.z; }
+
+                    if (activeTunnel !== null) {
+                        // Déplacement souterrain : maintient le joueur à l'intérieur du tunnel et des grandes salles
+                        const tn = caveTunnels[activeTunnel];
+                        const hit = findClosestTunnelSample(tn, fx, fz);
+                        const maxWallR = Math.max(2.8, hit.sample.r - 1.35);
+                        if (hit.dist > maxWallR && hit.dist > 0.001) {
+                            const s = maxWallR / hit.dist;
+                            fx = hit.sample.x + (fx - hit.sample.x) * s;
+                            fz = hit.sample.z + (fz - hit.sample.z) * s;
+                        }
+                        player.x = fx; player.z = fz;
+
+                        // Sortie naturelle par l'une ou l'autre des deux entrées reliées
+                        const dA = Math.hypot(player.x - tn.caveA.mouthX, player.z - tn.caveA.mouthZ);
+                        const dB = Math.hypot(player.x - tn.caveB.mouthX, player.z - tn.caveB.mouthZ);
+                        if (activeTunnelCooldown <= 0 && (dA < 2.6 || dB < 2.6) && hit.sample.u < 0.04 || (hit.sample.u > 0.96 && dB < 2.6 && activeTunnelCooldown <= 0)) {
+                            const exitCave = dA < dB ? tn.caveA : tn.caveB;
+                            activeTunnel = null;
+                            activeTunnelCooldown = 1.4;
+                            player.x = exitCave.x;
+                            player.z = exitCave.z;
+                            player.y = getRenderedGroundY(player.x, player.z) + PLAYER_FOOT_OFFSET;
+                            showToast('Sortie de la grotte !');
+                        }
+                    } else {
+                        colliders.forEach(c => {
+                            const dx = fx - c.x, dz = fz - c.z, d = Math.hypot(dx, dz);
+                            if (d < c.r + 0.55 && d > 0.001) { fx = c.x + (dx / d) * (c.r + 0.55); fz = c.z + (dz / d) * (c.r + 0.55); }
+                        });
+                        // Zones infranchissables : parois de canyons / falaises trop raides et lave du volcan
+                        const curY = getRenderedGroundY(player.x, player.z);
+                        const nextY = getRenderedGroundY(fx, fz);
+                        const dvLava = Math.hypot(fx - VOLCANO_X, fz - VOLCANO_Z);
+                        if (dvLava < 58) {
+                            const nx = (fx - VOLCANO_X) / Math.max(0.001, dvLava);
+                            const nz = (fz - VOLCANO_Z) / Math.max(0.001, dvLava);
+                            fx = VOLCANO_X + nx * 58;
+                            fz = VOLCANO_Z + nz * 58;
+                        } else if (nextY > curY + 0.04 && getTerrainSlope(fx, fz) > MAX_CLIMB_SLOPE) {
+                            // Glissement le long de la falaise (autorise X seul ou Z seul si franchissable)
+                            const tryX = getRenderedGroundY(fx, player.z);
+                            const tryZ = getRenderedGroundY(player.x, fz);
+                            const canX = !(tryX > curY + 0.04 && getTerrainSlope(fx, player.z) > MAX_CLIMB_SLOPE);
+                            const canZ = !(tryZ > curY + 0.04 && getTerrainSlope(player.x, fz) > MAX_CLIMB_SLOPE);
+                            if (canX && !canZ) { fz = player.z; }
+                            else if (canZ && !canX) { fx = player.x; }
+                            else { fx = player.x; fz = player.z; }
+                        }
+                        player.x = fx; player.z = fz;
+
+                        // Entrée dans un tunnel souterrain par le fond de n'importe quelle grotte connectée
+                        if (activeTunnelCooldown <= 0) {
+                            for (let ci = 0; ci < caves.length; ci++) {
+                                const cv = caves[ci];
+                                if (cv.tunnelIdx < 0) continue;
+                                if (Math.hypot(player.x - cv.mouthX, player.z - cv.mouthZ) < 3.6) {
+                                    activeTunnel = cv.tunnelIdx;
+                                    activeTunnelCooldown = 1.4;
+                                    showToast('Tunnel souterrain !');
+                                    break;
+                                }
+                            }
+                        }
                     }
-                    player.x = fx; player.z = fz;
                 }
 
-                const terrainY = getRenderedGroundY(player.x, player.z);
-                const waveSurfaceY = getWaterWaveHeight(player.x, player.z, elapsed);
-                const waterDepth = waveSurfaceY - terrainY;
-                const inWater = waterDepth > 0.04;
-                const isSwimming = waterDepth > 0.52;
-                const swimTargetY = waveSurfaceY - 0.58;
+                let terrainY = getRenderedGroundY(player.x, player.z);
+                let inWater = false;
+                let isSwimming = false;
+                let waterDepth = 0;
+                let waveSurfaceY = WATER_LEVEL;
+                let swimTargetY = WATER_LEVEL;
+
+                if (activeTunnel !== null) {
+                    // Sol du tunnel / grande salle souterraine
+                    const tn = caveTunnels[activeTunnel];
+                    const hit = findClosestTunnelSample(tn, player.x, player.z);
+                    terrainY = hit.sample.y - hit.sample.r * 0.40;
+                } else {
+                    waveSurfaceY = getWaterWaveHeight(player.x, player.z, elapsed);
+                    waterDepth = waveSurfaceY - terrainY;
+                    inWater = waterDepth > 0.04;
+                    isSwimming = waterDepth > 0.52;
+                    swimTargetY = waveSurfaceY - 0.58;
+                }
 
                 // Courant naturel des rivières : pousse doucement vers l'aval selon la profondeur
                 if (inWater) {
@@ -5904,11 +6225,26 @@
                 camState.yaw += (camState.targetYaw - camState.yaw) * Math.min(1, dt * 8);
                 camState.pitch += (camState.targetPitch - camState.pitch) * Math.min(1, dt * 8);
                 const lx = player.x, ly = player.y + 1.85, lz = player.z;
-                const ox = Math.sin(camState.yaw) * Math.cos(camState.pitch) * camState.distance;
-                const oy = Math.sin(camState.pitch) * camState.distance;
-                const oz = Math.cos(camState.yaw) * Math.cos(camState.pitch) * camState.distance;
-                const minCamY = getHeight(lx + ox, lz + oz) + 0.65;
-                const desiredY = Math.max(ly + oy, minCamY);
+                let desiredDist = camState.distance;
+                if (activeTunnel !== null) {
+                    const tn = caveTunnels[activeTunnel];
+                    const hit = findClosestTunnelSample(tn, player.x, player.z);
+                    desiredDist = Math.min(desiredDist, Math.max(3.6, hit.sample.r * 0.72));
+                }
+                const ox = Math.sin(camState.yaw) * Math.cos(camState.pitch) * desiredDist;
+                const oy = Math.sin(camState.pitch) * desiredDist;
+                const oz = Math.cos(camState.yaw) * Math.cos(camState.pitch) * desiredDist;
+                let desiredY = ly + oy;
+                if (activeTunnel !== null) {
+                    const tn = caveTunnels[activeTunnel];
+                    const hit = findClosestTunnelSample(tn, lx + ox, lz + oz);
+                    const floorY = hit.sample.y - hit.sample.r * 0.40 + 0.85;
+                    const ceilY = hit.sample.y + hit.sample.r * 0.74 - 1.0;
+                    desiredY = Math.max(floorY, Math.min(ceilY, desiredY));
+                } else {
+                    const minCamY = getHeight(lx + ox, lz + oz) + 0.65;
+                    desiredY = Math.max(desiredY, minCamY);
+                }
                 // Si la caméra est bloquée près du sol pour regarder en l'air, on lève le point visé vers le ciel
                 const lookUpOffset = camState.pitch < 0 ? (-camState.pitch * 6.5) : 0;
                 camState.currentPos.lerp(new THREE.Vector3(lx + ox, desiredY, lz + oz), Math.min(1, dt * 8));
