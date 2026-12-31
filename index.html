@@ -5194,51 +5194,52 @@
                     side: THREE.DoubleSide,
                     depthWrite: false
                 });
-                const ring = new THREE.Mesh(new THREE.RingGeometry(3.15, 3.48, 36), ringMat);
+                const ring = new THREE.Mesh(new THREE.RingGeometry(2.85, 3.18, 36), ringMat);
                 ring.rotation.x = -Math.PI / 2;
                 ring.position.y = 0.08;
                 g.add(ring);
                 placementGhostRing = ring;
 
-                // Flèche indiquant le côté de la porte ouverte (+Z)
-                const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.82, 4), ringMat);
+                // Flèche indiquant le côté de l'ouverture (+Z)
+                const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.78, 4), ringMat);
                 arrow.rotation.x = Math.PI / 2;
-                arrow.position.set(0, 0.22, 3.85);
+                arrow.position.set(0, 0.22, 3.55);
                 g.add(arrow);
 
-                const woodGhost = new THREE.MeshBasicMaterial({ color: 0xc98b52, transparent: true, opacity: 0.44 });
-                const roofGhost = new THREE.MeshBasicMaterial({ color: 0x8a5230, transparent: true, opacity: 0.48 });
+                const stickGhost = new THREE.MeshBasicMaterial({ color: 0x8d5b34, transparent: true, opacity: 0.52 });
+                const leafGhost = new THREE.MeshBasicMaterial({ color: 0x5c8f3b, transparent: true, opacity: 0.48 });
+                const ropeGhost = new THREE.MeshBasicMaterial({ color: 0xd4b572, transparent: true, opacity: 0.62 });
 
-                const deck = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.24, 4.8), woodGhost);
-                deck.position.y = 0.26;
-                g.add(deck);
-
-                const back = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.8, 0.22), woodGhost);
-                back.position.set(0, 1.78, -2.29);
-                g.add(back);
-
-                const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.8, 4.8), woodGhost);
-                leftW.position.set(-2.29, 1.78, 0);
-                g.add(leftW);
-
-                const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.8, 4.8), woodGhost);
-                rightW.position.set(2.29, 1.78, 0);
-                g.add(rightW);
-
-                [-1.7, 1.7].forEach(fx => {
-                    const fPanel = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.8, 0.22), woodGhost);
-                    fPanel.position.set(fx, 1.78, 2.29);
-                    g.add(fPanel);
+                // Poteaux et branches du contour
+                const poleGeo = new THREE.CylinderGeometry(0.08, 0.11, 2.7, 6);
+                [[-2.0, -1.9], [0, -2.0], [2.0, -1.9], [-2.0, 0.0], [2.0, 0.0], [-2.0, 1.9], [2.0, 1.9]].forEach(pt => {
+                    const p = new THREE.Mesh(poleGeo, stickGhost);
+                    p.position.set(pt[0], 1.35, pt[1]);
+                    g.add(p);
                 });
 
-                const slopeL = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.22, 5.65), roofGhost);
-                slopeL.position.set(-1.38, 3.88, 0);
-                slopeL.rotation.z = 0.56;
+                // Corde tressée ceinturant la cabane
+                [0.95, 1.85].forEach(ry => {
+                    const b1 = new THREE.Mesh(new THREE.BoxGeometry(4.15, 0.08, 0.08), ropeGhost);
+                    b1.position.set(0, ry, -1.95);
+                    g.add(b1);
+                    const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 3.95), ropeGhost);
+                    b2.position.set(-2.02, ry, 0);
+                    g.add(b2);
+                    const b3 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 3.95), ropeGhost);
+                    b3.position.set(2.02, ry, 0);
+                    g.add(b3);
+                });
+
+                // Toit de feuilles à deux pans
+                const slopeL = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.28, 4.9), leafGhost);
+                slopeL.position.set(-1.18, 3.05, 0);
+                slopeL.rotation.z = 0.62;
                 g.add(slopeL);
 
-                const slopeR = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.22, 5.65), roofGhost);
-                slopeR.position.set(1.38, 3.88, 0);
-                slopeR.rotation.z = -0.56;
+                const slopeR = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.28, 4.9), leafGhost);
+                slopeR.position.set(1.18, 3.05, 0);
+                slopeR.rotation.z = -0.62;
                 g.add(slopeR);
 
                 return g;
@@ -5250,10 +5251,23 @@
                 g.position.set(x, cy, z);
                 g.rotation.y = rotY || 0;
 
-                const deckMat = makeToonMat(0x8a5834, 'bark');
-                const wallMat = makeToonMat(0xb97c46, 'bark');
-                const beamMat = makeToonMat(0x6e4327, 'bark');
-                const roofMat = makeToonMat(0x734224, 'bark');
+                const barkDark = makeToonMat(0x664026, 'bark');
+                const barkMid = makeToonMat(0x825330, 'bark');
+                const barkLight = makeToonMat(0x9a6a42, 'bark');
+                const barkMats = [barkDark, barkMid, barkLight];
+                const ropeMat = makeToonMat(0xd1b16d, 'ground');
+                const ropeDarkMat = makeToonMat(0xb28f4d, 'ground');
+                const leafMats = [
+                    makeToonMat(0x4c7c34, 'foliage'),
+                    makeToonMat(0x5e9140, 'foliage'),
+                    makeToonMat(0x6fa148, 'foliage'),
+                    makeToonMat(0x80943c, 'foliage')
+                ];
+                const strawMats = [
+                    makeToonMat(0xdcb95e, 'ground'),
+                    makeToonMat(0xc9a34c, 'ground'),
+                    makeToonMat(0xe6cb78, 'ground')
+                ];
 
                 const deckParts = [];
                 const wallParts = [];
@@ -5269,160 +5283,228 @@
                     list.push(mesh);
                 }
 
-                // 1) Plancher en bois surélevé + 4 pilotis d'ancrage
-                const deck = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.24, 4.8), deckMat);
-                deck.position.set(0, 0.26, 0);
-                deck.receiveShadow = true;
-                deck.castShadow = true;
-                addOutline(deck, 0.025, true);
-                g.add(deck);
-                registerPart(deckParts, deck, 0.26, 0.8);
+                // 1) Base rudimentaire au sol : tapis d'herbes/terre battue et bordure en rondins posés à terre
+                const baseMat = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.10, 4.2), makeToonMat(0x6f573d, 'ground'));
+                baseMat.position.set(0, 0.05, 0);
+                baseMat.receiveShadow = true;
+                g.add(baseMat);
+                registerPart(deckParts, baseMat, 0.05, 0.35);
 
-                [[-2.15, -2.15], [2.15, -2.15], [-2.15, 2.15], [2.15, 2.15]].forEach(pt => {
-                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.35, 0.28), beamMat);
-                    post.position.set(pt[0], -0.45, pt[1]);
-                    g.add(post);
-                    registerPart(deckParts, post, -0.45, 0.5);
+                const borderGeo = new THREE.CylinderGeometry(0.11, 0.12, 4.35, 6);
+                [
+                    { x: 0, z: -2.02, rx: 0, rz: Math.PI / 2 },
+                    { x: -2.05, z: 0, rx: Math.PI / 2, rz: 0 },
+                    { x: 2.05, z: 0, rx: Math.PI / 2, rz: 0 }
+                ].forEach((b, idx) => {
+                    const log = new THREE.Mesh(borderGeo, barkMats[idx % barkMats.length]);
+                    log.position.set(b.x, 0.11, b.z);
+                    log.rotation.set(b.rx, 0, b.rz);
+                    addOutline(log, 0.03, true);
+                    g.add(log);
+                    registerPart(deckParts, log, 0.11, 0.45);
                 });
 
-                // 2) Murs creux en bois avec fenêtres latérales et grande porte ouverte devant (+Z)
-                const backWall = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.85, 0.24), wallMat);
-                backWall.position.set(0, 1.80, -2.28);
-                backWall.castShadow = true;
-                backWall.receiveShadow = true;
-                addOutline(backWall, 0.022, true);
-                g.add(backWall);
-                registerPart(wallParts, backWall, 1.80, -1.2);
+                // 2) Murs rudimentaires en branches et bouts de bois plantés dans le sol (grande ouverture devant +Z)
+                const stakeGeo = new THREE.CylinderGeometry(0.068, 0.105, 2.55, 6);
+                const twigGeo = new THREE.CylinderGeometry(0.048, 0.058, 1.0, 5);
 
-                // Murs gauche et droit découpés pour laisser une fenêtre horizontale
-                [-2.28, 2.28].forEach(wx => {
-                    const lowW = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.12, 4.8), wallMat);
-                    lowW.position.set(wx, 0.94, 0);
-                    lowW.castShadow = true;
-                    addOutline(lowW, 0.02, true);
-                    g.add(lowW);
-                    registerPart(wallParts, lowW, 0.94, -0.9);
+                function addStake(px, pz, hScale, tiltX, tiltZ, matIdx) {
+                    const st = new THREE.Mesh(stakeGeo, barkMats[matIdx % barkMats.length]);
+                    const targetY = 1.24 * hScale;
+                    st.position.set(px, targetY, pz);
+                    st.scale.set(0.9 + (matIdx % 2) * 0.22, hScale, 0.9 + ((matIdx + 1) % 2) * 0.18);
+                    st.rotation.set(tiltX, (matIdx * 1.1) % 3, tiltZ);
+                    st.castShadow = true;
+                    addOutline(st, 0.04, true);
+                    g.add(st);
+                    registerPart(wallParts, st, targetY, -1.1);
+                }
 
-                    const topW = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.78, 4.8), wallMat);
-                    topW.position.set(wx, 2.84, 0);
-                    topW.castShadow = true;
-                    addOutline(topW, 0.02, true);
-                    g.add(topW);
-                    registerPart(wallParts, topW, 2.84, -0.9);
+                // Mur du fond (rangée serrée de branches légèrement inclinées)
+                for (let i = 0; i < 11; i++) {
+                    const px = -1.95 + i * 0.39;
+                    const jitterZ = ((i % 3) - 1) * 0.07;
+                    const hS = 0.95 + ((i * 7) % 5) * 0.035;
+                    addStake(px, -1.98 + jitterZ, hS, ((i % 2) - 0.5) * 0.06, ((i % 3) - 1) * 0.045, i);
+                }
 
-                    [-1.65, 1.65].forEach(wz => {
-                        const sidePillar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.95, 1.5), wallMat);
-                        sidePillar.position.set(wx, 1.97, wz);
-                        sidePillar.castShadow = true;
-                        addOutline(sidePillar, 0.022, true);
-                        g.add(sidePillar);
-                        registerPart(wallParts, sidePillar, 1.97, -0.9);
+                // Murs latéraux gauche et droit en branches espacées (laisse passer la lumière)
+                [-2.02, 2.02].forEach((wx, sideIdx) => {
+                    for (let i = 0; i < 9; i++) {
+                        const pz = -1.8 + i * 0.46;
+                        if (i === 4) continue; // petite ouverture naturelle / fenêtre entre les branches
+                        const hS = 0.94 + ((i * 5 + sideIdx * 3) % 4) * 0.04;
+                        addStake(wx + ((i % 2) - 0.5) * 0.08, pz, hS, ((i % 3) - 1) * 0.04, (sideIdx === 0 ? 1 : -1) * 0.04, i + sideIdx);
+                    }
+                });
+
+                // Façade avant avec deux montants épais et grande ouverture libre (~2.0 m) pour voir la paillasse
+                [-1.85, -1.42, 1.42, 1.85].forEach((fx, i) => {
+                    addStake(fx, 1.98 + (i % 2) * 0.06, 1.02 + (i % 2) * 0.04, 0, (fx < 0 ? 1 : -1) * 0.035, i + 1);
+                });
+
+                // Traverse frontale haute au-dessus de l'entrée
+                const frontBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 4.35, 6), barkDark);
+                frontBeam.position.set(0, 2.48, 1.98);
+                frontBeam.rotation.z = Math.PI / 2;
+                frontBeam.castShadow = true;
+                addOutline(frontBeam, 0.035, true);
+                g.add(frontBeam);
+                registerPart(wallParts, frontBeam, 2.48, 0.9);
+
+                // Branches horizontales entrelacées sur les côtés et à l'arrière
+                [0.62, 1.32, 2.02].forEach((ry, ri) => {
+                    const backBar = new THREE.Mesh(twigGeo, barkMats[(ri + 1) % 3]);
+                    backBar.scale.set(1, 4.15, 1);
+                    backBar.position.set(0, ry, -2.06);
+                    backBar.rotation.z = Math.PI / 2 + ((ri % 2) - 0.5) * 0.03;
+                    g.add(backBar);
+                    registerPart(wallParts, backBar, ry, -0.7);
+
+                    [-2.10, 2.10].forEach((sx, si) => {
+                        const sideBar = new THREE.Mesh(twigGeo, barkMats[(ri + si) % 3]);
+                        sideBar.scale.set(1, 4.08, 1);
+                        sideBar.position.set(sx, ry, 0);
+                        sideBar.rotation.x = Math.PI / 2 + ((si % 2) - 0.5) * 0.02;
+                        g.add(sideBar);
+                        registerPart(wallParts, sideBar, ry, -0.7);
                     });
                 });
 
-                // Façade avant avec ouverture de porte large (2.0 m) pour voir le lit à l'intérieur
-                [-1.7, 1.7].forEach(fx => {
-                    const fPanel = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.85, 0.24), wallMat);
-                    fPanel.position.set(fx, 1.80, 2.28);
-                    fPanel.castShadow = true;
-                    addOutline(fPanel, 0.022, true);
-                    g.add(fPanel);
-                    registerPart(wallParts, fPanel, 1.80, -1.2);
-                });
-                const doorLintel = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.48, 0.28), beamMat);
-                doorLintel.position.set(0, 2.98, 2.28);
-                doorLintel.castShadow = true;
-                addOutline(doorLintel, 0.03, true);
-                g.add(doorLintel);
-                registerPart(wallParts, doorLintel, 2.98, -1.0);
+                // 3) Corde tressée tout autour de la structure + ligatures croisées aux coins
+                const ropeBandGeo = new THREE.CylinderGeometry(0.036, 0.036, 1.0, 6);
+                [0.72, 1.48, 2.24].forEach((ry, ri) => {
+                    // Corde arrière
+                    const rBack = new THREE.Mesh(ropeBandGeo, ri % 2 === 0 ? ropeMat : ropeDarkMat);
+                    rBack.scale.set(1, 4.26, 1);
+                    rBack.position.set(0, ry, -2.11);
+                    rBack.rotation.z = Math.PI / 2 + (ri - 1) * 0.015;
+                    g.add(rBack);
+                    registerPart(wallParts, rBack, ry, -0.5);
 
-                // Poutres d'angle en bois foncé
-                [[-2.32, -2.32], [2.32, -2.32], [-2.32, 2.32], [2.32, 2.32]].forEach(pt => {
-                    const cPost = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.0, 0.28), beamMat);
-                    cPost.position.set(pt[0], 1.86, pt[1]);
-                    cPost.castShadow = true;
-                    g.add(cPost);
-                    registerPart(wallParts, cPost, 1.86, -1.2);
-                });
+                    // Cordes gauche et droite
+                    [-2.14, 2.14].forEach(sx => {
+                        const rSide = new THREE.Mesh(ropeBandGeo, ri % 2 === 0 ? ropeDarkMat : ropeMat);
+                        rSide.scale.set(1, 4.22, 1);
+                        rSide.position.set(sx, ry, 0);
+                        rSide.rotation.x = Math.PI / 2 + (ri - 1) * 0.015;
+                        g.add(rSide);
+                        registerPart(wallParts, rSide, ry, -0.5);
+                    });
 
-                // 3) Toit à double pente en planches de bois + pignons
-                const gableGeo = new THREE.ConeGeometry(2.55, 1.55, 4);
-                gableGeo.rotateY(Math.PI / 4);
-                [-2.24, 2.24].forEach(gz => {
-                    const gable = new THREE.Mesh(new THREE.BoxGeometry(3.55, 1.02, 0.2), wallMat);
-                    gable.position.set(0, 3.55, gz);
-                    gable.scale.set(1.0, 0.72, 1.0);
-                    g.add(gable);
-                    registerPart(roofParts, gable, 3.55, 1.2);
+                    // Ligatures sur les deux côtés de la porte avant
+                    [-1.65, 1.65].forEach(fx => {
+                        const rFront = new THREE.Mesh(ropeBandGeo, ropeMat);
+                        rFront.scale.set(1, 0.92, 1);
+                        rFront.position.set(fx, ry, 2.08);
+                        rFront.rotation.z = Math.PI / 2;
+                        g.add(rFront);
+                        registerPart(wallParts, rFront, ry, -0.5);
+                    });
                 });
 
-                const slopeL = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.24, 5.75), roofMat);
-                slopeL.position.set(-1.38, 3.88, 0);
-                slopeL.rotation.z = 0.56;
-                slopeL.castShadow = true;
-                addOutline(slopeL, 0.02, true);
-                g.add(slopeL);
-                registerPart(roofParts, slopeL, 3.88, 1.6);
+                // Nœuds / enroulements de corde tressée aux 4 angles hauts et sur la traverse
+                const knotGeo = new THREE.TorusGeometry(0.14, 0.038, 6, 12);
+                [[-2.02, 2.42, -1.98], [2.02, 2.42, -1.98], [-2.02, 2.42, 1.98], [2.02, 2.42, 1.98]].forEach(kp => {
+                    for (let k = 0; k < 2; k++) {
+                        const knot = new THREE.Mesh(knotGeo, k === 0 ? ropeMat : ropeDarkMat);
+                        knot.position.set(kp[0], kp[1], kp[2]);
+                        knot.rotation.set(k === 0 ? 0.65 : -0.65, Math.PI * 0.25, 0.35);
+                        g.add(knot);
+                        registerPart(wallParts, knot, kp[1], 0.4);
+                    }
+                });
 
-                const slopeR = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.24, 5.75), roofMat);
-                slopeR.position.set(1.38, 3.88, 0);
-                slopeR.rotation.z = -0.56;
-                slopeR.castShadow = true;
-                addOutline(slopeR, 0.02, true);
-                g.add(slopeR);
-                registerPart(roofParts, slopeR, 3.88, 1.6);
-
-                const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 5.9), beamMat);
-                ridge.position.set(0, 4.72, 0);
+                // 4) Charpente en branches et toit épais en feuilles superposées
+                const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 4.75, 6), barkDark);
+                ridge.position.set(0, 3.85, 0);
+                ridge.rotation.x = Math.PI / 2;
+                ridge.castShadow = true;
+                addOutline(ridge, 0.035, true);
                 g.add(ridge);
-                registerPart(roofParts, ridge, 4.72, 1.8);
+                registerPart(roofParts, ridge, 3.85, 1.4);
 
-                // 4) Lit en bois confortable à l'intérieur (visible dès l'entrée)
+                // Chevrons en bois sous les feuilles
+                const rafterGeo = new THREE.CylinderGeometry(0.055, 0.068, 2.95, 5);
+                for (let i = 0; i < 6; i++) {
+                    const rz = -1.95 + i * 0.78;
+                    [-1, 1].forEach(side => {
+                        const raf = new THREE.Mesh(rafterGeo, barkMid);
+                        raf.position.set(side * 1.12, 3.12, rz);
+                        raf.rotation.z = side * 0.68;
+                        g.add(raf);
+                        registerPart(roofParts, raf, 3.12, 1.4);
+                    });
+                }
+
+                // Couches de grandes feuilles vertes/olives qui couvrent le toit
+                const leafClusterGeo = new THREE.BoxGeometry(1.18, 0.22, 1.05);
+                for (let side = -1; side <= 1; side += 2) {
+                    for (let row = 0; row < 3; row++) {
+                        for (let col = 0; col < 5; col++) {
+                            const frac = row / 2;
+                            const lx = side * (0.48 + frac * 1.42);
+                            const ly = 3.72 - frac * 1.05 + ((col + row) % 2) * 0.05;
+                            const lz = -1.95 + col * 0.96 + (row % 2) * 0.14;
+                            const leaf = new THREE.Mesh(leafClusterGeo, leafMats[(row * 5 + col + (side > 0 ? 2 : 0)) % leafMats.length]);
+                            leaf.position.set(lx, ly, lz);
+                            leaf.rotation.set(((col % 3) - 1) * 0.07, ((row + col) % 3 - 1) * 0.12, side * -0.68);
+                            leaf.scale.set(0.95 + (col % 2) * 0.18, 0.85 + (row % 2) * 0.35, 1.0 + ((row + col) % 2) * 0.16);
+                            leaf.castShadow = true;
+                            addOutline(leaf, 0.03, true);
+                            g.add(leaf);
+                            registerPart(roofParts, leaf, ly, 1.5);
+                        }
+                    }
+                }
+
+                // 5) Paillasse au sol (paille tressée et oreiller en fibres roulées, directement posée par terre)
                 const bedGroup = new THREE.Group();
-                bedGroup.position.set(0.95, 0.38, -1.05);
+                bedGroup.position.set(0.75, 0.10, -0.92);
 
-                const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.24, 2.25), beamMat);
-                bedFrame.position.y = 0.28;
-                addOutline(bedFrame, 0.03, true);
-                bedGroup.add(bedFrame);
+                const strawBase = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, 2.15), strawMats[0]);
+                strawBase.position.y = 0.07;
+                strawBase.receiveShadow = true;
+                addOutline(strawBase, 0.035, true);
+                bedGroup.add(strawBase);
 
-                [[-0.68, -1.0], [0.68, -1.0], [-0.68, 1.0], [0.68, 1.0]].forEach(lp => {
-                    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.16), beamMat);
-                    leg.position.set(lp[0], 0.16, lp[1]);
-                    bedGroup.add(leg);
+                // Petits brins/faisceaux de paille sur les bords pour un aspect naturel
+                const tuftGeo = new THREE.BoxGeometry(0.32, 0.07, 0.72);
+                for (let i = 0; i < 10; i++) {
+                    const tuft = new THREE.Mesh(tuftGeo, strawMats[(i + 1) % strawMats.length]);
+                    const side = i % 2 === 0 ? -1 : 1;
+                    tuft.position.set(side * (0.48 + (i % 3) * 0.08), 0.11 + (i % 2) * 0.02, -0.82 + Math.floor(i / 2) * 0.42);
+                    tuft.rotation.y = side * (0.14 + (i % 3) * 0.08);
+                    bedGroup.add(tuft);
+                }
+
+                // Deux cordes tressées tenant la paillasse
+                [-0.55, 0.55].forEach(rz => {
+                    const tie = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.05, 0.06), ropeDarkMat);
+                    tie.position.set(0, 0.14, rz);
+                    bedGroup.add(tie);
                 });
 
-                const headboard = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.85, 0.16), beamMat);
-                headboard.position.set(0, 0.62, -1.06);
-                addOutline(headboard, 0.03, true);
-                bedGroup.add(headboard);
-
-                const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.22, 2.08), makeToonMat(0xf7efe0, 'ground'));
-                mattress.position.y = 0.48;
-                bedGroup.add(mattress);
-
-                const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.26, 1.38), makeToonMat(0xc8553d, 'ground'));
-                blanket.position.set(0, 0.52, 0.36);
-                addOutline(blanket, 0.025, true);
-                bedGroup.add(blanket);
-
-                const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.18, 0.48), makeToonMat(0xfff9ee, 'ground'));
-                pillow.position.set(0, 0.64, -0.68);
+                // Petit coussin roulé en paille/tissu clair
+                const pillow = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.12, 10), makeToonMat(0xf0e4c2, 'ground'));
+                pillow.rotation.z = Math.PI / 2;
+                pillow.position.set(0, 0.21, -0.78);
+                addOutline(pillow, 0.03, true);
                 bedGroup.add(pillow);
 
                 if (animateBuild) bedGroup.scale.setScalar(0.001);
                 g.add(bedGroup);
 
-                // Lanterne intérieure chaleureuse
+                // Petite lanterne / braise douce suspendue à une branche pour voir l'intérieur la nuit
                 const lanternGlobe = new THREE.Mesh(
-                    new THREE.SphereGeometry(0.18, 10, 8),
-                    new THREE.MeshBasicMaterial({ color: 0xffdf80 })
+                    new THREE.SphereGeometry(0.14, 10, 8),
+                    new THREE.MeshBasicMaterial({ color: 0xffd570 })
                 );
-                lanternGlobe.position.set(-1.35, 2.55, -1.35);
+                lanternGlobe.position.set(-1.15, 2.25, -1.05);
                 g.add(lanternGlobe);
 
-                const lanternLight = new THREE.PointLight(0xffb55a, animateBuild ? 0 : 2.1, 16, 1.4);
-                lanternLight.position.set(-0.9, 2.35, -0.8);
+                const lanternLight = new THREE.PointLight(0xffb152, animateBuild ? 0 : 1.95, 14, 1.4);
+                lanternLight.position.set(-0.75, 2.05, -0.65);
                 g.add(lanternLight);
 
                 scene.add(g);
@@ -5661,13 +5743,14 @@
                     mineTarget = null;
                     pickTimer = 0;
                     pickupTimer = 0;
-                    const inPt = cabinLocalToWorld(activeCabin, -0.45, 0.35);
+                    const inPt = cabinLocalToWorld(activeCabin, -0.55, 0.35);
                     player.x = inPt.x;
                     player.z = inPt.z;
-                    player.y = activeCabin.y + 0.38 + PLAYER_FOOT_OFFSET;
+                    player.y = activeCabin.y + 0.10 + PLAYER_FOOT_OFFSET;
                     player.rotY = activeCabin.rotY + Math.PI * 0.72;
                     showToast('À l’abri dans la cabane !');
                 }
+                syncToolVisuals();
                 if (btnCabinLabel) btnCabinLabel.textContent = activeCabin ? 'Sortir' : 'Entrer';
                 if (btnCabinSleep) btnCabinSleep.classList.toggle('hidden', !activeCabin);
                 if (btnCabinSleep) btnCabinSleep.classList.toggle('flex', !!activeCabin);
@@ -5677,23 +5760,23 @@
                 if (!activeCabin) return;
                 isSleepingOnBed = !isSleepingOnBed;
                 if (isSleepingOnBed) {
-                    const bedPt = cabinLocalToWorld(activeCabin, 0.95, -0.85);
+                    const bedPt = cabinLocalToWorld(activeCabin, 0.75, -0.82);
                     player.x = bedPt.x;
                     player.z = bedPt.z;
-                    player.y = activeCabin.y + 0.98 + PLAYER_FOOT_OFFSET;
+                    player.y = activeCabin.y + 0.24 + PLAYER_FOOT_OFFSET;
                     player.rotY = activeCabin.rotY;
                     // Si c'est la nuit ou sous la pluie, fait passer doucement au beau matin
                     if (dayTime < 0.28 || dayTime > 0.72) {
                         dayTime = 0.36;
                     }
-                    happyTimer = 2.0;
                     showToast('Bonne nuit !');
                 } else {
-                    const inPt = cabinLocalToWorld(activeCabin, -0.45, 0.35);
+                    const inPt = cabinLocalToWorld(activeCabin, -0.55, 0.35);
                     player.x = inPt.x;
                     player.z = inPt.z;
-                    player.y = activeCabin.y + 0.38 + PLAYER_FOOT_OFFSET;
+                    player.y = activeCabin.y + 0.10 + PLAYER_FOOT_OFFSET;
                 }
+                syncToolVisuals();
                 if (btnCabinSleepLabel) btnCabinSleepLabel.textContent = isSleepingOnBed ? 'Se lever' : 'Dormir';
             }
 
@@ -6507,10 +6590,11 @@
             }
 
             function syncToolVisuals() {
-                equippedAxe.visible = equippedTool === 'axe';
-                equippedPickaxe.visible = equippedTool === 'pickaxe';
-                equippedStaff.visible = equippedTool === 'staff';
-                equippedSpear.visible = equippedTool === 'spear';
+                const showTool = !isSleepingOnBed;
+                equippedAxe.visible = showTool && equippedTool === 'axe';
+                equippedPickaxe.visible = showTool && equippedTool === 'pickaxe';
+                equippedStaff.visible = showTool && equippedTool === 'staff';
+                equippedSpear.visible = showTool && equippedTool === 'spear';
                 updateItemButton();
             }
 
@@ -6980,27 +7064,28 @@
                     if (isSleepingOnBed) {
                         if (mag > 0.3 || keys.jump) {
                             isSleepingOnBed = false;
-                            const inPt = cabinLocalToWorld(activeCabin, -0.45, 0.35);
+                            const inPt = cabinLocalToWorld(activeCabin, -0.55, 0.35);
                             player.x = inPt.x;
                             player.z = inPt.z;
-                            player.y = activeCabin.y + 0.38 + PLAYER_FOOT_OFFSET;
+                            player.y = activeCabin.y + 0.10 + PLAYER_FOOT_OFFSET;
+                            syncToolVisuals();
                         } else {
                             inX = 0; inZ = 0;
                         }
                     } else {
-                        // Maintient le personnage confortablement à l'intérieur sur le plancher de la cabane
+                        // Maintient le personnage confortablement à l'intérieur sur le sol de la cabane
                         const dxC = player.x - activeCabin.x;
                         const dzC = player.z - activeCabin.z;
                         const cosR = Math.cos(-activeCabin.rotY);
                         const sinR = Math.sin(-activeCabin.rotY);
                         let lx = dxC * cosR + dzC * sinR;
                         let lz = -dxC * sinR + dzC * cosR;
-                        lx = Math.max(-1.65, Math.min(1.65, lx));
-                        lz = Math.max(-1.55, Math.min(1.85, lz));
+                        lx = Math.max(-1.5, Math.min(1.5, lx));
+                        lz = Math.max(-1.45, Math.min(1.65, lz));
                         const wp = cabinLocalToWorld(activeCabin, lx, lz);
                         player.x = wp.x;
                         player.z = wp.z;
-                        player.y = activeCabin.y + 0.38 + PLAYER_FOOT_OFFSET;
+                        player.y = activeCabin.y + 0.10 + PLAYER_FOOT_OFFSET;
                         player.vy = 0;
                         player.grounded = true;
                     }
@@ -7652,26 +7737,51 @@
                     lid.visible = blinkAmount > 0.03;
                 });
 
-                // Animation allongée détendue sur le lit de la cabane
+                // Animation allongée sur le côté sur la paillasse (sans outil à la main, yeux fermés)
                 const sleepTarget = isSleepingOnBed ? 1 : 0;
-                sleepProgress += (sleepTarget - sleepProgress) * Math.min(1, dt * 4.5);
-                if (sleepProgress < 0.005 && !isSleepingOnBed) sleepProgress = 0;
+                sleepProgress += (sleepTarget - sleepProgress) * Math.min(1, dt * 3.6);
+                if (sleepProgress < 0.005 && !isSleepingOnBed) {
+                    sleepProgress = 0;
+                    playerBody.rotation.z = 0;
+                }
                 if (sleepProgress > 0.005) {
                     const sl = sleepProgress * sleepProgress * (3 - 2 * sleepProgress);
+                    const sleepBreath = Math.sin(elapsed * 1.65) * 0.028 * sl;
                     playerBody.rotation.x = -sl * (Math.PI * 0.48);
-                    playerBody.position.y = -sl * 0.35;
-                    leftArm.shoulder.rotation.x = sl * 0.22;
-                    rightArm.shoulder.rotation.x = sl * 0.22;
-                    leftArm.elbow.rotation.x = -sl * 0.35;
-                    rightArm.elbow.rotation.x = -sl * 0.35;
-                    leftLeg.hip.rotation.x = 0;
-                    rightLeg.hip.rotation.x = 0;
-                    leftLeg.knee.rotation.x = sl * 0.12;
-                    rightLeg.knee.rotation.x = sl * 0.12;
+                    playerBody.rotation.z = sl * 1.28;
+                    playerBody.position.y = -sl * 0.90 + sleepBreath;
+                    torsoPivot.rotation.x = -sl * 0.12 + sleepBreath * 0.8;
+                    torsoPivot.rotation.z = sl * 0.08;
+                    // Bras repliés près de la poitrine / du coussin
+                    leftArm.shoulder.rotation.x = -sl * 0.88;
+                    rightArm.shoulder.rotation.x = -sl * 0.68;
+                    leftArm.shoulder.rotation.z = sl * 0.18;
+                    rightArm.shoulder.rotation.z = -sl * 0.18;
+                    leftArm.elbow.rotation.x = -sl * 0.95;
+                    rightArm.elbow.rotation.x = -sl * 1.05;
+                    // Jambes légèrement repliées en position fœtale sur le côté
+                    leftLeg.hip.rotation.x = -sl * 0.52;
+                    rightLeg.hip.rotation.x = -sl * 0.68;
+                    leftLeg.knee.rotation.x = sl * 0.78;
+                    rightLeg.knee.rotation.x = sl * 0.92;
+                    // Force les paupières complètement fermées pendant le sommeil
+                    eyelidMeshes.forEach(lid => {
+                        lid.scale.y = 0.01 + Math.max(blinkAmount, sl) * 1.28;
+                        lid.visible = true;
+                    });
+                } else {
+                    playerBody.rotation.z = 0;
                 }
 
                 // Expressions faciales dynamiques
-                if (happyTimer > 0 || sitProgress > 0.25 || sleepProgress > 0.25) {
+                if (sleepProgress > 0.25) {
+                    // Visage paisible endormi, léger sourire serein
+                    browMeshes[0].position.y = 0.51; browMeshes[1].position.y = 0.51;
+                    browMeshes[0].rotation.z = 1.44; browMeshes[1].rotation.z = -1.44;
+                    eyeMeshes.forEach(e => e.scale.set(0.92, 1.18, 0.52));
+                    mouthGroup.scale.set(1.02, 0.20, 1.0);
+                    upperTeeth.visible = false; lowerTeeth.visible = false;
+                } else if (happyTimer > 0 || sitProgress > 0.25) {
                     if (happyTimer > 0) happyTimer -= dt;
                     browMeshes[0].position.y = 0.55; browMeshes[1].position.y = 0.55;
                     browMeshes[0].rotation.z = 1.48; browMeshes[1].rotation.z = -1.48;

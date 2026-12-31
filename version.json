@@ -1,5 +1,5 @@
 {
-  "version": "2.12.0",
-  "updatedAt": "2026-12-31T01:49:00Z",
-  "notes": "Ressources illimitées pour le développement (∞) et ajout de la cabane en bois fabricable avec mode placement, animation de construction, intérieur ouvert avec lit, lanterne chaude, popup Entrer/Sortir et bouton Dormir pour s'abriter la nuit ou sous la pluie."
+  "version": "2.13.0",
+  "updatedAt": "2026-12-31T01:57:00Z",
+  "notes": "Cabane rudimentaire en branches et bouts de bois, toit de feuilles, corde tressée tout autour, paillasse au sol et animation du personnage qui se couche sur le côté, les yeux fermés et sans outil à la main."
 }
