@@ -6035,8 +6035,12 @@
                             lj.rotY = Math.atan2(dx, dz);
                             lj.chopProgress += dt;
                             lj.woodTimer += dt;
+                            const prevSwingLj = Math.sin(lj.animTime);
                             lj.animTime += dt * 7.8;
                             const swing = Math.sin(lj.animTime);
+                            if (prevSwingLj < 0 && swing >= 0 && pd < 24) {
+                                playWoodChopSound(Math.max(0.08, (1 - pd / 24) * 0.65));
+                            }
                             r.rArm.shoulder.rotation.x = -1.45;
                             r.lArm.shoulder.rotation.x = -1.45;
                             r.rArm.shoulder.rotation.y = swing * 0.72;
@@ -6066,6 +6070,7 @@
                         const d = Math.hypot(dx, dz);
                         if (d < 1.0) {
                             spawnDust(dropX, getHeight(dropX, dropZ) + 0.35, dropZ, 0.85);
+                            if (pd < 18) playWoodPickupSound();
                             lj.state = 'idle';
                             lj.stateTimer = 2.0 + Math.random() * 1.4;
                             lj.happyTimer = 1.2;
@@ -7550,6 +7555,7 @@
                     return;
                 }
                 happyTimer = 1.4;
+                playCraftSound();
                 syncToolVisuals();
                 updateInventoryUI();
             }
@@ -8387,12 +8393,15 @@
                 });
             }
 
-            // --- Audio procédural spatialisé (Web Audio API, zéro fichier externe) ---
+            // --- Audio procédural réaliste & spatialisé (Web Audio API, zéro fichier externe) ---
             let audioCtx = null;
+            let sfxNoiseBuf = null;
             let windGain = null, windFilter = null;
             let rainGain = null, waveGain = null;
             let audioReady = false;
             let ambientChirpTimer = 2.5;
+            let swimSplashTimer = 0;
+            let fireCrackleTimer = 0.6;
 
             function initAmbientAudio() {
                 if (audioReady) {
@@ -8411,6 +8420,13 @@
                         const w = Math.random() * 2 - 1;
                         last = (last + 0.04 * w) / 1.04;
                         data[i] = last * 3.2;
+                    }
+
+                    // Tampon de bruit blanc pour bruitages percussifs réalistes (pas, bois, hache, pierre, eau)
+                    sfxNoiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 1.5, audioCtx.sampleRate);
+                    const wd = sfxNoiseBuf.getChannelData(0);
+                    for (let i = 0; i < wd.length; i++) {
+                        wd[i] = Math.random() * 2 - 1;
                     }
 
                     // Vent continu modulé par l'altitude et la météo
@@ -8444,30 +8460,213 @@
                 } catch (e) { audioReady = false; }
             }
 
-            function playFootstepSound(surface, isSprint, inCaveMode) {
-                if (!audioReady || !audioCtx || audioCtx.state !== 'running') return;
-                const now = audioCtx.currentTime;
-                const osc = audioCtx.createOscillator();
-                const g = audioCtx.createGain();
-                const vol = (isSprint ? 0.095 : 0.055) * (inCaveMode ? 1.25 : 1.0);
-                if (surface === 'water') {
-                    osc.type = 'triangle'; osc.frequency.setValueAtTime(220, now);
-                    osc.frequency.exponentialRampToValueAtTime(95, now + 0.14);
-                } else if (surface === 'rock' || inCaveMode) {
-                    osc.type = 'square'; osc.frequency.setValueAtTime(inCaveMode ? 135 : 175, now);
-                    osc.frequency.exponentialRampToValueAtTime(60, now + (inCaveMode ? 0.13 : 0.06));
-                } else if (surface === 'sand' || surface === 'snow') {
-                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(surface === 'snow' ? 280 : 190, now);
-                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.08);
-                } else {
-                    osc.type = 'sine'; osc.frequency.setValueAtTime(115, now);
-                    osc.frequency.exponentialRampToValueAtTime(52, now + 0.065);
+            function canPlaySfx() {
+                return audioReady && audioCtx && sfxNoiseBuf && audioCtx.state === 'running';
+            }
+
+            function playNoiseBurst(start, duration, filterType, freqStart, freqEnd, q, gainPeak) {
+                const src = audioCtx.createBufferSource();
+                src.buffer = sfxNoiseBuf;
+                const offset = Math.random() * 0.9;
+                const filt = audioCtx.createBiquadFilter();
+                filt.type = filterType;
+                filt.Q.value = q;
+                filt.frequency.setValueAtTime(freqStart, start);
+                if (freqEnd && freqEnd !== freqStart) {
+                    filt.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), start + duration);
                 }
-                g.gain.setValueAtTime(vol, now);
-                g.gain.exponentialRampToValueAtTime(0.001, now + (inCaveMode ? 0.16 : 0.09));
-                osc.connect(g).connect(audioCtx.destination);
-                osc.start(now);
-                osc.stop(now + (inCaveMode ? 0.18 : 0.11));
+                const g = audioCtx.createGain();
+                g.gain.setValueAtTime(0.0001, start);
+                g.gain.linearRampToValueAtTime(gainPeak, start + Math.min(0.012, duration * 0.25));
+                g.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+                src.connect(filt).connect(g).connect(audioCtx.destination);
+                src.start(start, offset, duration + 0.02);
+                src.stop(start + duration + 0.03);
+            }
+
+            function playFootstepSound(surface, isSprint, inCaveMode) {
+                if (!canPlaySfx()) return;
+                const now = audioCtx.currentTime;
+                const rnd = 0.9 + Math.random() * 0.22;
+                const sprintBoost = isSprint ? 1.45 : 1.0;
+
+                const triggerOne = (t, volScale) => {
+                    const osc = audioCtx.createOscillator();
+                    const og = audioCtx.createGain();
+                    osc.type = 'sine';
+                    if (surface === 'water') {
+                        osc.frequency.setValueAtTime(165 * rnd, t);
+                        osc.frequency.exponentialRampToValueAtTime(68, t + 0.11);
+                        og.gain.setValueAtTime(0.055 * sprintBoost * volScale, t);
+                        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+                        osc.connect(og).connect(audioCtx.destination);
+                        osc.start(t); osc.stop(t + 0.13);
+                        playNoiseBurst(t, 0.22, 'bandpass', 620 * rnd, 280, 1.2, 0.13 * sprintBoost * volScale);
+                        playNoiseBurst(t + 0.04, 0.16, 'highpass', 1800 * rnd, 1100, 0.8, 0.045 * sprintBoost * volScale);
+                    } else if (surface === 'rock' || inCaveMode) {
+                        osc.frequency.setValueAtTime(195 * rnd, t);
+                        osc.frequency.exponentialRampToValueAtTime(75, t + 0.055);
+                        og.gain.setValueAtTime(0.07 * sprintBoost * volScale, t);
+                        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
+                        osc.connect(og).connect(audioCtx.destination);
+                        osc.start(t); osc.stop(t + 0.075);
+                        playNoiseBurst(t, 0.075, 'bandpass', 1400 * rnd, 700, 1.8, 0.095 * sprintBoost * volScale);
+                    } else if (surface === 'snow') {
+                        osc.frequency.setValueAtTime(125 * rnd, t);
+                        osc.frequency.exponentialRampToValueAtTime(52, t + 0.06);
+                        og.gain.setValueAtTime(0.04 * sprintBoost * volScale, t);
+                        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+                        osc.connect(og).connect(audioCtx.destination);
+                        osc.start(t); osc.stop(t + 0.08);
+                        playNoiseBurst(t, 0.14, 'bandpass', 2800 * rnd, 1600, 1.4, 0.09 * sprintBoost * volScale);
+                        playNoiseBurst(t + 0.03, 0.09, 'highpass', 3600 * rnd, 2400, 1.0, 0.035 * sprintBoost * volScale);
+                    } else if (surface === 'sand') {
+                        osc.frequency.setValueAtTime(105 * rnd, t);
+                        osc.frequency.exponentialRampToValueAtTime(48, t + 0.075);
+                        og.gain.setValueAtTime(0.05 * sprintBoost * volScale, t);
+                        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
+                        osc.connect(og).connect(audioCtx.destination);
+                        osc.start(t); osc.stop(t + 0.095);
+                        playNoiseBurst(t, 0.15, 'bandpass', 1800 * rnd, 950, 1.0, 0.075 * sprintBoost * volScale);
+                    } else {
+                        osc.frequency.setValueAtTime(102 * rnd, t);
+                        osc.frequency.exponentialRampToValueAtTime(44, t + 0.065);
+                        og.gain.setValueAtTime(0.075 * sprintBoost * volScale, t);
+                        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+                        osc.connect(og).connect(audioCtx.destination);
+                        osc.start(t); osc.stop(t + 0.085);
+                        playNoiseBurst(t, 0.11, 'bandpass', 950 * rnd, 480, 0.9, 0.085 * sprintBoost * volScale);
+                    }
+                };
+                triggerOne(now, 1.0);
+                if (inCaveMode) triggerOne(now + 0.145, 0.28);
+            }
+
+            function playWoodChopSound(volume) {
+                if (!canPlaySfx()) return;
+                const vol = Math.max(0.05, Math.min(1.0, volume !== undefined ? volume : 1.0));
+                const now = audioCtx.currentTime;
+                const rnd = 0.88 + Math.random() * 0.26;
+                const osc = audioCtx.createOscillator();
+                const og = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(175 * rnd, now);
+                osc.frequency.exponentialRampToValueAtTime(62 * rnd, now + 0.095);
+                og.gain.setValueAtTime(0.24 * vol, now);
+                og.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+                osc.connect(og).connect(audioCtx.destination);
+                osc.start(now); osc.stop(now + 0.13);
+                playNoiseBurst(now, 0.065, 'bandpass', 1650 * rnd, 580, 1.6, 0.22 * vol);
+                playNoiseBurst(now + 0.018, 0.09, 'bandpass', 2700 * rnd, 1200, 2.2, 0.09 * vol);
+            }
+
+            function playTreeFallSound() {
+                if (!canPlaySfx()) return;
+                const now = audioCtx.currentTime;
+                playNoiseBurst(now, 0.28, 'bandpass', 920, 420, 2.4, 0.16);
+                const tHit = now + 0.55;
+                const osc = audioCtx.createOscillator();
+                const og = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(76, tHit);
+                osc.frequency.exponentialRampToValueAtTime(28, tHit + 0.34);
+                og.gain.setValueAtTime(0.32, tHit);
+                og.gain.exponentialRampToValueAtTime(0.0001, tHit + 0.38);
+                osc.connect(og).connect(audioCtx.destination);
+                osc.start(tHit); osc.stop(tHit + 0.40);
+                playNoiseBurst(tHit, 0.42, 'lowpass', 480, 120, 0.9, 0.22);
+                playNoiseBurst(tHit + 0.04, 0.55, 'bandpass', 1450, 620, 0.8, 0.11);
+            }
+
+            function playWoodPickupSound() {
+                if (!canPlaySfx()) return;
+                const now = audioCtx.currentTime;
+                [0, 0.068].forEach((delay, idx) => {
+                    const t = now + delay;
+                    const osc = audioCtx.createOscillator();
+                    const og = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    const f = idx === 0 ? 225 : 290;
+                    osc.frequency.setValueAtTime(f, t);
+                    osc.frequency.exponentialRampToValueAtTime(f * 0.52, t + 0.065);
+                    og.gain.setValueAtTime(0.14, t);
+                    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+                    osc.connect(og).connect(audioCtx.destination);
+                    osc.start(t); osc.stop(t + 0.085);
+                    playNoiseBurst(t, 0.045, 'bandpass', 1200 + idx * 320, 650, 2.2, 0.08);
+                });
+            }
+
+            function playPickaxeSound(isIron, volume) {
+                if (!canPlaySfx()) return;
+                const vol = Math.max(0.05, Math.min(1.0, volume !== undefined ? volume : 1.0));
+                const now = audioCtx.currentTime;
+                const rnd = 0.9 + Math.random() * 0.24;
+                playNoiseBurst(now, 0.085, 'highpass', 2100 * rnd, 1200, 1.2, 0.16 * vol);
+                const baseFreq = (isIron ? 2280 : 1480) * rnd;
+                [baseFreq, baseFreq * 1.48].forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const og = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + (isIron ? 0.26 : 0.11));
+                    og.gain.setValueAtTime((isIron ? 0.12 : 0.065) * (idx === 0 ? 1 : 0.55) * vol, now);
+                    og.gain.exponentialRampToValueAtTime(0.0001, now + (isIron ? 0.28 : 0.13));
+                    osc.connect(og).connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + (isIron ? 0.30 : 0.15));
+                });
+            }
+
+            function playJumpSound() {
+                if (!canPlaySfx()) return;
+                const now = audioCtx.currentTime;
+                playNoiseBurst(now, 0.14, 'bandpass', 340, 760, 1.1, 0.065);
+            }
+
+            function playSwimSplashSound() {
+                if (!canPlaySfx()) return;
+                const now = audioCtx.currentTime;
+                const rnd = 0.88 + Math.random() * 0.24;
+                playNoiseBurst(now, 0.28, 'bandpass', 460 * rnd, 920 * rnd, 1.1, 0.10);
+                playNoiseBurst(now + 0.05, 0.22, 'lowpass', 580 * rnd, 220, 0.9, 0.075);
+            }
+
+            function playHarvestSound() {
+                if (!canPlaySfx()) return;
+                const now = audioCtx.currentTime;
+                playNoiseBurst(now, 0.11, 'bandpass', 2200, 1100, 1.1, 0.085);
+                const osc = audioCtx.createOscillator();
+                const og = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now + 0.02);
+                osc.frequency.exponentialRampToValueAtTime(780, now + 0.10);
+                og.gain.setValueAtTime(0.065, now + 0.02);
+                og.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+                osc.connect(og).connect(audioCtx.destination);
+                osc.start(now + 0.02); osc.stop(now + 0.14);
+            }
+
+            function playCraftSound() {
+                if (!canPlaySfx()) return;
+                const now = audioCtx.currentTime;
+                playNoiseBurst(now, 0.05, 'bandpass', 1100, 620, 1.8, 0.11);
+                [440, 554.37, 659.25].forEach((freq, idx) => {
+                    const t = now + idx * 0.055;
+                    const osc = audioCtx.createOscillator();
+                    const og = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, t);
+                    og.gain.setValueAtTime(0.08, t);
+                    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+                    osc.connect(og).connect(audioCtx.destination);
+                    osc.start(t); osc.stop(t + 0.24);
+                });
+            }
+
+            function playFireCrackle(vol) {
+                if (!canPlaySfx()) return;
+                const now = audioCtx.currentTime;
+                playNoiseBurst(now, 0.028 + Math.random() * 0.022, 'highpass', 2400 + Math.random() * 1400, 1500, 1.8, 0.055 * vol);
             }
 
             function playAmbientChirp(isNight) {
@@ -8812,6 +9011,11 @@
                 }
 
                 if (isSwimming) {
+                    swimSplashTimer -= dt;
+                    if (player.speed > 0.25 && swimSplashTimer <= 0) {
+                        swimSplashTimer = 0.62 + Math.random() * 0.14;
+                        playSwimSplashSound();
+                    }
                     // Poussée d'Archimède synchronisée avec la vraie vague (surface mobile)
                     const submerged = Math.max(0, Math.min(1.35, (swimTargetY + 0.55 - player.y) / 1.10));
                     const buoyancyAccel = submerged * 18.8; // équilibre naturel autour de swimTargetY contre g = 9.81
@@ -8846,6 +9050,7 @@
                     const groundY = terrainY + PLAYER_FOOT_OFFSET;
                     if (gameStarted && keys.jump && player.grounded) {
                         player.vy = 6.2;
+                        playJumpSound();
                         player.grounded = false;
                         spawnDust(player.x, terrainY, player.z, 1.2);
                     }
@@ -8978,6 +9183,7 @@
                             showToast('Pioche équipée !');
                         } else if (pickupKind === 'pebble' && pickupPebble && !pickupPebble.collected) {
                             pickupPebble.collected = true;
+                            playHarvestSound();
                             pickupPebble.group.visible = false;
                             stoneCount += 1;
                             updateInventoryUI();
@@ -9020,6 +9226,7 @@
                     }
                     if (p >= 0.52 && !pickGranted && pickTarget && pickTarget.hasItems) {
                         pickGranted = true;
+                        playHarvestSound();
                         pickTarget.hasItems = false;
                         pickTarget.regrowTimer = REGROW_DURATION;
                         pickTarget.meshes.forEach(m => { m.visible = false; });
@@ -9074,9 +9281,13 @@
                             chopProgress = 0;
                             chopSwingTime = 0;
                         }
+                        const prevChopSwing = Math.sin(chopSwingTime);
                         chopProgress += dt;
                         chopSwingTime += dt * 7.5;
                         const swing = Math.sin(chopSwingTime);
+                        if (prevChopSwing < 0 && swing >= 0) {
+                            playWoodChopSound(1.0);
+                        }
                         rightArm.shoulder.rotation.x = -1.35;
                         leftArm.shoulder.rotation.x = -1.35;
                         rightArm.shoulder.rotation.y = swing * 0.75;
@@ -9103,6 +9314,8 @@
                                 dirZ: -Math.cos(player.rotY)
                             });
                             spawnDust(found.x, getHeight(found.x, found.z), found.z, 1.8);
+                            playTreeFallSound();
+                            playWoodPickupSound();
                             showWoodPopup(amount);
                             chopTarget = null;
                             chopProgress = 0;
@@ -9158,6 +9371,7 @@
                         foundMine.group.rotation.z = Math.sin(mineSwingTime * 2) * 0.04;
                         if (prevSwing < 0 && swing >= 0) {
                             spawnDust(foundMine.x, getHeight(foundMine.x, foundMine.z) + 0.7, foundMine.z, 0.9);
+                            playPickaxeSound(foundMine.type === 'iron', 1.0);
                         }
 
                         if (mineProgress >= MINE_DURATION) {
@@ -10255,6 +10469,23 @@
                             if (ambientChirpTimer <= 0) {
                                 ambientChirpTimer = (nightFactor > 0.5 ? 1.8 : 3.2) + Math.random() * 4.5;
                                 playAmbientChirp(nightFactor > 0.5);
+                            }
+                            let fireNearVol = (equippedTorch && equippedTorch.visible) ? 0.35 : (activeCabin ? 0.45 : 0);
+                            if (fireNearVol < 1) {
+                                for (let ci = 0; ci < campfires.length; ci++) {
+                                    const cf = campfires[ci];
+                                    if (cf.buildProgress >= 0.85) {
+                                        const cd = Math.hypot(player.x - cf.group.position.x, player.z - cf.group.position.z);
+                                        if (cd < 12) fireNearVol = Math.max(fireNearVol, (1 - cd / 12) * 0.9);
+                                    }
+                                }
+                            }
+                            if (fireNearVol > 0.05) {
+                                fireCrackleTimer -= dt;
+                                if (fireCrackleTimer <= 0) {
+                                    fireCrackleTimer = 0.14 + Math.random() * 0.38;
+                                    playFireCrackle(fireNearVol);
+                                }
                             }
                         }
                     }

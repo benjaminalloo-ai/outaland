@@ -1,5 +1,5 @@
 {
-  "version": "2.21.0",
-  "updatedAt": "2026-12-31T03:41:00Z",
-  "notes": "Ajout de la personnalisation du personnage depuis la page de démarrage (pelage, peau, nez, coiffure, bandeau, rotation 3D et sauvegarde) ou jouer directement avec Outa par défaut (V1 & V2)."
+  "version": "2.22.0",
+  "updatedAt": "2026-12-31T09:50:00Z",
+  "notes": "Ajout de bruitages procéduraux réalistes dans la V1 et la V2 : pas par surface (herbe, sable, neige, roche avec écho en grotte, eau), hache dans le bois, chute d’arbre, bûches, pioche (pierre/fer), cueillette, saut, nage, fabrication et crépitement du feu."
 }
