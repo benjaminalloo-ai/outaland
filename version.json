@@ -1,5 +1,5 @@
 {
-  "version": "2.5.0",
-  "updatedAt": "2026-12-31T00:37:00Z",
-  "notes": "Réalisme façon GTA : cycle jour/nuit continu avec étoiles et lune, météo dynamique (pluie, vent, sol mouillé, éclairs), shader de terrain par pente, herbe dense réactive au passage, audio procédural (pas selon le sol, vent, vagues, pluie, oiseaux/criquets), caméra dynamique (FOV sprint, balancement, secousse), traces sable/neige, éclaboussures 3D, animaux qui fuient et oiseaux planeurs."
+  "version": "2.5.1",
+  "updatedAt": "2026-12-31T00:40:00Z",
+  "notes": "Suppression de l'herbe dense réactive (InstancedMesh) autour du joueur."
 }

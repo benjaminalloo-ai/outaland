@@ -5482,30 +5482,6 @@
             rainPoints.visible = false;
             scene.add(rainPoints);
 
-            // --- Herbe haute dense et réactive autour du joueur (InstancedMesh) ---
-            const RG_COUNT = 340;
-            const rgGeo = new THREE.ConeGeometry(0.11, 0.85, 4);
-            rgGeo.translate(0, 0.42, 0);
-            const rgMat = new THREE.MeshStandardMaterial({ color: 0x5c9644, roughness: 0.88, side: THREE.DoubleSide });
-            const reactiveGrass = new THREE.InstancedMesh(rgGeo, rgMat, RG_COUNT);
-            reactiveGrass.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-            const rgData = [];
-            const rgDummy = new THREE.Object3D();
-            for (let i = 0; i < RG_COUNT; i++) {
-                const ang = Math.random() * Math.PI * 2;
-                const rad = 2.0 + Math.sqrt(Math.random()) * 24.0;
-                rgData.push({
-                    ox: Math.cos(ang) * rad,
-                    oz: Math.sin(ang) * rad,
-                    phase: Math.random() * Math.PI * 2,
-                    scaleY: 0.72 + Math.random() * 0.68,
-                    yaw: Math.random() * Math.PI * 2,
-                    bendX: 0,
-                    bendZ: 0
-                });
-            }
-            scene.add(reactiveGrass);
-
             // --- Éclaboussures 3D d'eau ---
             const waterSplashes = [];
             const splashGeo = new THREE.SphereGeometry(0.14, 5, 4);
@@ -6943,43 +6919,6 @@
                             rp.setXYZ(i, rx, ry, rz);
                         }
                         rp.needsUpdate = true;
-                    }
-
-                    // --- 2. Herbe haute dense et réactive autour du joueur (InstancedMesh) ---
-                    reactiveGrass.visible = activeTunnel === null;
-                    if (reactiveGrass.visible) {
-                        for (let i = 0; i < RG_COUNT; i++) {
-                            const g = rgData[i];
-                            const gx = Math.floor((player.x + g.ox) / 2) * 2 + (g.ox % 2);
-                            const gz = Math.floor((player.z + g.oz) / 2) * 2 + (g.oz % 2);
-                            const gy = getRenderedGroundY(gx, gz);
-                            const w = getRegionWeights(gx, gz);
-                            const grassy = (w.valley + w.lagoon * 0.8 + w.geothermal * 0.25) > 0.35 && gy > WATER_LEVEL + 0.4 && gy < 62 && getTerrainSlope(gx, gz) < 0.65;
-                            if (!grassy) {
-                                rgDummy.scale.set(0.001, 0.001, 0.001);
-                                rgDummy.updateMatrix();
-                                reactiveGrass.setMatrixAt(i, rgDummy.matrix);
-                                continue;
-                            }
-                            const dx = gx - player.x;
-                            const dz = gz - player.z;
-                            const d = Math.hypot(dx, dz);
-                            if (d < 1.8 && d > 0.01) {
-                                const push = (1 - d / 1.8) * 0.85;
-                                g.bendX += ((dx / d) * push - g.bendX) * Math.min(1, dt * 10);
-                                g.bendZ += ((dz / d) * push - g.bendZ) * Math.min(1, dt * 10);
-                            } else {
-                                g.bendX *= Math.max(0, 1 - dt * 4.5);
-                                g.bendZ *= Math.max(0, 1 - dt * 4.5);
-                            }
-                            const sway = Math.sin(elapsed * (1.8 * windStrength) + g.phase + gx * 0.12) * 0.14 * windStrength;
-                            rgDummy.position.set(gx, gy - 0.06, gz);
-                            rgDummy.rotation.set(g.bendZ + sway * 0.6, g.yaw, -g.bendX + sway);
-                            rgDummy.scale.set(1, g.scaleY, 1);
-                            rgDummy.updateMatrix();
-                            reactiveGrass.setMatrixAt(i, rgDummy.matrix);
-                        }
-                        reactiveGrass.instanceMatrix.needsUpdate = true;
                     }
 
                     // --- 3. Oiseaux planeurs ---
