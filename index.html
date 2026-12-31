@@ -5595,17 +5595,60 @@
                 if (animateBuild) bedGroup.scale.setScalar(0.001);
                 g.add(bedGroup);
 
-                // Petite lanterne / braise douce suspendue à une branche pour voir l'intérieur la nuit
-                const lanternGlobe = new THREE.Mesh(
-                    new THREE.SphereGeometry(0.14, 10, 8),
-                    new THREE.MeshBasicMaterial({ color: 0xffd570 })
-                );
-                lanternGlobe.position.set(-1.15, 2.25, -1.05);
-                g.add(lanternGlobe);
+                // Petit flambeau en bois posé à côté de la paillasse (remplace la boule suspendue)
+                const torchX = -0.48;
+                const torchZ = -1.25;
+                const torchGroup = new THREE.Group();
+                torchGroup.position.set(torchX, 0.10, torchZ);
 
-                const lanternLight = new THREE.PointLight(0xffb152, animateBuild ? 0 : 1.95, 14, 1.4);
-                lanternLight.position.set(-0.75, 2.05, -0.65);
-                g.add(lanternLight);
+                const torchBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.10, 6), barkDark);
+                torchBase.position.y = 0.05;
+                addOutline(torchBase, 0.04, true);
+                torchGroup.add(torchBase);
+
+                const torchStick = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.062, 1.18, 6), barkMid);
+                torchStick.position.y = 0.62;
+                torchStick.castShadow = true;
+                addOutline(torchStick, 0.045, true);
+                torchGroup.add(torchStick);
+
+                const torchWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.062, 0.22, 7), makeToonMat(0x4b2e1b, 'bark'));
+                torchWrap.position.y = 1.18;
+                addOutline(torchWrap, 0.04, true);
+                torchGroup.add(torchWrap);
+
+                const torchOuterFlame = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.135, 0.34, 6),
+                    new THREE.MeshBasicMaterial({ color: 0xff6b1c, transparent: true, opacity: 0.92 })
+                );
+                torchOuterFlame.position.y = 1.42;
+                torchGroup.add(torchOuterFlame);
+
+                const torchInnerFlame = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.072, 0.21, 5),
+                    new THREE.MeshBasicMaterial({ color: 0xffe26a })
+                );
+                torchInnerFlame.position.y = 1.36;
+                torchGroup.add(torchInnerFlame);
+
+                const lanternLight = new THREE.PointLight(0xff9d42, animateBuild ? 0 : 2.1, 15, 1.4);
+                lanternLight.position.set(0, 1.52, 0);
+                torchGroup.add(lanternLight);
+
+                if (animateBuild) torchGroup.scale.setScalar(0.001);
+                g.add(torchGroup);
+
+                // Légère fumée du flambeau qui s'échappe vers l'ouverture arrière
+                const cabinSmokePuffs = [];
+                const csmGeo = new THREE.SphereGeometry(0.14, 6, 5);
+                const csmMat = new THREE.MeshBasicMaterial({ color: 0x7c7670, transparent: true, opacity: 0.30, depthWrite: false });
+                for (let s = 0; s < 5; s++) {
+                    const sp = new THREE.Mesh(csmGeo, csmMat);
+                    sp.position.set(torchX, 1.58, torchZ);
+                    sp.visible = !animateBuild;
+                    g.add(sp);
+                    cabinSmokePuffs.push({ mesh: sp, phase: s / 5 });
+                }
 
                 // Collisions solides autour des murs de la cabane (laissant l'ouverture de porte devant libre)
                 const cosR = Math.cos(rotY || 0), sinR = Math.sin(rotY || 0);
@@ -5639,8 +5682,14 @@
                     wallParts,
                     roofParts,
                     bedGroup,
+                    torchGroup,
+                    torchOuterFlame,
+                    torchInnerFlame,
+                    torchX,
+                    torchZ,
+                    smokePuffs: cabinSmokePuffs,
                     lanternLight,
-                    lanternGlobe,
+                    phase: Math.random() * 10,
                     buildProgress: animateBuild ? 0 : 1,
                     buildDuration: 4.0,
                     buildNotified: !animateBuild
@@ -8538,6 +8587,12 @@
                             const bedT = Math.max(0, Math.min(1, (p - 0.80) / 0.20));
                             const bedEase = 1 - Math.pow(1 - bedT, 3);
                             cb.bedGroup.scale.setScalar(Math.max(0.001, bedEase));
+                            if (cb.torchGroup) cb.torchGroup.scale.setScalar(Math.max(0.001, bedEase));
+                            if (cb.smokePuffs) {
+                                for (let s = 0; s < cb.smokePuffs.length; s++) {
+                                    cb.smokePuffs[s].mesh.visible = bedT > 0.45;
+                                }
+                            }
                             cb.lanternLight.intensity = 2.1 * bedEase;
                             if (cb.buildProgress >= 1 && !cb.buildNotified) {
                                 cb.buildNotified = true;
@@ -8545,8 +8600,23 @@
                             }
                             return;
                         }
-                        // Lueur chaleureuse vivante de la lanterne intérieure
-                        cb.lanternLight.intensity = 2.0 + Math.sin(elapsed * 3.5) * 0.16;
+                        // Flamme vacillante du flambeau et légère fumée qui s'échappe par l'arrière
+                        const tFl = 0.88 + Math.sin(elapsed * 12.5 + (cb.phase || 0)) * 0.14 + Math.cos(elapsed * 19 + (cb.phase || 0)) * 0.08;
+                        if (cb.torchOuterFlame) cb.torchOuterFlame.scale.set(0.95 + (tFl - 1) * 0.4, tFl, 0.95 + (tFl - 1) * 0.4);
+                        if (cb.torchInnerFlame) cb.torchInnerFlame.scale.set(1.0, 0.9 + Math.sin(elapsed * 15 + (cb.phase || 0)) * 0.18, 1.0);
+                        cb.lanternLight.intensity = 1.95 + Math.sin(elapsed * 11 + (cb.phase || 0)) * 0.25;
+                        if (cb.smokePuffs) {
+                            for (let s = 0; s < cb.smokePuffs.length; s++) {
+                                const sp = cb.smokePuffs[s];
+                                const cyc = (elapsed * 0.34 + sp.phase) % 1;
+                                sp.mesh.position.set(
+                                    cb.torchX + Math.sin(elapsed * 1.1 + sp.phase * 6 + (cb.phase || 0)) * (cyc * 0.28),
+                                    1.60 + cyc * 2.35,
+                                    cb.torchZ - cyc * 1.45
+                                );
+                                sp.mesh.scale.setScalar(0.65 + cyc * 1.55);
+                            }
+                        }
                     });
                     volcanoSmoke.forEach(s => {
                         s.life += dt * s.speed;
