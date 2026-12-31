@@ -1,5 +1,5 @@
 {
-  "version": "2.10.0",
-  "updatedAt": "2026-12-31T01:32:00Z",
-  "notes": "Interaction avec le feu de camp : un popup « S'asseoir » apparaît à proximité. En cliquant, le personnage s'assoit avec une animation fluide, regarde le feu et affiche un visage heureux (bouton « Se lever » ou déplacement pour repartir)."
+  "version": "2.11.0",
+  "updatedAt": "2026-12-31T01:43:00Z",
+  "notes": "Mises à jour silencieuses en arrière-plan : le Service Worker s'active automatiquement sans forcer de rechargement ni interrompre la partie."
 }
