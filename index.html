@@ -5443,7 +5443,36 @@
                 const lLeg = mkLeg(-1);
                 const rLeg = mkLeg(1);
 
-                return { root, body, torso, lArm, rArm, lLeg, rLeg, smile };
+                // Deux bouts de bois portés devant le torse lors du retour vers la cabane
+                const carriedLogs = new THREE.Group();
+                carriedLogs.position.set(0, -0.34, 0.50);
+                const logBarkMatA = makeToonMat(0x7c4e2d, 'bark');
+                const logBarkMatB = makeToonMat(0x946039, 'bark');
+                const logEndMat = makeToonMat(0xe6c794, 'ground');
+                const carryGeo = new THREE.CylinderGeometry(0.105, 0.115, 1.08, 8);
+                const capGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.02, 8);
+                [
+                    { y: -0.05, z: 0.0, ry: 0.06, mat: logBarkMatA },
+                    { y: 0.12, z: -0.04, ry: -0.08, mat: logBarkMatB }
+                ].forEach(cfg => {
+                    const lg = new THREE.Group();
+                    lg.position.set(0, cfg.y, cfg.z);
+                    lg.rotation.set(0, cfg.ry, Math.PI / 2);
+                    const cyl = new THREE.Mesh(carryGeo, cfg.mat);
+                    cyl.castShadow = true;
+                    addOutline(cyl, 0.045, true);
+                    lg.add(cyl);
+                    [-0.54, 0.54].forEach(ey => {
+                        const cap = new THREE.Mesh(capGeo, logEndMat);
+                        cap.position.y = ey;
+                        lg.add(cap);
+                    });
+                    carriedLogs.add(lg);
+                });
+                carriedLogs.visible = false;
+                torso.add(carriedLogs);
+
+                return { root, body, torso, lArm, rArm, lLeg, rLeg, smile, axe, carriedLogs };
             }
 
             function spawnLumberjack(x, z, homeCabin) {
@@ -5619,29 +5648,53 @@
                         }
                     }
 
+                    // Affiche les deux bouts de bois (et range la hache) pendant le retour vers la cabane
+                    const carrying = lj.state === 'returning';
+                    if (r.carriedLogs) r.carriedLogs.visible = carrying;
+                    if (r.axe) r.axe.visible = !carrying;
+
                     // Animation de marche ou repos si arrêté (ou en discussion proche)
                     if (isVeryClose || lj.state !== 'chopping') {
                         r.torso.rotation.y = 0;
                         if (moving && !isVeryClose) {
                             lj.animTime += dt * 7.2;
                             const sw = Math.sin(lj.animTime) * 0.55;
-                            r.lArm.shoulder.rotation.x = -sw;
-                            r.rArm.shoulder.rotation.x = sw;
-                            r.lArm.shoulder.rotation.y = 0;
-                            r.rArm.shoulder.rotation.y = 0;
-                            r.lArm.elbow.rotation.x = -0.2;
-                            r.rArm.elbow.rotation.x = -0.2;
+                            if (carrying) {
+                                // Bras repliés devant lui pour porter les deux bouts de bois
+                                r.lArm.shoulder.rotation.x = -0.92;
+                                r.rArm.shoulder.rotation.x = -0.92;
+                                r.lArm.shoulder.rotation.y = 0.22;
+                                r.rArm.shoulder.rotation.y = -0.22;
+                                r.lArm.elbow.rotation.x = -0.82;
+                                r.rArm.elbow.rotation.x = -0.82;
+                            } else {
+                                r.lArm.shoulder.rotation.x = -sw;
+                                r.rArm.shoulder.rotation.x = sw;
+                                r.lArm.shoulder.rotation.y = 0;
+                                r.rArm.shoulder.rotation.y = 0;
+                                r.lArm.elbow.rotation.x = -0.2;
+                                r.rArm.elbow.rotation.x = -0.2;
+                            }
                             r.lLeg.hip.rotation.x = sw;
                             r.rLeg.hip.rotation.x = -sw;
                             r.lLeg.knee.rotation.x = Math.max(0, -sw) * 0.65;
                             r.rLeg.knee.rotation.x = Math.max(0, sw) * 0.65;
                         } else {
-                            r.lArm.shoulder.rotation.x = 0;
-                            r.rArm.shoulder.rotation.x = isVeryClose ? -0.22 : 0;
-                            r.lArm.shoulder.rotation.y = 0;
-                            r.rArm.shoulder.rotation.y = 0;
-                            r.lArm.elbow.rotation.x = 0;
-                            r.rArm.elbow.rotation.x = isVeryClose ? -0.32 : 0;
+                            if (carrying) {
+                                r.lArm.shoulder.rotation.x = -0.92;
+                                r.rArm.shoulder.rotation.x = -0.92;
+                                r.lArm.shoulder.rotation.y = 0.22;
+                                r.rArm.shoulder.rotation.y = -0.22;
+                                r.lArm.elbow.rotation.x = -0.82;
+                                r.rArm.elbow.rotation.x = -0.82;
+                            } else {
+                                r.lArm.shoulder.rotation.x = 0;
+                                r.rArm.shoulder.rotation.x = isVeryClose ? -0.22 : 0;
+                                r.lArm.shoulder.rotation.y = 0;
+                                r.rArm.shoulder.rotation.y = 0;
+                                r.lArm.elbow.rotation.x = 0;
+                                r.rArm.elbow.rotation.x = isVeryClose ? -0.32 : 0;
+                            }
                             r.lLeg.hip.rotation.x = 0;
                             r.rLeg.hip.rotation.x = 0;
                             r.lLeg.knee.rotation.x = 0;
