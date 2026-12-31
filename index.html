@@ -5691,7 +5691,82 @@
 
                 if (placementBar) placementBar.classList.remove('hidden');
                 placementActive = true;
+                updatePlacementFeedback();
                 showToast(placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp');
+            }
+
+            function checkPlacementValidity(kind, x, z, rotY) {
+                const isCabin = kind === 'cabin';
+                // 1) Interdit sur l'eau (océan, rivières, lac)
+                if (activeTunnel === null) {
+                    const cosR = Math.cos(rotY || 0), sinR = Math.sin(rotY || 0);
+                    const pts = isCabin
+                        ? [
+                            [0, 0], [-2.25, -2.18], [0, -2.18], [2.25, -2.18],
+                            [-2.25, 0], [2.25, 0], [-2.25, 2.18], [0, 2.18], [2.25, 2.18]
+                        ]
+                        : [[0, 0], [-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]];
+                    for (let i = 0; i < pts.length; i++) {
+                        const wx = x + pts[i][0] * cosR + pts[i][1] * sinR;
+                        const wz = z - pts[i][0] * sinR + pts[i][1] * cosR;
+                        const gy = getHeight(wx, wz);
+                        if (gy < WATER_LEVEL + 0.35) {
+                            return { valid: false, reason: 'Impossible de placer sur l’eau' };
+                        }
+                        if (Math.hypot(wx - POND_X, wz - POND_Z) < POND_RADIUS + (isCabin ? 1.4 : 0.4)) {
+                            return { valid: false, reason: 'Impossible de placer sur l’eau' };
+                        }
+                        if (getRiverFactor(wx, wz) > 0.25) {
+                            return { valid: false, reason: 'Impossible de placer dans une rivière' };
+                        }
+                    }
+                }
+
+                // 2) Interdit sur ou à la place d'un objet du décor (arbres, rochers, mines, grottes, murs de cabane)
+                const pad = isCabin ? 2.85 : 1.05;
+                for (let i = 0; i < colliders.length; i++) {
+                    const c = colliders[i];
+                    if (Math.hypot(x - c.x, z - c.z) < pad + c.r) {
+                        return { valid: false, reason: 'Emplacement occupé par un décor' };
+                    }
+                }
+
+                // 3) Interdit sur un feu de camp déjà fabriqué
+                const minCF = isCabin ? 3.85 : 1.45;
+                for (let i = 0; i < campfires.length; i++) {
+                    const cf = campfires[i];
+                    if (Math.hypot(x - cf.group.position.x, z - cf.group.position.z) < minCF) {
+                        return { valid: false, reason: 'Trop proche d’un feu de camp' };
+                    }
+                }
+
+                // 4) Interdit sur une cabane déjà fabriquée
+                const minCB = isCabin ? 5.95 : 3.65;
+                for (let i = 0; i < cabins.length; i++) {
+                    const cb = cabins[i];
+                    if (Math.hypot(x - cb.x, z - cb.z) < minCB) {
+                        return { valid: false, reason: 'Trop proche d’une autre cabane' };
+                    }
+                }
+
+                return { valid: true, reason: '' };
+            }
+
+            let placementValid = true;
+            let placementInvalidReason = '';
+
+            function updatePlacementFeedback() {
+                if (!placementActive) return;
+                const check = checkPlacementValidity(placementKind, placementPos.x, placementPos.z, placementRotY);
+                placementValid = check.valid;
+                placementInvalidReason = check.reason;
+                if (placementGhostRing && placementGhostRing.material) {
+                    placementGhostRing.material.color.setHex(placementValid ? 0xF4C44E : 0xe0483e);
+                }
+                if (btnPlaceConfirm) {
+                    btnPlaceConfirm.style.background = placementValid ? '#F4C44E' : '#8a827d';
+                    btnPlaceConfirm.style.opacity = placementValid ? '1' : '0.6';
+                }
             }
 
             function enterCampfirePlacement() {
@@ -5747,6 +5822,7 @@
                     e.stopPropagation();
                     placementRotY -= Math.PI / 6;
                     if (placementGhost) placementGhost.rotation.y = placementRotY;
+                    updatePlacementFeedback();
                 });
             }
             if (btnPlaceRotR) {
@@ -5755,12 +5831,18 @@
                     e.stopPropagation();
                     placementRotY += Math.PI / 6;
                     if (placementGhost) placementGhost.rotation.y = placementRotY;
+                    updatePlacementFeedback();
                 });
             }
             if (btnPlaceConfirm) {
                 btnPlaceConfirm.addEventListener('pointerdown', e => e.stopPropagation());
                 btnPlaceConfirm.addEventListener('click', e => {
                     e.stopPropagation();
+                    updatePlacementFeedback();
+                    if (!placementValid) {
+                        showToast(placementInvalidReason || 'Emplacement invalide');
+                        return;
+                    }
                     exitPlacementMode(true);
                 });
             }
@@ -7095,6 +7177,7 @@
                         placementPos.z
                     );
                     placementGhost.rotation.y = placementRotY;
+                    updatePlacementFeedback();
                     if (placementGhostRing) {
                         const pulse = 1 + Math.sin(elapsed * 5.0) * 0.04;
                         placementGhostRing.scale.set(pulse, pulse, 1);
