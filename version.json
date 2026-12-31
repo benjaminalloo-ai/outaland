@@ -1,5 +1,5 @@
 {
-  "version": "2.8.0",
-  "updatedAt": "2026-12-31T01:13:00Z",
-  "notes": "Mode placement du feu de camp : dézoom automatique de la caméra, déplacement de l'aperçu translucide au sol, rotation ±30°, validation ou annulation (remboursement), animation de construction en 3 secondes et retour fluide de la caméra."
+  "version": "2.8.1",
+  "updatedAt": "2026-12-31T01:14:00Z",
+  "notes": "Ajustement de la prise de la lance à silex : le personnage tient désormais la lance par le milieu du manche."
 }

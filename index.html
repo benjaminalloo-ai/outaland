@@ -4744,14 +4744,17 @@
             function buildSpearMesh() {
                 const g = new THREE.Group();
                 const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 2.25, 8), makeToonMat(0x9a6236, 'bark'));
-                shaft.position.y = 0.85;
+                shaft.position.y = 0.0;
                 addOutline(shaft, 0.045, true);
                 g.add(shaft);
+                const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.06, 0.28, 8), makeToonMat(0xd4b16a, 'ground'));
+                grip.position.y = 0.0;
+                g.add(grip);
                 const lash = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.064, 0.16, 8), makeToonMat(0x8dc455, 'foliage'));
-                lash.position.y = 1.94;
+                lash.position.y = 1.09;
                 g.add(lash);
                 const flintTip = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.44, 5), makeToonMat(0x4b5259, 'rock'));
-                flintTip.position.y = 2.18;
+                flintTip.position.y = 1.33;
                 flintTip.scale.set(1.0, 1.0, 0.48);
                 addOutline(flintTip, 0.05, true);
                 g.add(flintTip);
