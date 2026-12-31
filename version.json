@@ -1,5 +1,5 @@
 {
-  "version": "2.2.3",
-  "updatedAt": "2026-12-31T00:12:00Z",
-  "notes": "Suppression des rochers artificiels derrière les cascades : l'eau s'écoule directement sur le relief naturel avec bassin d'écume et brume animée."
+  "version": "2.3.0",
+  "updatedAt": "2026-12-31T00:15:00Z",
+  "notes": "Eau réaliste (visuel & physique) : vagues synchronisées GLSL/JS, Fresnel de Schlick (IOR 1.333), absorption Beer-Lambert, subsurface scattering, doubles caustiques, poussée d'Archimède, amortissement fluide et courant naturel des rivières."
 }

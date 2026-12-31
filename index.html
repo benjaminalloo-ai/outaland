@@ -1604,20 +1604,56 @@
                 });
             }
 
-            // Océan global couvrant toute la carte 3000×3000m (Shader GLSL)
+            // Hauteur instantanée exacte de la surface d'eau (identique au vertex shader GLSL)
+            // Permet une physique de flottabilité synchronisée au millimètre avec les vagues visuelles.
+            function getWaterWaveHeight(x, z, t) {
+                const w1 = Math.sin(x * 0.032 + z * 0.011 + t * 0.72) * 0.16;
+                const w2 = Math.sin(x * -0.024 + z * 0.038 + t * 0.94) * 0.11;
+                const w3 = Math.sin(x * 0.068 - z * 0.052 + t * 1.28) * 0.055;
+                const w4 = Math.sin(x * 0.135 + z * 0.115 - t * 1.65) * 0.025;
+                return WATER_LEVEL + w1 + w2 + w3 + w4;
+            }
+
+            // Courant naturel d'une rivière (dirigé de l'amont vers l'aval selon RIVER_NETWORK)
+            function getRiverCurrent(x, z) {
+                let bestD = Infinity, cx = 0, cz = 0;
+                for (let ri = 0; ri < RIVER_NETWORK.length; ri++) {
+                    const r = RIVER_NETWORK[ri];
+                    if (x < r.minX || x > r.maxX || z < r.minZ || z > r.maxZ) continue;
+                    const pts = r.pts;
+                    const segCount = pts.length - 1;
+                    for (let i = 0; i < segCount; i++) {
+                        const res = riverDistToSeg(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+                        const frac = (i + res.t) / segCount;
+                        const halfW = r.wStart + (r.wEnd - r.wStart) * frac;
+                        if (res.d < halfW && res.d < bestD) {
+                            bestD = res.d;
+                            const dx = pts[i + 1][0] - pts[i][0];
+                            const dz = pts[i + 1][1] - pts[i][1];
+                            const len = Math.hypot(dx, dz) || 1;
+                            const strength = (1 - res.d / halfW) * (1.25 + (1 - frac) * 1.15);
+                            cx = (dx / len) * strength;
+                            cz = (dz / len) * strength;
+                        }
+                    }
+                }
+                return { x: cx, z: cz };
+            }
+
+            // Océan & rivières réalistes (Shader GLSL : Fresnel de Schlick, absorption Beer-Lambert, SSS, caustiques)
             const waterUniforms = {
                 uTime: { value: 0 },
                 uSunDir: { value: sunLight.position.clone().normalize() },
                 uSunColor: { value: new THREE.Color(0xfff8e6) },
                 uSkyTopColor: { value: new THREE.Color(0x2e7fc2) },
                 uSkyHorizonColor: { value: new THREE.Color(0xcce7f7) },
-                uShallowColor: { value: new THREE.Color(0x6fd0e8) },
-                uDeepColor: { value: new THREE.Color(0x1f6e9c) },
-                uFoamColor: { value: new THREE.Color(0xfffdf5) },
+                uShallowColor: { value: new THREE.Color(0x52c8d8) },
+                uDeepColor: { value: new THREE.Color(0x0d3d5c) },
+                uFoamColor: { value: new THREE.Color(0xf7fcff) },
                 uRadius: { value: WORLD_SIZE * 0.5 }
             };
 
-            const waterGeo = new THREE.PlaneGeometry(WORLD_SIZE + 400, WORLD_SIZE + 400, 128, 128);
+            const waterGeo = new THREE.PlaneGeometry(WORLD_SIZE + 400, WORLD_SIZE + 400, 144, 144);
             const waterMat = new THREE.ShaderMaterial({
                 uniforms: waterUniforms,
                 transparent: true,
@@ -1626,15 +1662,30 @@
                     varying vec2 vUv;
                     varying vec3 vWorldPos;
                     varying float vWave;
+                    varying vec2 vGrad;
                     void main() {
                         vUv = uv;
                         vec3 pos = position;
-                        // Vagues très douces et naturelles (eau calme et réaliste)
-                        float w1 = sin(pos.x * 0.032 + uTime * 0.62) * cos(pos.y * 0.028 + uTime * 0.48) * 0.14;
-                        float w2 = sin((pos.x * 0.075 - pos.y * 0.06) - uTime * 0.82) * 0.06;
-                        float w3 = sin((pos.x * 0.16 + pos.y * 0.14) + uTime * 1.05) * 0.025;
-                        vWave = w1 + w2 + w3;
+                        // 4 ondes directionnelles (synchronisées avec getWaterWaveHeight en JS)
+                        float wx = pos.x;
+                        float wz = -pos.y; // après rotationX(-PI/2)
+                        float p1 = wx * 0.032 + wz * 0.011 + uTime * 0.72;
+                        float p2 = wx * -0.024 + wz * 0.038 + uTime * 0.94;
+                        float p3 = wx * 0.068 - wz * 0.052 + uTime * 1.28;
+                        float p4 = wx * 0.135 + wz * 0.115 - uTime * 1.65;
+
+                        float w1 = sin(p1) * 0.16;
+                        float w2 = sin(p2) * 0.11;
+                        float w3 = sin(p3) * 0.055;
+                        float w4 = sin(p4) * 0.025;
+                        vWave = w1 + w2 + w3 + w4;
                         pos.z += vWave;
+
+                        // Gradient analytique exact pour des normales sans facettes
+                        float ddx = cos(p1) * 0.16 * 0.032 + cos(p2) * 0.11 * -0.024 + cos(p3) * 0.055 * 0.068 + cos(p4) * 0.025 * 0.135;
+                        float ddz = cos(p1) * 0.16 * 0.011 + cos(p2) * 0.11 * 0.038 + cos(p3) * 0.055 * -0.052 + cos(p4) * 0.025 * 0.115;
+                        vGrad = vec2(ddx, ddz);
+
                         vec4 worldPosition = modelMatrix * vec4(pos, 1.0);
                         vWorldPos = worldPosition.xyz;
                         gl_Position = projectionMatrix * viewMatrix * worldPosition;
@@ -1653,49 +1704,70 @@
                     varying vec2 vUv;
                     varying vec3 vWorldPos;
                     varying float vWave;
+                    varying vec2 vGrad;
+
+                    float causticPattern(vec2 p, float t) {
+                        float c1 = sin(p.x * 0.55 + t * 0.85) * cos(p.y * 0.52 - t * 0.72);
+                        float c2 = sin((p.x * 0.82 - p.y * 0.74) - t * 1.1) * cos((p.x * 0.45 + p.y * 0.91) + t * 0.65);
+                        return pow(max(0.0, (c1 + c2) * 0.5), 2.4);
+                    }
+
                     void main() {
-                        // Fines ondulations réalistes (reflets doux et naturels)
-                        float nx = cos(vWorldPos.x * 0.09 + uTime * 0.65) * 0.032
-                                 + sin(vWorldPos.z * 0.17 - uTime * 0.58) * 0.022
-                                 + cos((vWorldPos.x + vWorldPos.z) * 0.34 + uTime * 0.92) * 0.012;
-                        float nz = sin(vWorldPos.z * 0.085 + uTime * 0.55) * 0.032
-                                 + cos(vWorldPos.x * 0.16 + uTime * 0.72) * 0.022
-                                 + sin((vWorldPos.x - vWorldPos.z) * 0.32 - uTime * 0.85) * 0.012;
-                        vec3 normal = normalize(vec3(nx, 1.0, nz));
+                        // Micro-rides haute fréquence superposées aux vraies pentes des vagues
+                        float r1x = cos(vWorldPos.x * 0.24 + uTime * 1.12) * 0.024 + sin(vWorldPos.z * 0.37 - uTime * 0.96) * 0.016;
+                        float r1z = sin(vWorldPos.z * 0.26 + uTime * 1.05) * 0.024 + cos(vWorldPos.x * 0.35 + uTime * 1.18) * 0.016;
+                        float r2x = cos((vWorldPos.x + vWorldPos.z) * 0.62 + uTime * 1.85) * 0.009;
+                        float r2z = sin((vWorldPos.x - vWorldPos.z) * 0.58 - uTime * 1.72) * 0.009;
+                        vec3 normal = normalize(vec3(-(vGrad.x * 2.4 + r1x + r2x), 1.0, -(vGrad.y * 2.4 + r1z + r2z)));
 
                         vec3 viewDir = normalize(cameraPosition - vWorldPos);
+                        float NdotV = max(dot(viewDir, normal), 0.0);
+
+                        // Fresnel de Schlick exact pour l'eau pure (IOR 1.333 => F0 = 0.02)
+                        float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
+
+                        // Reflet du ciel progressif (horizon lumineux -> zénith profond)
                         vec3 reflDir = reflect(-viewDir, normal);
-                        float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.6);
-
-                        // Reflet réaliste du ciel selon l'angle de vue
                         float reflElev = clamp(reflDir.y, 0.0, 1.0);
-                        vec3 skyReflection = mix(uSkyHorizonColor, uSkyTopColor, pow(reflElev, 0.55));
+                        vec3 skyReflection = mix(uSkyHorizonColor, uSkyTopColor, pow(reflElev, 0.52));
 
-                        // Profondeur visuelle lissée entre rives claires et grand large
+                        // Absorption Beer-Lambert selon la profondeur optique vers le large
                         float distNorm = clamp(length(vWorldPos.xz) / uRadius, 0.0, 1.0);
-                        float depth = smoothstep(0.06, 0.72, distNorm);
-                        vec3 baseColor = mix(uShallowColor, uDeepColor, depth);
+                        float opticalDepth = smoothstep(0.05, 0.78, distNorm);
+                        vec3 transmittance = exp(-vec3(1.55, 0.58, 0.26) * (opticalDepth * 2.6 + 0.2));
+                        vec3 baseColor = mix(uDeepColor, uShallowColor, transmittance);
 
-                        // Caustiques fines et lumineuses en eau peu profonde
-                        float caustic = sin(vWorldPos.x * 0.38 + uTime * 0.55) * sin(vWorldPos.z * 0.35 - uTime * 0.48);
-                        baseColor += vec3(0.035, 0.065, 0.075) * max(0.0, caustic) * (1.0 - depth * 0.65);
+                        // Caustiques doubles en eau peu profonde
+                        float cA = causticPattern(vWorldPos.xz, uTime);
+                        float cB = causticPattern(vWorldPos.xz * 1.35 + vec2(4.2, -2.8), -uTime * 0.8);
+                        baseColor += vec3(0.06, 0.13, 0.15) * (cA + cB * 0.6) * (1.0 - opticalDepth * 0.72);
 
-                        // Scintillement solaire net et discret
+                        // Subsurface scattering (translucidité émeraude à travers la crête des vagues)
                         vec3 sunDirN = normalize(uSunDir);
+                        float sssMask = pow(clamp(dot(viewDir, -sunDirN + normal * 0.55), 0.0, 1.0), 3.0);
+                        vec3 sssColor = vec3(0.10, 0.56, 0.58) * sssMask * (0.35 + smoothstep(-0.08, 0.28, vWave) * 0.65);
+
+                        // Double lobe spéculaire solaire (reflet soyeux + éclats nets)
                         vec3 halfVec = normalize(sunDirN + viewDir);
-                        float specWide = pow(max(dot(normal, halfVec), 0.0), 42.0);
-                        float specSharp = pow(max(dot(normal, halfVec), 0.0), 220.0);
-                        vec3 sunGlint = uSunColor * (specWide * 0.22 + specSharp * 1.25);
+                        float specWide = pow(max(dot(normal, halfVec), 0.0), 48.0);
+                        float specSharp = pow(max(dot(normal, halfVec), 0.0), 340.0);
+                        vec3 sunGlint = uSunColor * (specWide * 0.26 + specSharp * 1.85);
 
-                        vec3 color = mix(baseColor, skyReflection, clamp(fresnel * 0.78 + 0.12, 0.0, 0.85)) + sunGlint;
+                        vec3 color = mix(baseColor + sssColor, skyReflection, clamp(fresnel * 0.88 + 0.08, 0.0, 0.92)) + sunGlint;
 
-                        // Très légère écume sur les petites rides uniquement
-                        float crestFoam = smoothstep(0.14, 0.23, vWave);
-                        color = mix(color, uFoamColor, crestFoam * 0.16);
+                        // Fine écume en dentelle uniquement sur les crêtes marquées
+                        float crestFoam = smoothstep(0.20, 0.34, vWave);
+                        float foamNoise = 0.55 + 0.45 * sin(vWorldPos.x * 1.9 + vWorldPos.z * 1.6 + uTime * 0.8);
+                        color = mix(color, uFoamColor, crestFoam * foamNoise * 0.38);
 
-                        // Eau plus transparente près des rives pour voir le fond humide et les poissons
-                        float alpha = mix(0.62, 0.90, depth) + fresnel * 0.22;
-                        gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.94));
+                        // Perspective atmosphérique douce vers l'horizon
+                        float camDist = length(cameraPosition - vWorldPos);
+                        float horizonFade = smoothstep(900.0, 2900.0, camDist);
+                        color = mix(color, uSkyHorizonColor, horizonFade * 0.48);
+
+                        // Transparence physique : claire en eau peu profonde, dense sous angle rasant (Fresnel)
+                        float alpha = clamp(mix(0.56, 0.93, opticalDepth) + fresnel * 0.34, 0.48, 0.96);
+                        gl_FragColor = vec4(color, alpha);
                     }
                 `
             });
@@ -5380,22 +5452,46 @@
                 }
 
                 const terrainY = getRenderedGroundY(player.x, player.z);
-                const waterDepth = WATER_LEVEL - terrainY;
+                const waveSurfaceY = getWaterWaveHeight(player.x, player.z, elapsed);
+                const waterDepth = waveSurfaceY - terrainY;
                 const inWater = waterDepth > 0.04;
-                const isSwimming = waterDepth > 0.48;
-                const swimBob = Math.sin(elapsed * 3.0) * 0.09;
-                const swimSurfaceY = WATER_LEVEL - 0.56 + swimBob;
+                const isSwimming = waterDepth > 0.52;
+                const swimTargetY = waveSurfaceY - 0.58;
+
+                // Courant naturel des rivières : pousse doucement vers l'aval selon la profondeur
+                if (inWater) {
+                    const cur = getRiverCurrent(player.x, player.z);
+                    if (cur.x !== 0 || cur.z !== 0) {
+                        const pushFactor = isSwimming ? 0.92 : Math.min(0.45, waterDepth * 0.72);
+                        player.x += cur.x * pushFactor * dt;
+                        player.z += cur.z * pushFactor * dt;
+                    }
+                    // Résistance hydrodynamique réaliste lors de la marche dans l'eau
+                    if (!isSwimming) {
+                        const drag = 1 - Math.min(0.42, waterDepth * 0.65);
+                        player.speed *= (1 - (1 - drag) * Math.min(1, dt * 6.0));
+                    }
+                }
 
                 if (isSwimming) {
-                    // En eau : on nage à la surface avec une bonne flottabilité (tête et bras bien visibles)
-                    player.y += (swimSurfaceY - player.y) * Math.min(1, dt * 7.0);
-                    if (gameStarted && keys.jump && player.y <= swimSurfaceY + 0.14) {
-                        player.vy = 3.8;
-                        spawnRipple(player.x, player.z, 5.5);
-                    } else {
-                        player.vy *= Math.max(0, 1 - dt * 5.0);
+                    // Poussée d'Archimède synchronisée avec la vraie vague (surface mobile)
+                    const submerged = Math.max(0, Math.min(1.35, (swimTargetY + 0.55 - player.y) / 1.10));
+                    const buoyancyAccel = submerged * 18.8; // équilibre naturel autour de swimTargetY contre g = 9.81
+                    player.vy += (buoyancyAccel - 9.81) * dt;
+                    // Amortissement fluide quadratique + linéaire (inertie de l'eau)
+                    player.vy -= player.vy * (2.6 + Math.abs(player.vy) * 0.85) * dt;
+                    // Poussée de nage vers le haut (Espace)
+                    if (gameStarted && keys.jump && player.y <= swimTargetY + 0.16) {
+                        player.vy = 3.9;
+                        spawnRipple(player.x, player.z, 5.8);
                     }
                     player.y += player.vy * dt;
+                    // Empêche de traverser le fond marin / lit de rivière
+                    const minFloorY = terrainY + PLAYER_FOOT_OFFSET;
+                    if (player.y < minFloorY) {
+                        player.y = minFloorY;
+                        if (player.vy < 0) player.vy = 0;
+                    }
                     player.grounded = false;
                 } else {
                     const groundY = terrainY + PLAYER_FOOT_OFFSET;
@@ -5411,7 +5507,7 @@
                         if (!player.grounded && player.vy < -4) {
                             landingSquash = 0.25;
                             if (inWater) {
-                                spawnRipple(player.x, player.z, 5.5);
+                                spawnRipple(player.x, player.z, 5.8);
                             } else {
                                 spawnDust(player.x, terrainY, player.z, 1.35);
                             }
