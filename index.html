@@ -6069,7 +6069,7 @@
             let isCustomizing = false;
             let customPreviewYaw = 0;
             let customPreviewPitch = 0.08;
-            let customPreviewDist = window.innerWidth >= 640 ? 4.3 : 4.8;
+            let customPreviewDist = (window.innerWidth >= 640 && window.innerWidth >= window.innerHeight) ? 4.3 : 3.15;
 
             function loadHeroStyle() {
                 try {
@@ -6216,7 +6216,7 @@
                 if (open) {
                     customPreviewYaw = 0;
                     customPreviewPitch = 0.08;
-                    customPreviewDist = window.innerWidth >= 640 ? 4.3 : 4.8;
+                    customPreviewDist = (window.innerWidth >= 640 && window.innerWidth >= window.innerHeight) ? 4.3 : 3.15;
                 }
             }
             if (customizeBtn) customizeBtn.addEventListener('click', e => { e.stopPropagation(); setCustomizeOpen(true); });
@@ -10834,9 +10834,9 @@
                         const dist = customPreviewDist;
                         const cosP = Math.cos(customPreviewPitch);
                         const zoomT = Math.max(0, Math.min(1, (4.8 - dist) / 2.7));
-                        const isWide = window.innerWidth >= 640;
-                        const baseTargetY = isWide ? (player.y + 1.52) : (player.y + 0.55);
-                        const targetY = baseTargetY + zoomT * (isWide ? 0.25 : 0.42);
+                        const isWide = window.innerWidth >= 640 && window.innerWidth >= window.innerHeight;
+                        const baseTargetY = isWide ? (player.y + 1.52) : (player.y + 1.18);
+                        const targetY = baseTargetY + zoomT * (isWide ? 0.25 : 0.28);
                         // Décale la visée à gauche du personnage sur grand écran / paysage pour le placer au centre de la zone libre à droite
                         const panelW = isWide ? Math.min(window.innerWidth * 0.45, window.innerWidth >= 1024 ? 470 : 440) : 0;
                         const sideOffset = isWide ? (panelW / window.innerWidth) * dist * 0.58 : 0;

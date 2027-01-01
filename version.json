@@ -1,5 +1,5 @@
 {
-  "version": "3.6.0",
-  "updatedAt": "2027-01-01T07:46:00Z",
-  "notes": "Ajout du choix Garçon / Fille dans la personnalisation (le modèle Fille ajoute des cils courbés, des joues rosées, des sourcils plus fins et une petite fleur sur la tête)."
+  "version": "3.6.1",
+  "updatedAt": "2027-01-01T07:49:00Z",
+  "notes": "En mode portrait, l'aperçu du personnage lors de la personnalisation est nettement plus proche et centré légèrement derrière le panneau."
 }
