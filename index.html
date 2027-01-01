@@ -9255,6 +9255,9 @@
                 scene.add(g);
                 campfires.push({
                     group: g,
+                    x,
+                    z,
+                    rotY: rotY || 0,
                     stones,
                     logs,
                     outerFlame,
@@ -11741,13 +11744,17 @@
 
             function saveGame(silent) {
                 try {
+                    const safeNum = (v, dec) => {
+                        const n = Number(v);
+                        return Number.isFinite(n) ? Number(n.toFixed(dec)) : 0;
+                    };
                     const payload = {
                         version: 1,
                         savedAt: Date.now(),
                         player: {
-                            x: Number(player.x.toFixed(2)),
-                            z: Number(player.z.toFixed(2)),
-                            rotY: Number(player.rotY.toFixed(3))
+                            x: safeNum(player.x, 2),
+                            z: safeNum(player.z, 2),
+                            rotY: safeNum(player.rotY, 3)
                         },
                         inventory: {
                             wood: woodCount,
@@ -11765,16 +11772,16 @@
                             hasTorch: !!hasTorch,
                             equippedTool: equippedTool || 'hand'
                         },
-                        dayTime: Number(dayTime.toFixed(4)),
+                        dayTime: safeNum(dayTime, 4),
                         campfires: campfires.map(cf => ({
-                            x: Number(cf.x.toFixed(2)),
-                            z: Number(cf.z.toFixed(2)),
-                            rotY: Number((cf.rotY || 0).toFixed(3))
+                            x: safeNum(cf.x !== undefined ? cf.x : (cf.group && cf.group.position.x), 2),
+                            z: safeNum(cf.z !== undefined ? cf.z : (cf.group && cf.group.position.z), 2),
+                            rotY: safeNum(cf.rotY !== undefined ? cf.rotY : (cf.group && cf.group.rotation.y), 3)
                         })),
                         cabins: cabins.map(cb => ({
-                            x: Number(cb.x.toFixed(2)),
-                            z: Number(cb.z.toFixed(2)),
-                            rotY: Number((cb.rotY || 0).toFixed(3)),
+                            x: safeNum(cb.x !== undefined ? cb.x : (cb.group && cb.group.position.x), 2),
+                            z: safeNum(cb.z !== undefined ? cb.z : (cb.group && cb.group.position.z), 2),
+                            rotY: safeNum(cb.rotY !== undefined ? cb.rotY : (cb.group && cb.group.rotation.y), 3),
                             isLumberjack: !!cb.isLumberjack,
                             isStonecutter: !!cb.isStonecutter
                         }))
@@ -11795,8 +11802,9 @@
                         showToast(navigator.onLine === false ? 'Sauvegardé hors ligne !' : 'Partie sauvegardée !');
                     }
                     return true;
-                } catch (_) {
-                    if (!silent) showToast('Impossible de sauvegarder');
+                } catch (err) {
+                    console.error('saveGame error:', err);
+                    if (!silent) showToast('Impossible de sauvegarder' + (err && err.name ? ' (' + err.name + ')' : ''));
                     return false;
                 }
             }
@@ -11874,8 +11882,8 @@
                         player.y = getCabinStairSurfaceY(player.x, player.z, groundY) + PLAYER_FOOT_OFFSET;
                         player.vy = 0;
                         player.grounded = true;
-                        player.mesh.position.set(player.x, player.y, player.z);
-                        player.mesh.rotation.y = player.rotY;
+                        playerRoot.position.set(player.x, player.y, player.z);
+                        playerRoot.rotation.y = player.rotY;
                         camState.yaw = player.rotY + Math.PI;
                     }
 
