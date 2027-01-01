@@ -6866,6 +6866,7 @@
             }
 
             let spawnBiomeName = 'Plaines';
+            let treeCullingReady = false;
             function applyRandomSpawn() {
                 const sp = pickRandomSpawn();
                 player.x = sp.x;
@@ -6875,15 +6876,17 @@
                 player.rotY = Math.random() * Math.PI * 2;
                 player.grounded = true;
                 spawnBiomeName = sp.biome;
-                if (typeof playerRoot !== 'undefined' && playerRoot) {
-                    playerRoot.position.set(player.x, player.y, player.z);
-                    playerRoot.rotation.y = player.rotY;
-                }
-                if (typeof camState !== 'undefined') {
+                try {
+                    if (playerRoot) {
+                        playerRoot.position.set(player.x, player.y, player.z);
+                        playerRoot.rotation.y = player.rotY;
+                    }
+                } catch (_) {}
+                try {
                     camState.yaw = player.rotY + Math.PI;
                     camState.targetYaw = camState.yaw;
-                }
-                if (typeof updateTreeCulling === 'function') {
+                } catch (_) {}
+                if (treeCullingReady) {
                     updateTreeCulling(true);
                 }
             }
@@ -13380,6 +13383,7 @@
             let treeCullTimer = 0;
             let lastCullX = 99999;
             let lastCullZ = 99999;
+            treeCullingReady = true;
             let perfScale = 0.85;
             let lastAppliedPerfScale = 0.85;
             let lastAppliedPR = Math.min(window.devicePixelRatio || 1, 1.25);

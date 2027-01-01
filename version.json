@@ -1,5 +1,5 @@
 {
-  "version": "3.17.0",
-  "updatedAt": "2027-01-01T22:28:00Z",
-  "notes": "Refonte complète des animaux 3D pour beaucoup plus de réalisme : corps sculptés (poitrail, flancs, croupe, ventre), cou et museau profilés, yeux expressifs (yeux dorés pour les carnivores), truffe, oreilles anatomiques, ramures branchues pour le cerf, crinière en couches pour le lion, rayures de tigre, taches de girafe, défenses et trompe courbée pour l'éléphant, queue animée et pattes articulées à la hanche avec sabots/coussinets."
+  "version": "3.17.1",
+  "updatedAt": "2027-01-01T22:30:00Z",
+  "notes": "Correction du crash au démarrage (ReferenceError: lastCullX before initialization) dans applyRandomSpawn / updateTreeCulling."
 }
