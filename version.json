@@ -1,5 +1,5 @@
 {
-  "version": "3.17.2",
-  "updatedAt": "2027-01-01T22:32:00Z",
-  "notes": "Gros gain de fluidité (suppression du lag après l'ajout des animaux réalistes) : culling de distance (135 m), ombres uniquement à proximité (< 44 m) et mise en pause de l'IA/animation pour les animaux hors de vue."
+  "version": "3.18.0",
+  "updatedAt": "2027-01-01T22:40:00Z",
+  "notes": "Ajout de la canne à pêche (2 bois + 2 fibres) et du poisson dans l'inventaire : pêche dans les océans, rivières et lacs avec flotteur 3D, fil de pêche, animation de touche (« Ça mord ! ») et sauvegarde/multijoueur."
 }

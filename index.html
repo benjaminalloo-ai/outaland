@@ -970,6 +970,15 @@
                     </svg>
                     <span id="inv-fiber-count" class="font-cartoon text-5xl sm:text-7xl font-bold text-amber-50 tabular-nums leading-none">0</span>
                 </div>
+                <!-- Poissons (logo sans texte) -->
+                <div class="flex items-center gap-6 sm:gap-7" aria-label="Poissons">
+                    <svg class="w-20 h-20 sm:w-28 sm:h-28 shrink-0" viewBox="0 0 24 24" fill="none">
+                        <path d="M4 12C6.5 7.5 11.5 6.5 16.5 9.5L21 6.5V17.5L16.5 14.5C11.5 17.5 6.5 16.5 4 12Z" fill="#5da9e9" stroke="#2A1E1A" stroke-width="1.6" stroke-linejoin="round"/>
+                        <circle cx="8.5" cy="11.2" r="1.2" fill="#2A1E1A"/>
+                        <path d="M12.5 9.2C11.2 11 11.2 13 12.5 14.8" stroke="#2A1E1A" stroke-width="1.3" stroke-linecap="round"/>
+                    </svg>
+                    <span id="inv-fish-count" class="font-cartoon text-5xl sm:text-7xl font-bold text-amber-50 tabular-nums leading-none">0</span>
+                </div>
             </div>
 
             <!-- Bouton Fabriquer (même forme que l'inventaire) -->
@@ -1068,6 +1077,19 @@
                             <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M12 20C10.5 14 7.5 10.5 4.5 7.5C6.8 11.2 8.2 15.2 9 20H12Z" fill="#8dc455" stroke="#2A1E1A" stroke-width="1.4"/><path d="M11 20C11 13.5 11.5 8.5 12.2 3.5C13 8.5 13.4 13.5 13.2 20H11Z" fill="#b4db6e" stroke="#2A1E1A" stroke-width="1.4"/></svg>1</span>
                         </div>
                     </button>
+                    <!-- Canne à pêche : 2 bois + 2 fibres -->
+                    <button id="craft-fishingrod" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Fabriquer une canne à pêche">
+                        <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                            <path d="M4.5 19.5Q10 10 19.5 4.5" stroke="#8a5230" stroke-width="2.6" stroke-linecap="round"/>
+                            <path d="M19.5 4.5V15.5" stroke="#f0f4f8" stroke-width="1.3" stroke-linecap="round"/>
+                            <circle cx="8.5" cy="15.5" r="2.1" fill="#b0bec5" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <circle cx="19.5" cy="15.8" r="1.8" fill="#e63946" stroke="#2A1E1A" stroke-width="1.2"/>
+                        </svg>
+                        <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>2</span>
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M12 20C10.5 14 7.5 10.5 4.5 7.5C6.8 11.2 8.2 15.2 9 20H12Z" fill="#8dc455" stroke="#2A1E1A" stroke-width="1.4"/><path d="M11 20C11 13.5 11.5 8.5 12.2 3.5C13 8.5 13.4 13.5 13.2 20H11Z" fill="#b4db6e" stroke="#2A1E1A" stroke-width="1.4"/></svg>2</span>
+                        </div>
+                    </button>
                     <!-- Feu de camp : 4 bois + 6 cailloux -->
                     <button id="craft-campfire" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Fabriquer un feu de camp">
                         <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
@@ -1149,6 +1171,16 @@
                     <path d="M12 9C13.5 10.6 14.1 11.8 14.1 13.2C14.1 14.6 13.2 15.6 12 15.6C10.8 15.6 9.9 14.6 9.9 13.2C9.9 11.8 10.6 10.6 12 9Z" fill="#ffe066"/>
                 </svg>
                 <span id="btn-sit-label">S'asseoir</span>
+            </button>
+        </div>
+
+        <!-- Popup d'interaction de pêche (Pêcher / Ferrer / Remonter) -->
+        <div id="fish-popup" class="hidden fixed bottom-28 sm:bottom-32 left-1/2 -translate-x-1/2 z-30 pointer-events-auto">
+            <button id="btn-fish-action" type="button" class="flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#4c86b8] hover:bg-[#5c9ad0] text-white border-[3px] border-[#2A1E1A] shadow-[0_5px_0_#2A1E1A] active:translate-y-0.5 font-cartoon text-xl sm:text-2xl font-bold cursor-pointer transition">
+                <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 12C6.5 7.5 11.5 6.5 16.5 9.5L21 6.5V17.5L16.5 14.5C11.5 17.5 6.5 16.5 4 12Z"/>
+                </svg>
+                <span id="btn-fish-label">Pêcher</span>
             </button>
         </div>
 
@@ -1283,6 +1315,12 @@
                     <path d="M11 12.2L14.6 10.6"></path>
                     <path d="M14.2 3.2C16.2 5.4 17.3 7.5 16.8 9.6C16.4 11.4 14.8 12.4 13.1 12.1C11.4 11.8 10.6 10.2 11 8.4C11.3 7 12.5 5.4 14.2 3.2Z"></path>
                 </svg>
+                <svg id="item-icon-fishingrod" class="w-[46%] h-[46%] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4.5 19.5Q10 10 19.5 4.5"></path>
+                    <path d="M19.5 4.5V15.5"></path>
+                    <circle cx="8.5" cy="15.5" r="2"></circle>
+                    <circle cx="19.5" cy="16" r="1.5"></circle>
+                </svg>
             </button>
             <button id="btn-jump" class="action-btn w-[clamp(116px,21vw,224px)] h-[clamp(116px,21vw,224px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 5px;" title="Saut (Espace)">
                 <svg class="w-[46%] h-[46%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -1382,7 +1420,8 @@
             let hasStaff = false;
             let hasSpear = false;
             let hasTorch = false;
-            let equippedTool = 'hand'; // 'hand' | 'axe' | 'pickaxe' | 'staff' | 'spear' | 'torch'
+            let hasFishingRod = false;
+            let equippedTool = 'hand'; // 'hand' | 'axe' | 'pickaxe' | 'staff' | 'spear' | 'torch' | 'fishingrod'
             let isHoldingItem = false;
             const DEV_UNLIMITED_RESOURCES = true;
             let woodCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
@@ -1391,6 +1430,7 @@
             let fruitCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
             let berryCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
             let fiberCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
+            let fishCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
 
             let attackTimer = 0;
             let pickupTimer = 0;
@@ -6548,6 +6588,50 @@
             equippedTorch.visible = false;
             rightArm.wrist.add(equippedTorch);
 
+            function buildFishingRodMesh() {
+                const g = new THREE.Group();
+                const rodWood = makeToonMat(0x8e5c34, 'bark');
+                const gripMat = makeToonMat(0x4a2f1d, 'bark');
+                const reelMat = makeToonMat(0xb8c4ce, 'rock');
+                const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.56, 8), gripMat);
+                grip.position.y = 0.06;
+                g.add(grip);
+
+                const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.040, 0.95, 7), rodWood);
+                seg1.position.set(0, 0.78, 0.05);
+                seg1.rotation.x = 0.12;
+                addOutline(seg1, 0.04, true);
+                g.add(seg1);
+
+                const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.028, 1.05, 7), rodWood);
+                seg2.position.set(0, 1.66, 0.25);
+                seg2.rotation.x = 0.28;
+                addOutline(seg2, 0.04, true);
+                g.add(seg2);
+
+                const seg3 = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.018, 0.85, 6), rodWood);
+                seg3.position.set(0, 2.42, 0.60);
+                seg3.rotation.x = 0.48;
+                g.add(seg3);
+
+                const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.09, 10), reelMat);
+                reel.rotation.z = Math.PI / 2;
+                reel.position.set(0, 0.26, 0.11);
+                addOutline(reel, 0.04, false);
+                g.add(reel);
+
+                const tipMarker = new THREE.Object3D();
+                tipMarker.position.set(0, 2.78, 0.82);
+                g.add(tipMarker);
+                g.userData.tipMarker = tipMarker;
+                return g;
+            }
+            const equippedFishingRod = buildFishingRodMesh();
+            equippedFishingRod.position.set(0.0, -0.02, 0.16);
+            equippedFishingRod.rotation.set(Math.PI / 2 - 0.34, 0, -0.04);
+            equippedFishingRod.visible = false;
+            rightArm.wrist.add(equippedFishingRod);
+
             // Touffes d'herbes à fibres récoltables à la main (reprise du système harvestables)
             const fiberBladeGeo = new THREE.ConeGeometry(0.13, 1.15, 5);
             fiberBladeGeo.translate(0, 0.56, 0);
@@ -7254,6 +7338,7 @@
             const craftStaffBtn = document.getElementById('craft-staff');
             const craftSpearBtn = document.getElementById('craft-spear');
             const craftTorchBtn = document.getElementById('craft-torch');
+            const craftFishingRodBtn = document.getElementById('craft-fishingrod');
             const craftCampfireBtn = document.getElementById('craft-campfire');
             const craftCabinBtn = document.getElementById('craft-cabin');
             const craftLumberjackBtn = document.getElementById('craft-lumberjack');
@@ -9683,6 +9768,7 @@
                 const canStaff = !hasStaff && (DEV_UNLIMITED_RESOURCES || woodCount >= 2);
                 const canSpear = !hasSpear && (DEV_UNLIMITED_RESOURCES || (woodCount >= 3 && stoneCount >= 3 && fiberCount >= 2));
                 const canTorch = !hasTorch && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1));
+                const canFishingRod = !hasFishingRod && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 2));
                 const canCampfire = DEV_UNLIMITED_RESOURCES || (woodCount >= 4 && stoneCount >= 6);
                 const canCabin = DEV_UNLIMITED_RESOURCES || woodCount >= 12;
                 const canLumberjack = DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 4);
@@ -9699,6 +9785,7 @@
                 applyState(craftStaffBtn, canStaff, hasStaff);
                 applyState(craftSpearBtn, canSpear, hasSpear);
                 applyState(craftTorchBtn, canTorch, hasTorch);
+                applyState(craftFishingRodBtn, canFishingRod, hasFishingRod);
                 applyState(craftCampfireBtn, canCampfire, false);
                 applyState(craftCabinBtn, canCabin, false);
                 applyState(craftLumberjackBtn, canLumberjack, false);
@@ -9709,6 +9796,7 @@
                 if (DEV_UNLIMITED_RESOURCES) {
                     woodCount = 999; stoneCount = 999; ironCount = 999;
                     fruitCount = 999; berryCount = 999; fiberCount = 999;
+                    fishCount = 999;
                 }
                 const w = document.getElementById('inv-wood-count');
                 const s = document.getElementById('inv-stone-count');
@@ -9716,12 +9804,14 @@
                 const fr = document.getElementById('inv-fruit-count');
                 const b = document.getElementById('inv-berry-count');
                 const fb = document.getElementById('inv-fiber-count');
+                const fs = document.getElementById('inv-fish-count');
                 if (w) w.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(woodCount);
                 if (s) s.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(stoneCount);
                 if (f) f.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(ironCount);
                 if (fr) fr.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(fruitCount);
                 if (b) b.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(berryCount);
                 if (fb) fb.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(fiberCount);
+                if (fs) fs.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(fishCount);
                 updateCraftUI();
             }
             const invWrap = document.getElementById('inventory-wrap');
@@ -9808,6 +9898,14 @@
                     if (!DEV_UNLIMITED_RESOURCES) { woodCount -= 3; stoneCount -= 3; fiberCount -= 2; }
                     hasSpear = true; equippedTool = 'spear';
                     showToast('Lance à silex fabriquée !');
+                } else if (kind === 'torch' && !hasTorch && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1))) {
+                    if (!DEV_UNLIMITED_RESOURCES) { woodCount -= 2; fiberCount -= 1; }
+                    hasTorch = true; equippedTool = 'torch';
+                    showToast('Flambeau fabriqué !');
+                } else if (kind === 'fishingrod' && !hasFishingRod && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 2))) {
+                    if (!DEV_UNLIMITED_RESOURCES) { woodCount -= 2; fiberCount -= 2; }
+                    hasFishingRod = true; equippedTool = 'fishingrod';
+                    showToast('Canne à pêche fabriquée !');
                 } else if (kind === 'campfire' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 4 && stoneCount >= 6))) {
                     enterPlacementMode('campfire');
                     return;
@@ -9832,6 +9930,8 @@
             if (craftPickaxeBtn) craftPickaxeBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('pickaxe'); });
             if (craftStaffBtn) craftStaffBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('staff'); });
             if (craftSpearBtn) craftSpearBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('spear'); });
+            if (craftTorchBtn) craftTorchBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('torch'); });
+            if (craftFishingRodBtn) craftFishingRodBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('fishingrod'); });
             if (craftCampfireBtn) craftCampfireBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('campfire'); });
             if (craftCabinBtn) craftCabinBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('cabin'); });
             if (craftLumberjackBtn) craftLumberjackBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('lumberjack'); });
@@ -9879,6 +9979,8 @@
                 hasStaff = false;
                 hasSpear = false;
                 hasTorch = false;
+                hasFishingRod = false;
+                if (typeof stopFishing === 'function') stopFishing();
                 campfires.forEach(cf => scene.remove(cf.group));
                 campfires.length = 0;
                 equippedTool = 'hand';
@@ -9888,6 +9990,7 @@
                 fruitCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
                 berryCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
                 fiberCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
+                fishCount = DEV_UNLIMITED_RESOURCES ? 999 : 0;
                 updateInventoryUI();
                 groundAxe.visible = true;
                 groundPickaxe.visible = true;
@@ -10458,6 +10561,10 @@
                 equippedStaff.visible = showTool && equippedTool === 'staff';
                 equippedSpear.visible = showTool && equippedTool === 'spear';
                 equippedTorch.visible = showTool && equippedTool === 'torch';
+                equippedFishingRod.visible = showTool && equippedTool === 'fishingrod';
+                if (!equippedFishingRod.visible && typeof stopFishing === 'function' && typeof fishingState !== 'undefined' && fishingState !== 'idle') {
+                    stopFishing();
+                }
                 if (!equippedTorch.visible) {
                     if (equippedTorchLight) equippedTorchLight.intensity = 0;
                     if (equippedTorchGlow) equippedTorchGlow.material.opacity = 0;
@@ -10472,6 +10579,7 @@
                 if (hasStaff) owned.push('staff');
                 if (hasSpear) owned.push('spear');
                 if (hasTorch) owned.push('torch');
+                if (hasFishingRod) owned.push('fishingrod');
                 if (owned.length <= 1) return;
                 const idx = owned.indexOf(equippedTool);
                 equippedTool = owned[(idx + 1) % owned.length];
@@ -10480,7 +10588,7 @@
                 mineTarget = null;
                 mineProgress = 0;
                 syncToolVisuals();
-                const labels = { hand: 'Mains nues', axe: 'Hache équipée', pickaxe: 'Pioche équipée', staff: 'Bâton équipé', spear: 'Lance équipée', torch: 'Flambeau équipé' };
+                const labels = { hand: 'Mains nues', axe: 'Hache équipée', pickaxe: 'Pioche équipée', staff: 'Bâton équipé', spear: 'Lance équipée', torch: 'Flambeau équipé', fishingrod: 'Canne à pêche équipée' };
                 showToast(labels[equippedTool]);
             }
 
@@ -10497,6 +10605,10 @@
                 e.stopPropagation();
                 isHoldingItem = true;
                 if (!gameStarted || attackTimer > 0 || pickupTimer > 0 || pickTimer > 0) return;
+                if (equippedTool === 'fishingrod') {
+                    if (typeof triggerFishingAction === 'function') triggerFishingAction();
+                    return;
+                }
                 if (equippedTool === 'hand') {
                     const peb = findNearbyPebble(2.15);
                     if (peb) {
@@ -10536,14 +10648,225 @@
                 const staffIcon = document.getElementById('item-icon-staff');
                 const spearIcon = document.getElementById('item-icon-spear');
                 const torchIcon = document.getElementById('item-icon-torch');
+                const fishRodIcon = document.getElementById('item-icon-fishingrod');
                 if (dotIcon) dotIcon.classList.toggle('hidden', equippedTool !== 'hand');
                 if (axeIcon) axeIcon.classList.toggle('hidden', equippedTool !== 'axe');
                 if (pickIcon) pickIcon.classList.toggle('hidden', equippedTool !== 'pickaxe');
                 if (staffIcon) staffIcon.classList.toggle('hidden', equippedTool !== 'staff');
                 if (spearIcon) spearIcon.classList.toggle('hidden', equippedTool !== 'spear');
                 if (torchIcon) torchIcon.classList.toggle('hidden', equippedTool !== 'torch');
+                if (fishRodIcon) fishRodIcon.classList.toggle('hidden', equippedTool !== 'fishingrod');
                 if (btnItem) btnItem.classList.toggle('active', equippedTool !== 'hand');
-                if (btnToolSwap) btnToolSwap.classList.toggle('hidden', !(hasAxe || hasPickaxe || hasStaff || hasSpear || hasTorch));
+                if (btnToolSwap) btnToolSwap.classList.toggle('hidden', !(hasAxe || hasPickaxe || hasStaff || hasSpear || hasTorch || hasFishingRod));
+            }
+
+            // =================================================================
+            // 9a. SYSTÈME DE PÊCHE (océans, rivières, lacs et mares)
+            // =================================================================
+            const fishPopup = document.getElementById('fish-popup');
+            const btnFishAction = document.getElementById('btn-fish-action');
+            const btnFishLabel = document.getElementById('btn-fish-label');
+            let fishingState = 'idle'; // 'idle' | 'waiting' | 'biting'
+            let fishingBiteTimer = 0;
+            let fishingMissTimer = 0;
+            let fishingRippleTimer = 0;
+            let fishingCastPos = { x: 0, z: 0 };
+            let lastWaterSpot = null;
+
+            const fishingBobber = new THREE.Group();
+            const bobberTop = new THREE.Mesh(
+                new THREE.SphereGeometry(0.14, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+                makeToonMat(0xe5483a, 'skin')
+            );
+            const bobberBot = new THREE.Mesh(
+                new THREE.SphereGeometry(0.14, 12, 10, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5),
+                makeToonMat(0xffffff, 'skin')
+            );
+            const bobberPin = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.018, 0.018, 0.22, 6),
+                makeToonMat(0xffe066, 'skin')
+            );
+            bobberPin.position.y = 0.16;
+            fishingBobber.add(bobberTop, bobberBot, bobberPin);
+            fishingBobber.visible = false;
+            scene.add(fishingBobber);
+
+            const FISHING_LINE_SEGMENTS = 10;
+            const fishingLinePositions = new Float32Array((FISHING_LINE_SEGMENTS + 1) * 3);
+            const fishingLineGeo = new THREE.BufferGeometry();
+            fishingLineGeo.setAttribute('position', new THREE.BufferAttribute(fishingLinePositions, 3));
+            const fishingLineMat = new THREE.LineBasicMaterial({ color: 0xf4f7fb, transparent: true, opacity: 0.9 });
+            const fishingLine = new THREE.Line(fishingLineGeo, fishingLineMat);
+            fishingLine.frustumCulled = false;
+            fishingLine.visible = false;
+            scene.add(fishingLine);
+            const _rodTipWorld = new THREE.Vector3();
+
+            function findWaterAhead(maxDist = 10.5) {
+                const fwdX = Math.sin(player.rotY);
+                const fwdZ = Math.cos(player.rotY);
+                const angles = [0, -0.25, 0.25, -0.5, 0.5];
+                for (let d = 2.6; d <= maxDist; d += 0.9) {
+                    for (let a = 0; a < angles.length; a++) {
+                        const ca = Math.cos(angles[a]);
+                        const sa = Math.sin(angles[a]);
+                        const dx = fwdX * ca - fwdZ * sa;
+                        const dz = fwdX * sa + fwdZ * ca;
+                        const wx = player.x + dx * d;
+                        const wz = player.z + dz * d;
+                        const gy = getRenderedGroundY(wx, wz);
+                        if (WATER_LEVEL - gy > 0.15) {
+                            return { x: wx, z: wz };
+                        }
+                    }
+                }
+                return null;
+            }
+
+            function stopFishing() {
+                fishingState = 'idle';
+                fishingBiteTimer = 0;
+                fishingMissTimer = 0;
+                fishingRippleTimer = 0;
+                fishingBobber.visible = false;
+                fishingLine.visible = false;
+                if (fishPopup) fishPopup.classList.add('hidden');
+            }
+
+            function updateFishingPopupUI() {
+                if (!fishPopup || !btnFishAction || !btnFishLabel) return;
+                if (fishingState === 'biting') {
+                    btnFishLabel.textContent = 'Ferrer !';
+                    btnFishAction.className = 'flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#4ca64c] hover:bg-[#5ec05e] text-white border-[3px] border-[#2A1E1A] shadow-[0_5px_0_#2A1E1A] active:translate-y-0.5 font-cartoon text-xl sm:text-2xl font-bold cursor-pointer transition animate-bounce';
+                } else if (fishingState === 'waiting') {
+                    btnFishLabel.textContent = 'Relever';
+                    btnFishAction.className = 'flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#c97a3a] hover:bg-[#dc8d4d] text-white border-[3px] border-[#2A1E1A] shadow-[0_5px_0_#2A1E1A] active:translate-y-0.5 font-cartoon text-xl sm:text-2xl font-bold cursor-pointer transition';
+                } else {
+                    btnFishLabel.textContent = 'Lancer la ligne';
+                    btnFishAction.className = 'flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#4c86b8] hover:bg-[#5c9ad0] text-white border-[3px] border-[#2A1E1A] shadow-[0_5px_0_#2A1E1A] active:translate-y-0.5 font-cartoon text-xl sm:text-2xl font-bold cursor-pointer transition';
+                }
+            }
+
+            function triggerFishingAction() {
+                if (!gameStarted || !hasFishingRod || equippedTool !== 'fishingrod' || activeCabin || isSleepingOnBed || placementActive) return;
+                if (fishingState === 'idle') {
+                    const spot = findWaterAhead(10.5);
+                    if (!spot) {
+                        showToast('Approche-toi d\'un lac, d\'une rivière ou de l\'océan !');
+                        return;
+                    }
+                    fishingCastPos.x = spot.x;
+                    fishingCastPos.z = spot.z;
+                    fishingState = 'waiting';
+                    fishingBiteTimer = 2.2 + Math.random() * 2.4;
+                    fishingMissTimer = 0;
+                    fishingRippleTimer = 0.25;
+                    fishingBobber.visible = true;
+                    fishingLine.visible = true;
+                    if (typeof spawnRipple === 'function') spawnRipple(spot.x, spot.z, 3.8);
+                    if (typeof playSwimSplashSound === 'function') playSwimSplashSound();
+                    showToast('Ligne lancée… attends que ça morde !');
+                    updateFishingPopupUI();
+                } else if (fishingState === 'waiting') {
+                    stopFishing();
+                    showToast('Ligne relevée.');
+                } else if (fishingState === 'biting') {
+                    fishCount = DEV_UNLIMITED_RESOURCES ? 999 : fishCount + 1;
+                    happyTimer = 1.4;
+                    if (typeof spawnRipple === 'function') spawnRipple(fishingCastPos.x, fishingCastPos.z, 5.4);
+                    if (typeof playCraftSound === 'function') playCraftSound();
+                    updateInventoryUI();
+                    stopFishing();
+                    showToast('Poisson pêché ! (+1)');
+                }
+            }
+
+            if (btnFishAction) {
+                btnFishAction.addEventListener('pointerdown', e => e.stopPropagation());
+                btnFishAction.addEventListener('click', e => {
+                    e.stopPropagation();
+                    triggerFishingAction();
+                });
+            }
+
+            function updateFishing(dt, elapsed) {
+                const canUseRod = gameStarted && hasFishingRod && equippedTool === 'fishingrod' && !activeCabin && !isSleepingOnBed && !placementActive;
+                if (!canUseRod) {
+                    if (fishingState !== 'idle') stopFishing();
+                    if (fishPopup) fishPopup.classList.add('hidden');
+                    return;
+                }
+                lastWaterSpot = findWaterAhead(10.5);
+                const showPopup = !!lastWaterSpot || fishingState !== 'idle';
+                if (fishPopup) fishPopup.classList.toggle('hidden', !showPopup);
+                updateFishingPopupUI();
+
+                if (fishingState === 'idle') return;
+
+                // Si le joueur s'éloigne du point de lancer, remonter la ligne
+                const castDist = Math.hypot(fishingCastPos.x - player.x, fishingCastPos.z - player.z);
+                if (castDist > 13.5 || (player.speed > 2.2 && castDist > 3.2)) {
+                    stopFishing();
+                    showToast('Ligne relevée.');
+                    return;
+                }
+
+                // Hauteur de l'eau et animation du bouchon
+                const waveY = (typeof getWaterWaveHeight === 'function')
+                    ? getWaterWaveHeight(fishingCastPos.x, fishingCastPos.z, elapsed)
+                    : WATER_LEVEL;
+                let bobOffset = Math.sin(elapsed * 3.8) * 0.04;
+
+                if (fishingState === 'waiting') {
+                    fishingBiteTimer -= dt;
+                    fishingRippleTimer -= dt;
+                    if (fishingRippleTimer <= 0) {
+                        fishingRippleTimer = 1.1 + Math.random() * 0.7;
+                        if (typeof spawnRipple === 'function') spawnRipple(fishingCastPos.x, fishingCastPos.z, 2.6);
+                    }
+                    if (fishingBiteTimer <= 0) {
+                        fishingState = 'biting';
+                        fishingMissTimer = 3.2;
+                        if (typeof spawnRipple === 'function') spawnRipple(fishingCastPos.x, fishingCastPos.z, 5.2);
+                        if (typeof playSwimSplashSound === 'function') playSwimSplashSound();
+                        showToast('Ça mord ! Appuie pour ferrer !');
+                        updateFishingPopupUI();
+                    }
+                } else if (fishingState === 'biting') {
+                    fishingMissTimer -= dt;
+                    bobOffset = -0.18 + Math.sin(elapsed * 22.0) * 0.14;
+                    if (Math.random() < dt * 4.5 && typeof spawnRipple === 'function') {
+                        spawnRipple(fishingCastPos.x, fishingCastPos.z, 4.4);
+                    }
+                    if (fishingMissTimer <= 0) {
+                        fishingState = 'waiting';
+                        fishingBiteTimer = 2.6 + Math.random() * 2.2;
+                        showToast('Le poisson s\'est échappé…');
+                        updateFishingPopupUI();
+                    }
+                }
+
+                fishingBobber.position.set(fishingCastPos.x, waveY + bobOffset, fishingCastPos.z);
+
+                // Mise à jour du fil de pêche (courbe légère entre le scion et le bouchon)
+                const tip = equippedFishingRod && equippedFishingRod.userData && equippedFishingRod.userData.tipMarker;
+                if (tip) {
+                    tip.getWorldPosition(_rodTipWorld);
+                } else {
+                    _rodTipWorld.set(player.x, player.y + 2.4, player.z);
+                }
+                const bx = fishingBobber.position.x;
+                const by = fishingBobber.position.y + 0.08;
+                const bz = fishingBobber.position.z;
+                const sag = fishingState === 'biting' ? 0.12 : 0.65;
+                for (let i = 0; i <= FISHING_LINE_SEGMENTS; i++) {
+                    const t = i / FISHING_LINE_SEGMENTS;
+                    const idx = i * 3;
+                    fishingLinePositions[idx] = _rodTipWorld.x + (bx - _rodTipWorld.x) * t;
+                    fishingLinePositions[idx + 1] = _rodTipWorld.y + (by - _rodTipWorld.y) * t - Math.sin(t * Math.PI) * sag;
+                    fishingLinePositions[idx + 2] = _rodTipWorld.z + (bz - _rodTipWorld.z) * t;
+                }
+                fishingLineGeo.attributes.position.needsUpdate = true;
             }
 
             // =================================================================
@@ -12169,7 +12492,8 @@
                             iron: ironCount,
                             fruit: fruitCount,
                             berry: berryCount,
-                            fiber: fiberCount
+                            fiber: fiberCount,
+                            fish: fishCount
                         },
                         tools: {
                             hasAxe: !!hasAxe,
@@ -12177,6 +12501,7 @@
                             hasStaff: !!hasStaff,
                             hasSpear: !!hasSpear,
                             hasTorch: !!hasTorch,
+                            hasFishingRod: !!hasFishingRod,
                             equippedTool: equippedTool || 'hand'
                         },
                         dayTime: safeNum(dayTime, 4),
@@ -12231,6 +12556,7 @@
                         if (Number.isFinite(data.inventory.fruit)) fruitCount = data.inventory.fruit;
                         if (Number.isFinite(data.inventory.berry)) berryCount = data.inventory.berry;
                         if (Number.isFinite(data.inventory.fiber)) fiberCount = data.inventory.fiber;
+                        if (Number.isFinite(data.inventory.fish)) fishCount = data.inventory.fish;
                     }
 
                     // Outils et objet équipé
@@ -12240,9 +12566,10 @@
                         hasStaff = !!data.tools.hasStaff;
                         hasSpear = !!data.tools.hasSpear;
                         hasTorch = !!data.tools.hasTorch;
+                        hasFishingRod = !!data.tools.hasFishingRod;
                         if (groundAxe) groundAxe.visible = !hasAxe;
                         if (groundPickaxe) groundPickaxe.visible = !hasPickaxe;
-                        const validTools = ['hand', 'axe', 'pickaxe', 'staff', 'spear', 'torch'];
+                        const validTools = ['hand', 'axe', 'pickaxe', 'staff', 'spear', 'torch', 'fishingrod'];
                         equippedTool = validTools.includes(data.tools.equippedTool) ? data.tools.equippedTool : 'hand';
                         syncToolVisuals();
                     }
@@ -12617,7 +12944,8 @@
                     pickaxe: buildPickaxeMesh(),
                     staff: buildStaffMesh(),
                     spear: buildSpearMesh(),
-                    torch: buildTorchMesh()
+                    torch: buildTorchMesh(),
+                    fishingrod: buildFishingRodMesh()
                 };
                 Object.values(tools).forEach(tm => {
                     tm.visible = false;
@@ -14539,6 +14867,7 @@
                         if (equippedTorchGlow) equippedTorchGlow.material.opacity = 0;
                     }
                     updateLumberjacks(dt, elapsed);
+                    updateFishing(dt, elapsed);
                     volcanoSmoke.forEach(s => {
                         s.life += dt * s.speed;
                         if (s.life >= 1) s.life -= 1;
