@@ -1,5 +1,5 @@
 {
-  "version": "3.7.1",
-  "updatedAt": "2027-01-01T08:05:00Z",
-  "notes": "Cils des filles ancrés par leur base exactement sur le bord externe de la paupière et orientés vers l'extérieur, sans passer devant l'œil."
+  "version": "3.8.0",
+  "updatedAt": "2027-01-01T08:10:00Z",
+  "notes": "Sauvegarde de partie ajoutée : bouton de sauvegarde en jeu (et sauvegarde auto toutes les 60 s) + bouton Continuer sur l'écran d'accueil pour reprendre ta position, inventaire, outils, feux de camp, cabanes, bûcherons et heure du jour."
 }

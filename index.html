@@ -317,7 +317,7 @@
                 flex-direction: row !important;
                 gap: 8px !important;
             }
-            #btn-cam-zoom-in, #btn-cam-zoom-out {
+            #btn-cam-zoom-in, #btn-cam-zoom-out, #btn-save {
                 width: clamp(46px, 14vh, 62px) !important;
                 height: clamp(46px, 14vh, 62px) !important;
                 font-size: clamp(22px, 6.5vh, 32px) !important;
@@ -561,6 +561,9 @@
                 <button id="btn-start" class="font-cartoon px-12 sm:px-18 py-4 sm:py-5 rounded-full bg-[#F4C44E] hover:bg-[#ffda75] text-[#2A1E1A] border-[5px] border-[#2A1E1A] font-bold text-3xl sm:text-5xl active:translate-y-1 transition-all cursor-pointer flex items-center gap-3">
                     <span>▶</span>
                     <span id="btn-start-label">Jouer (Outa)</span>
+                </button>
+                <button id="btn-load-save" type="button" class="hidden font-cartoon px-7 sm:px-9 py-4 sm:py-5 rounded-full bg-[#5b9e47] hover:bg-[#6eb358] text-[#fffaf0] border-[4px] border-[#2A1E1A] font-bold text-2xl sm:text-3xl shadow-[0_7px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_2px_0_#2A1E1A] transition-all cursor-pointer">
+                    Continuer
                 </button>
                 <button id="btn-customize" type="button" class="font-cartoon px-7 sm:px-9 py-4 sm:py-5 rounded-full bg-[#fff7e6] hover:bg-[#f2e2bf] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-bold text-2xl sm:text-3xl shadow-[0_7px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_2px_0_#2A1E1A] transition-all cursor-pointer">
                     Personnaliser
@@ -1029,8 +1032,15 @@
             </svg>
         </button>
 
-        <!-- Boutons +/− horizontaux à gauche de la carte (aucun chevauchement mobile/paysage) -->
+        <!-- Boutons sauvegarde +/− horizontaux à gauche de la carte (aucun chevauchement mobile/paysage) -->
         <div id="cam-zoom-controls" class="fixed top-5 right-[calc(clamp(86px,13vw,132px)+2rem)] z-30 flex flex-row gap-2.5 pointer-events-auto">
+            <button id="btn-save" type="button" class="action-btn font-cartoon w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center cursor-pointer" style="border-width: 4px;" aria-label="Sauvegarder la partie" title="Sauvegarder la partie">
+                <svg class="w-[54%] h-[54%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                    <polyline points="17 21 17 13 7 13 7 21"/>
+                    <polyline points="7 3 7 8 15 8"/>
+                </svg>
+            </button>
             <button id="btn-cam-zoom-in" type="button" class="action-btn font-cartoon w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center text-[clamp(28px,4.5vw,44px)] font-bold leading-none cursor-pointer" style="border-width: 4px;" aria-label="Zoomer sur le personnage" title="Zoomer (+)">+</button>
             <button id="btn-cam-zoom-out" type="button" class="action-btn font-cartoon w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center text-[clamp(28px,4.5vw,44px)] font-bold leading-none cursor-pointer" style="border-width: 4px;" aria-label="Dézoomer du personnage" title="Dézoomer (−)">−</button>
         </div>
@@ -10974,6 +10984,192 @@
                 });
             }
 
+            // =================================================================
+            // SAUVEGARDE ET CHARGEMENT DE PARTIE (localStorage)
+            // =================================================================
+            const SAVE_GAME_KEY = 'outaland_save_v1';
+            const btnSave = document.getElementById('btn-save');
+            const btnLoadSave = document.getElementById('btn-load-save');
+            let autoSaveTimer = 0;
+
+            function hasSavedGame() {
+                try {
+                    const raw = localStorage.getItem(SAVE_GAME_KEY);
+                    if (!raw) return false;
+                    const data = JSON.parse(raw);
+                    return !!(data && data.version === 1 && data.player);
+                } catch (_) {
+                    return false;
+                }
+            }
+
+            function refreshLoadSaveButton() {
+                if (!btnLoadSave) return;
+                btnLoadSave.classList.toggle('hidden', !hasSavedGame());
+            }
+
+            function saveGame(silent) {
+                try {
+                    const payload = {
+                        version: 1,
+                        savedAt: Date.now(),
+                        player: {
+                            x: Number(player.x.toFixed(2)),
+                            z: Number(player.z.toFixed(2)),
+                            rotY: Number(player.rotY.toFixed(3))
+                        },
+                        inventory: {
+                            wood: woodCount,
+                            stone: stoneCount,
+                            iron: ironCount,
+                            fruit: fruitCount,
+                            berry: berryCount,
+                            fiber: fiberCount
+                        },
+                        tools: {
+                            hasAxe: !!hasAxe,
+                            hasPickaxe: !!hasPickaxe,
+                            hasStaff: !!hasStaff,
+                            hasSpear: !!hasSpear,
+                            hasTorch: !!hasTorch,
+                            equippedTool: equippedTool || 'hand'
+                        },
+                        dayTime: Number(dayTime.toFixed(4)),
+                        campfires: campfires.map(cf => ({
+                            x: Number(cf.x.toFixed(2)),
+                            z: Number(cf.z.toFixed(2)),
+                            rotY: Number((cf.rotY || 0).toFixed(3))
+                        })),
+                        cabins: cabins.map(cb => ({
+                            x: Number(cb.x.toFixed(2)),
+                            z: Number(cb.z.toFixed(2)),
+                            rotY: Number((cb.rotY || 0).toFixed(3)),
+                            isLumberjack: !!cb.isLumberjack
+                        }))
+                    };
+                    localStorage.setItem(SAVE_GAME_KEY, JSON.stringify(payload));
+                    refreshLoadSaveButton();
+                    if (!silent) {
+                        if (typeof playCraftSound === 'function') playCraftSound();
+                        showToast('Partie sauvegardée !');
+                    }
+                    return true;
+                } catch (_) {
+                    if (!silent) showToast('Impossible de sauvegarder');
+                    return false;
+                }
+            }
+
+            function loadSavedGame() {
+                try {
+                    const raw = localStorage.getItem(SAVE_GAME_KEY);
+                    if (!raw) return false;
+                    const data = JSON.parse(raw);
+                    if (!data || data.version !== 1 || !data.player) return false;
+
+                    // Inventaire
+                    if (data.inventory) {
+                        if (Number.isFinite(data.inventory.wood)) woodCount = data.inventory.wood;
+                        if (Number.isFinite(data.inventory.stone)) stoneCount = data.inventory.stone;
+                        if (Number.isFinite(data.inventory.iron)) ironCount = data.inventory.iron;
+                        if (Number.isFinite(data.inventory.fruit)) fruitCount = data.inventory.fruit;
+                        if (Number.isFinite(data.inventory.berry)) berryCount = data.inventory.berry;
+                        if (Number.isFinite(data.inventory.fiber)) fiberCount = data.inventory.fiber;
+                    }
+
+                    // Outils et objet équipé
+                    if (data.tools) {
+                        hasAxe = !!data.tools.hasAxe;
+                        hasPickaxe = !!data.tools.hasPickaxe;
+                        hasStaff = !!data.tools.hasStaff;
+                        hasSpear = !!data.tools.hasSpear;
+                        hasTorch = !!data.tools.hasTorch;
+                        if (groundAxe) groundAxe.visible = !hasAxe;
+                        if (groundPickaxe) groundPickaxe.visible = !hasPickaxe;
+                        const validTools = ['hand', 'axe', 'pickaxe', 'staff', 'spear', 'torch'];
+                        equippedTool = validTools.includes(data.tools.equippedTool) ? data.tools.equippedTool : 'hand';
+                        syncToolVisuals();
+                    }
+                    updateInventoryUI();
+
+                    // Heure du jour
+                    if (Number.isFinite(data.dayTime)) {
+                        dayTime = ((data.dayTime % 1) + 1) % 1;
+                    }
+
+                    // Feux de camp sauvegardés
+                    if (Array.isArray(data.campfires)) {
+                        for (let i = 0; i < data.campfires.length; i++) {
+                            const cf = data.campfires[i];
+                            if (cf && Number.isFinite(cf.x) && Number.isFinite(cf.z)) {
+                                spawnCampfire(cf.x, cf.z, Number.isFinite(cf.rotY) ? cf.rotY : 0, false);
+                            }
+                        }
+                    }
+
+                    // Cabanes et bûcherons sauvegardés
+                    if (Array.isArray(data.cabins)) {
+                        for (let i = 0; i < data.cabins.length; i++) {
+                            const cbData = data.cabins[i];
+                            if (cbData && Number.isFinite(cbData.x) && Number.isFinite(cbData.z)) {
+                                const isLj = !!cbData.isLumberjack;
+                                spawnCabin(cbData.x, cbData.z, Number.isFinite(cbData.rotY) ? cbData.rotY : 0, false, isLj);
+                                if (isLj && cabins.length > 0) {
+                                    const cb = cabins[cabins.length - 1];
+                                    const npcPos = cabinLocalToWorld(cb, 0, 3.85);
+                                    spawnLumberjack(npcPos.x, npcPos.z, cb);
+                                }
+                            }
+                        }
+                    }
+
+                    // Position du personnage (après les cabanes pour bien se poser sur le sol/pilotis)
+                    if (Number.isFinite(data.player.x) && Number.isFinite(data.player.z)) {
+                        player.x = data.player.x;
+                        player.z = data.player.z;
+                        if (Number.isFinite(data.player.rotY)) player.rotY = data.player.rotY;
+                        const groundY = getRenderedGroundY(player.x, player.z);
+                        player.y = getCabinStairSurfaceY(player.x, player.z, groundY) + PLAYER_FOOT_OFFSET;
+                        player.vy = 0;
+                        player.grounded = true;
+                        player.mesh.position.set(player.x, player.y, player.z);
+                        player.mesh.rotation.y = player.rotY;
+                        camState.yaw = player.rotY + Math.PI;
+                    }
+
+                    showToast('Partie chargée !');
+                    return true;
+                } catch (_) {
+                    showToast('Sauvegarde invalide');
+                    return false;
+                }
+            }
+
+            refreshLoadSaveButton();
+
+            if (btnSave) {
+                btnSave.addEventListener('pointerdown', e => e.stopPropagation());
+                btnSave.addEventListener('click', e => {
+                    e.stopPropagation();
+                    saveGame(false);
+                });
+            }
+
+            if (btnLoadSave) {
+                let loadHandled = false;
+                const handleLoadSave = (e) => {
+                    if (loadHandled || gameStarted) return;
+                    if (e && e.type === 'touchend') e.preventDefault();
+                    if (e) e.stopPropagation();
+                    loadHandled = true;
+                    startGame(e);
+                    loadSavedGame();
+                };
+                btnLoadSave.addEventListener('click', handleLoadSave);
+                btnLoadSave.addEventListener('pointerup', handleLoadSave);
+                btnLoadSave.addEventListener('touchend', handleLoadSave, { passive: false });
+            }
+
             function updateCamera(dt, elapsed) {
                 if (!gameStarted) {
                     if (isCustomizing) {
@@ -11322,6 +11518,15 @@
                     if (treeCullTimer >= 0.22) {
                         treeCullTimer = 0;
                         updateTreeCulling(false);
+                    }
+
+                    // Sauvegarde automatique silencieuse toutes les 60 s en jeu
+                    if (gameStarted && !isCustomizing) {
+                        autoSaveTimer += dt;
+                        if (autoSaveTimer >= 60) {
+                            autoSaveTimer = 0;
+                            saveGame(true);
+                        }
                     }
 
                     // Mouvement dynamique doux du soleil pour des ombres vivantes
