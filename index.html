@@ -10548,17 +10548,64 @@
                 camState.yaw += (camState.targetYaw - camState.yaw) * Math.min(1, dt * 8);
                 camState.pitch += (camState.targetPitch - camState.pitch) * Math.min(1, dt * 8);
                 camState.distance += (camState.targetDistance - camState.distance) * Math.min(1, dt * 8);
+                if (camState.autoDist === undefined) camState.autoDist = camState.distance;
+
                 const lx = player.x, ly = player.y + 1.85, lz = player.z;
-                let desiredDist = camState.distance;
+                const dirX = Math.sin(camState.yaw) * Math.cos(camState.pitch);
+                const dirY = Math.sin(camState.pitch);
+                const dirZ = Math.cos(camState.yaw) * Math.cos(camState.pitch);
+                const minAllowedDist = 3.0;
+                let safeDist = camState.distance;
+
                 if (activeTunnel !== null) {
                     const tn = caveTunnels[activeTunnel];
                     const hit = findClosestTunnelSample(tn, player.x, player.z);
-                    desiredDist = Math.min(desiredDist, Math.max(3.6, hit.sample.r * 0.72));
+                    safeDist = Math.min(safeDist, Math.max(3.4, hit.sample.r * 0.72));
+                } else {
+                    // Bras à ressort (spring-arm) : vérifie tout le rayon joueur -> caméra pour éviter le sol et les obstacles
+                    const SAMPLES = 10;
+                    for (let si = 1; si <= SAMPLES; si++) {
+                        const frac = si / SAMPLES;
+                        const d = camState.distance * frac;
+                        const sx = lx + dirX * d;
+                        const sy = ly + dirY * d;
+                        const sz = lz + dirZ * d;
+                        const groundHere = Math.max(getRenderedGroundY(sx, sz), getHeight(sx, sz));
+                        if (sy < groundHere + 0.65) {
+                            safeDist = Math.min(safeDist, Math.max(minAllowedDist, d * 0.88));
+                            break;
+                        }
+                        if (!activeCabin) {
+                            let hitCabin = false;
+                            for (let ci = 0; ci < cabins.length; ci++) {
+                                const cb = cabins[ci];
+                                if (!cb || cb.buildProgress < 0.35) continue;
+                                const cdx = sx - cb.x;
+                                const cdz = sz - cb.z;
+                                if (cdx > 3.6 || cdx < -3.6 || cdz > 3.6 || cdz < -3.6) continue;
+                                const cc = Math.cos(cb.rotY), cs = Math.sin(cb.rotY);
+                                const clx = cdx * cc - cdz * cs;
+                                const clz = cdx * cs + cdz * cc;
+                                if (Math.abs(clx) < 2.55 && Math.abs(clz) < 2.55 && sy < cb.y + 4.5 && sy > cb.y - 0.5) {
+                                    safeDist = Math.min(safeDist, Math.max(minAllowedDist, d * 0.86));
+                                    hitCabin = true;
+                                    break;
+                                }
+                            }
+                            if (hitCabin) break;
+                        }
+                    }
                 }
-                const ox = Math.sin(camState.yaw) * Math.cos(camState.pitch) * desiredDist;
-                const oy = Math.sin(camState.pitch) * desiredDist;
-                const oz = Math.cos(camState.yaw) * Math.cos(camState.pitch) * desiredDist;
+
+                // Zoom / dézoom automatique fluide pour garder le personnage toujours bien visible
+                const zoomRate = safeDist < camState.autoDist ? 11.5 : 4.2;
+                camState.autoDist += (safeDist - camState.autoDist) * Math.min(1, dt * zoomRate);
+
+                const ox = dirX * camState.autoDist;
+                const oy = dirY * camState.autoDist;
+                const oz = dirZ * camState.autoDist;
                 let desiredY = ly + oy;
+
                 if (activeTunnel !== null) {
                     const tn = caveTunnels[activeTunnel];
                     const hit = findClosestTunnelSample(tn, lx + ox, lz + oz);
@@ -10566,9 +10613,10 @@
                     const ceilY = hit.sample.y + hit.sample.r * 0.74 - 1.0;
                     desiredY = Math.max(floorY, Math.min(ceilY, desiredY));
                 } else {
-                    const minCamY = getHeight(lx + ox, lz + oz) + 0.65;
+                    const minCamY = Math.max(getRenderedGroundY(lx + ox, lz + oz), getHeight(lx + ox, lz + oz)) + 0.75;
                     desiredY = Math.max(desiredY, minCamY);
                 }
+
                 // Si la caméra est bloquée près du sol pour regarder en l'air, on lève le point visé vers le ciel
                 const lookUpOffset = camState.pitch < 0 ? (-camState.pitch * 6.5) : 0;
                 const moveBob = (player.grounded && player.speed > 0.5) ? Math.sin(player.animTime * 2) * 0.08 * Math.min(1, player.speed / 8) : 0;
@@ -10584,6 +10632,14 @@
                 }
 
                 camState.currentPos.lerp(new THREE.Vector3(lx + ox + shX, desiredY + moveBob + shY, lz + oz), Math.min(1, dt * 8));
+                // Sécurité absolue après interpolation : la caméra ne peut JAMAIS passer sous le sol
+                if (activeTunnel === null) {
+                    const absMinY = Math.max(
+                        getRenderedGroundY(camState.currentPos.x, camState.currentPos.z),
+                        getHeight(camState.currentPos.x, camState.currentPos.z)
+                    ) + 0.72;
+                    if (camState.currentPos.y < absMinY) camState.currentPos.y = absMinY;
+                }
                 camState.currentLookAt.lerp(new THREE.Vector3(lx, ly + lookUpOffset + moveBob * 0.5, lz), Math.min(1, dt * 8));
                 camera.position.copy(camState.currentPos);
                 camera.lookAt(camState.currentLookAt);
