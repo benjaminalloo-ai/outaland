@@ -2316,6 +2316,7 @@
                 const fz = homeZ + Math.sin(angle) * radius;
                 fg.position.set(fx, WATER_LEVEL - 0.18 - Math.random() * 0.22, fz);
                 scene.add(fg);
+                registerDetailCull(fg, homeX, homeZ, 190);
                 fishes.push({
                     group: fg,
                     tail: tailPivot,
@@ -2334,29 +2335,58 @@
             for (let i = 0; i < 7; i++) {
                 createFish(POND_X, POND_Z, 1.8 + Math.random() * 3.2, i, 0.85 + Math.random() * 0.45);
             }
-            // Poissons de rivière / ruisseaux et eaux côtières
+            // Bancs de poissons répartis le long de toutes les rivières du réseau
+            let netFishIdx = 0;
+            RIVER_NETWORK.forEach(r => {
+                const pts = r.pts;
+                const segCount = pts.length - 1;
+                for (let i = 0; i < segCount; i++) {
+                    const ax = pts[i][0], az = pts[i][1];
+                    const bx = pts[i + 1][0], bz = pts[i + 1][1];
+                    const segLen = Math.hypot(bx - ax, bz - az);
+                    if (segLen < 8) continue;
+                    const steps = Math.max(1, Math.min(6, Math.floor(segLen / 55)));
+                    for (let s = 0; s < steps; s++) {
+                        const t = (s + 0.2 + Math.random() * 0.6) / steps;
+                        const fx = ax + (bx - ax) * t;
+                        const fz = az + (bz - az) * t;
+                        const fy = getRenderedGroundY(fx, fz);
+                        if (fy < WATER_LEVEL - 0.55) {
+                            const frac = (i + t) / segCount;
+                            const halfW = r.wStart + (r.wEnd - r.wStart) * frac;
+                            const swimR = Math.max(1.2, Math.min(4.8, halfW * 0.55));
+                            const countHere = 2 + (netFishIdx % 2);
+                            for (let k = 0; k < countHere; k++) {
+                                createFish(fx, fz, swimR * (0.55 + Math.random() * 0.45), netFishIdx + k, 0.85 + Math.random() * 0.55);
+                            }
+                            netFishIdx++;
+                        }
+                    }
+                }
+            });
+            // Poissons de lacs intérieurs, criques et rivières sur toute la carte
             let riverFish = 0, rfTries = 0;
-            while (riverFish < 24 && rfTries < 1600) {
+            while (riverFish < 120 && rfTries < 5000) {
                 rfTries++;
                 const a = Math.random() * Math.PI * 2;
-                const r = 20 + Math.random() * 1400;
+                const r = 20 + Math.random() * 2150;
                 const fx = Math.cos(a) * r, fz = Math.sin(a) * r;
                 const fy = getRenderedGroundY(fx, fz);
-                if (fy < WATER_LEVEL - 0.85 && fy > WATER_LEVEL - 14.0) {
-                    createFish(fx, fz, 2.5 + Math.random() * 5.0, riverFish, 0.9 + Math.random() * 0.65);
+                if (fy < WATER_LEVEL - 0.75 && fy > WATER_LEVEL - 14.0) {
+                    createFish(fx, fz, 2.2 + Math.random() * 5.2, riverFish, 0.85 + Math.random() * 0.65);
                     riverFish++;
                 }
             }
-            // Bancs près du rivage côtier
+            // Bancs près du rivage côtier tout autour de l'île
             let coastFish = 0, cfTries = 0;
-            while (coastFish < 18 && cfTries < 1200) {
+            while (coastFish < 120 && cfTries < 4500) {
                 cfTries++;
                 const a = Math.random() * Math.PI * 2;
-                const r = 1800 + Math.random() * 680;
+                const r = 1700 + Math.random() * 820;
                 const fx = Math.cos(a) * r, fz = Math.sin(a) * r;
                 const fy = getRenderedGroundY(fx, fz);
-                if (fy < WATER_LEVEL - 1.1 && fy > WATER_LEVEL - 16.0) {
-                    createFish(fx, fz, 4.0 + Math.random() * 8.0, coastFish + 2, 1.0 + Math.random() * 0.7);
+                if (fy < WATER_LEVEL - 1.0 && fy > WATER_LEVEL - 18.0) {
+                    createFish(fx, fz, 3.5 + Math.random() * 8.5, coastFish + 2, 0.95 + Math.random() * 0.75);
                     coastFish++;
                 }
             }
@@ -4449,16 +4479,15 @@
                     scene.add(lotus);
                 }
             }
+            // Roseaux (massettes) retirés de l'accueil et répartis dans les lacs et rivières de toute la carte
             const reedGeo = new THREE.CylinderGeometry(0.035, 0.055, 1.35, 5);
             const reedMat = makeToonMat(0x6c8c3d);
             const reedTipGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.28, 6);
             const reedTipMat = makeToonMat(0x6b3e26);
-            for (let r = 0; r < 22; r++) {
-                const a = (r / 22) * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
-                const dist = POND_RADIUS - 0.35 + (Math.random() - 0.5) * 0.9;
-                const rx = POND_X + Math.cos(a) * dist;
-                const rz = POND_Z + Math.sin(a) * dist;
+            function addReedCluster(rx, rz, idx) {
+                if (Math.hypot(rx - POND_X, rz - POND_Z) < POND_RADIUS + 18) return false;
                 const ry = getRenderedGroundY(rx, rz);
+                if (ry > WATER_LEVEL + 0.65 || ry < WATER_LEVEL - 1.15) return false;
                 const rg = new THREE.Group();
                 rg.position.set(rx, Math.max(ry, WATER_LEVEL - 0.25), rz);
                 for (let s = 0; s < 2; s++) {
@@ -4468,14 +4497,54 @@
                     stalk.scale.set(1, h, 1);
                     stalk.rotation.z = (Math.random() - 0.5) * 0.22;
                     rg.add(stalk);
-                    if (s === 0 && r % 2 === 0) {
+                    if (s === 0 && idx % 2 === 0) {
                         const tip = new THREE.Mesh(reedTipGeo, reedTipMat);
                         tip.position.set(stalk.position.x, h * 1.12, stalk.position.z);
                         rg.add(tip);
                     }
                 }
                 scene.add(rg);
-                grassTufts.push({ group: rg, phase: Math.random() * Math.PI * 2 });
+                registerDetailCull(rg, rx, rz, 165);
+                return true;
+            }
+            let reedIdx = 0;
+            // Le long des deux berges de toutes les rivières du réseau
+            RIVER_NETWORK.forEach(r => {
+                const pts = r.pts;
+                const segCount = pts.length - 1;
+                for (let i = 0; i < segCount; i++) {
+                    const ax = pts[i][0], az = pts[i][1];
+                    const bx = pts[i + 1][0], bz = pts[i + 1][1];
+                    const segLen = Math.hypot(bx - ax, bz - az);
+                    if (segLen < 2) continue;
+                    const nx = -(bz - az) / segLen;
+                    const nz = (bx - ax) / segLen;
+                    const steps = Math.max(2, Math.floor(segLen / 34));
+                    for (let s = 0; s < steps; s++) {
+                        for (let side = -1; side <= 1; side += 2) {
+                            const t = (s + Math.random()) / steps;
+                            const frac = (i + t) / segCount;
+                            const halfW = r.wStart + (r.wEnd - r.wStart) * frac;
+                            const off = Math.max(0.5, halfW + (Math.random() - 0.45) * 2.2);
+                            const rx = ax + (bx - ax) * t + nx * side * off;
+                            const rz = az + (bz - az) * t + nz * side * off;
+                            if (addReedCluster(rx, rz, reedIdx)) reedIdx++;
+                        }
+                    }
+                }
+            });
+            // Répartition complémentaire dans les lacs et zones d'eau peu profonde (hors accueil)
+            let lakeReeds = 0, lrTries = 0;
+            while (lakeReeds < 220 && lrTries < 14000) {
+                lrTries++;
+                const a = Math.random() * Math.PI * 2;
+                const rad = 60 + Math.random() * 2180;
+                const rx = Math.cos(a) * rad;
+                const rz = Math.sin(a) * rad;
+                if (addReedCluster(rx, rz, reedIdx)) {
+                    reedIdx++;
+                    lakeReeds++;
+                }
             }
 
             // Nuages bouffants répartis sur toute la carte (sauf au-dessus du désert)
@@ -10351,6 +10420,7 @@
                         b.rw.rotation.y = -flap;
                     });
                     fishes.forEach(f => {
+                        if (!f.group.visible) return;
                         f.angle += f.dir * (f.speed / Math.max(1.5, f.radius)) * dt;
                         const fx = f.homeX + Math.cos(f.angle) * f.radius;
                         const fz = f.homeZ + Math.sin(f.angle) * f.radius;

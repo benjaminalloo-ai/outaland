@@ -1,5 +1,5 @@
 {
-  "version": "3.2.3",
-  "updatedAt": "2027-01-01T07:11:00Z",
-  "notes": "Les villageois/bûcherons ne traversent plus les maisons, rochers, arbres, mines ni le joueur : ils contournent les obstacles naturellement comme un vrai personnage."
+  "version": "3.2.4",
+  "updatedAt": "2027-01-01T07:13:00Z",
+  "notes": "Roseaux retirés de la mare d'accueil et répartis dans les lacs et rivières de toute la carte ; poissons ajoutés en abondance dans toutes les rivières, lacs et eaux côtières."
 }
