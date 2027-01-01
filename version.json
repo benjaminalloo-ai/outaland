@@ -1,5 +1,5 @@
 {
-  "version": "3.4.0",
-  "updatedAt": "2027-01-01T07:22:00Z",
-  "notes": "Réseau de 14 petits sentiers interconnectés parcourant tout le monde (avec tracé 3D fusionné en 1 draw call au ras du sol et panneaux indicateurs aux carrefours)."
+  "version": "3.4.1",
+  "updatedAt": "2027-01-01T07:25:00Z",
+  "notes": "Gravité de saut renforcée pour une retombée plus franche et réaliste (comme sur Terre), sans effet flottant."
 }

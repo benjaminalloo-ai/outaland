@@ -9729,13 +9729,14 @@
                 } else {
                     const groundY = terrainY + PLAYER_FOOT_OFFSET;
                     if (gameStarted && keys.jump && player.grounded) {
-                        player.vy = 6.2;
+                        player.vy = 8.4;
                         playJumpSound();
                         player.grounded = false;
                         spawnDust(player.x, terrainY, player.z, 1.2);
                     }
-                    // Gravité terrestre réelle (9.81 m/s²)
-                    player.vy -= 9.81 * dt;
+                    // Gravité de saut ferme et naturelle (retombée franche façon gravité terrestre)
+                    const gJump = player.vy > 0 ? 22.5 : 26.0;
+                    player.vy -= gJump * dt;
                     player.y += player.vy * dt;
                     if (player.y <= groundY) {
                         if (!player.grounded && player.vy < -4) {
