@@ -1,5 +1,5 @@
 {
-  "version": "3.17.1",
-  "updatedAt": "2027-01-01T22:30:00Z",
-  "notes": "Correction du crash au démarrage (ReferenceError: lastCullX before initialization) dans applyRandomSpawn / updateTreeCulling."
+  "version": "3.17.2",
+  "updatedAt": "2027-01-01T22:32:00Z",
+  "notes": "Gros gain de fluidité (suppression du lag après l'ajout des animaux réalistes) : culling de distance (135 m), ombres uniquement à proximité (< 44 m) et mise en pause de l'IA/animation pour les animaux hors de vue."
 }

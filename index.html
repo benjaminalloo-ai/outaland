@@ -4931,6 +4931,14 @@
                 };
                 const cStat = CARNIVORE_STATS[type] || null;
                 built.group.position.set(x, baseY, z);
+                const anShadowMeshes = [];
+                built.group.traverse(child => {
+                    if (child.isMesh && child.castShadow) {
+                        child.castShadow = false;
+                        anShadowMeshes.push(child);
+                    }
+                });
+                built.group.visible = false;
                 scene.add(built.group);
                 animals.push({
                     type: type,
@@ -4950,6 +4958,9 @@
                     legs: built.legs || [],
                     lw: built.lw || null,
                     rw: built.rw || null,
+                    shadowMeshes: anShadowMeshes,
+                    _vis: false,
+                    _sh: false,
                     homeX: x,
                     homeZ: z,
                     curX: x,
@@ -14135,7 +14146,44 @@
                         updateVillagerHpBar(lj);
                     }
 
+                    const anViewMul = 0.55 + 0.45 * perfScale;
+                    const anViewD2 = (135 * anViewMul) * (135 * anViewMul);
+                    const anShD2 = (44 * anViewMul) * (44 * anViewMul);
+                    const pPosX = player.x;
+                    const pPosZ = player.z;
                     animals.forEach(an => {
+                        const adx = (an.mode === 'fly' || an.mode === 'swim' ? an.homeX : an.curX) - pPosX;
+                        const adz = (an.mode === 'fly' || an.mode === 'swim' ? an.homeZ : an.curZ) - pPosZ;
+                        const ad2 = adx * adx + adz * adz;
+                        const wantAnVis = an.alive && ad2 <= anViewD2;
+                        if (wantAnVis !== an._vis) {
+                            an._vis = wantAnVis;
+                            an.group.visible = wantAnVis;
+                        }
+                        if (!wantAnVis) {
+                            if (!an.alive) {
+                                an.respawnTimer -= dt;
+                                if (an.respawnTimer <= 0) {
+                                    an.alive = true;
+                                    an.hp = an.maxHp;
+                                    an.curX = an.homeX;
+                                    an.curZ = an.homeZ;
+                                }
+                            }
+                            if (an._sh) {
+                                an._sh = false;
+                                const sms = an.shadowMeshes;
+                                for (let k = 0; k < sms.length; k++) sms[k].castShadow = false;
+                            }
+                            return;
+                        }
+                        const wantAnSh = ad2 <= anShD2;
+                        if (wantAnSh !== an._sh) {
+                            an._sh = wantAnSh;
+                            const sms = an.shadowMeshes;
+                            for (let k = 0; k < sms.length; k++) sms[k].castShadow = wantAnSh;
+                        }
+
                         if (an.mode === 'fly') {
                             an.angle += (an.speed / Math.max(4, an.radius)) * dt;
                             const ax = an.homeX + Math.cos(an.angle) * an.radius;
