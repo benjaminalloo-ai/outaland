@@ -684,7 +684,9 @@
                     <button type="button" data-hair="spiky" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Hérissée</button>
                     <button type="button" data-hair="smooth" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Lisse</button>
                     <button type="button" data-hair="curly" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Bouclée</button>
-                    <button type="button" data-hair="long" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Longue</button>
+                    <button type="button" data-hair="long" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Longs lisses</button>
+                    <button type="button" data-hair="longwavy" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Longs ondulés</button>
+                    <button type="button" data-hair="ponytail" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Queue de cheval</button>
                     <button type="button" data-hair="mohawk" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Crête</button>
                 </div>
             </div>
@@ -5218,6 +5220,62 @@
             hairLongGroup.visible = false;
             torsoPivot.add(hairLongGroup);
 
+            // Coupe longue 2 : longs ondulés avec frange douce et mèches volumineuses
+            const hairLongWavyGroup = new THREE.Group();
+            hairLongWavyGroup.position.set(0, 0.74, -0.03);
+            [
+                [0, 0.14, -0.02, 0.25, 0.19, 0.23, 0.0, furMat],
+                [-0.14, 0.08, 0.20, 0.12, 0.10, 0.12, 0.35, furLightMat],
+                [0.14, 0.08, 0.20, 0.12, 0.10, 0.12, -0.35, furLightMat],
+                [-0.28, -0.06, -0.04, 0.14, 0.24, 0.15, 0.22, furMat],
+                [0.28, -0.06, -0.04, 0.14, 0.24, 0.15, -0.22, furMat],
+                [-0.31, -0.28, -0.14, 0.16, 0.24, 0.16, -0.16, furLightMat],
+                [0.31, -0.28, -0.14, 0.16, 0.24, 0.16, 0.16, furLightMat],
+                [-0.24, -0.50, -0.20, 0.15, 0.22, 0.14, 0.20, furDarkMat],
+                [0.24, -0.50, -0.20, 0.15, 0.22, 0.14, -0.20, furDarkMat],
+                [0, -0.24, -0.27, 0.26, 0.36, 0.16, 0.0, furMat],
+                [0, -0.52, -0.28, 0.22, 0.28, 0.14, 0.0, furLightMat]
+            ].forEach(w => {
+                const wave = new THREE.Mesh(new THREE.SphereGeometry(w[3], 12, 10), w[7]);
+                wave.position.set(w[0], w[1], w[2]);
+                wave.scale.set(1.0, w[4] / w[3], w[5] / w[3]);
+                wave.rotation.z = w[6];
+                addOutline(wave, 0.06);
+                hairLongWavyGroup.add(wave);
+            });
+            hairLongWavyGroup.visible = false;
+            torsoPivot.add(hairLongWavyGroup);
+
+            // Coupe longue 3 : queue de cheval haute avec chouchou rose
+            const hairPonytailGroup = new THREE.Group();
+            hairPonytailGroup.position.set(0, 0.76, -0.02);
+            const ptCap = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 10), furMat);
+            ptCap.position.set(0, 0.08, -0.04);
+            ptCap.scale.set(1.05, 0.72, 1.02);
+            addOutline(ptCap, 0.06);
+            hairPonytailGroup.add(ptCap);
+            const ptTieMat = makeToonMat(0xff7aa8);
+            const ptTie = new THREE.Mesh(new THREE.TorusGeometry(0.10, 0.036, 8, 18), ptTieMat);
+            ptTie.position.set(0, 0.12, -0.28);
+            ptTie.rotation.x = Math.PI * 0.38;
+            addOutline(ptTie, 0.05);
+            hairPonytailGroup.add(ptTie);
+            [
+                [0, 0.04, -0.39, 0.14, 0.22, 0.13, 0.45, furLightMat],
+                [0, -0.18, -0.45, 0.16, 0.28, 0.14, 0.22, furMat],
+                [0, -0.42, -0.43, 0.13, 0.26, 0.12, -0.12, furDarkMat],
+                [0, -0.60, -0.38, 0.09, 0.18, 0.09, -0.30, furLightMat]
+            ].forEach(p => {
+                const seg = new THREE.Mesh(new THREE.SphereGeometry(p[3], 12, 10), p[7]);
+                seg.position.set(p[0], p[1], p[2]);
+                seg.scale.set(1.0, p[4] / p[3], p[5] / p[3]);
+                seg.rotation.x = p[6];
+                addOutline(seg, 0.06);
+                hairPonytailGroup.add(seg);
+            });
+            hairPonytailGroup.visible = false;
+            torsoPivot.add(hairPonytailGroup);
+
             const hairMohawkGroup = new THREE.Group();
             hairMohawkGroup.position.set(0, 0.86, 0);
             [
@@ -5303,6 +5361,22 @@
             });
 
             // Détails optionnels du modèle Fille (masqués par défaut sur Outa)
+            const heroGirlEyelidsGroup = new THREE.Group();
+            [-1, 1].forEach(side => {
+                // Paupière supérieure douce reposant sur le haut de l'œil
+                const glid = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.156, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.42),
+                    eyelidMat
+                );
+                glid.position.set(side * 0.14, 0.315, faceZ + 0.012);
+                glid.scale.set(0.95, 1.32, 0.59);
+                glid.rotation.x = 0.08;
+                addOutline(glid, 0.045);
+                heroGirlEyelidsGroup.add(glid);
+            });
+            heroGirlEyelidsGroup.visible = false;
+            torsoPivot.add(heroGirlEyelidsGroup);
+
             const heroLashesGroup = new THREE.Group();
             const lashMat = new THREE.MeshBasicMaterial({ color: 0x1a100c });
             [-1, 1].forEach(side => {
@@ -5325,7 +5399,7 @@
             const blushMat = new THREE.MeshBasicMaterial({ color: 0xf46d86, transparent: true, opacity: 0.72 });
             [-0.245, 0.245].forEach(bx => {
                 const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 10), blushMat);
-                cheek.position.set(bx, 0.12, faceZ + 0.056);
+                cheek.position.set(bx, -0.01, faceZ + 0.056);
                 cheek.scale.set(1.28, 0.66, 0.32);
                 heroBlushGroup.add(cheek);
             });
@@ -6122,6 +6196,7 @@
             }
             function applyHeroStyle(s) {
                 const isGirl = (s.gender || 'boy') === 'girl';
+                heroGirlEyelidsGroup.visible = isGirl;
                 heroLashesGroup.visible = isGirl;
                 heroBlushGroup.visible = isGirl;
                 heroLipsGroup.visible = isGirl;
@@ -6158,6 +6233,8 @@
                 crestGroup.visible = activeHair === 'spiky';
                 hairCurlyGroup.visible = activeHair === 'curly';
                 hairLongGroup.visible = activeHair === 'long';
+                hairLongWavyGroup.visible = activeHair === 'longwavy';
+                hairPonytailGroup.visible = activeHair === 'ponytail';
                 hairMohawkGroup.visible = activeHair === 'mohawk';
 
                 if (s.band && s.band !== 'none') {
@@ -10283,6 +10360,8 @@
                 crestGroup.rotation.x = hairSway;
                 hairCurlyGroup.rotation.x = hairSway * 0.45;
                 hairLongGroup.rotation.x = hairSway * 0.72;
+                hairLongWavyGroup.rotation.x = hairSway * 0.75;
+                hairPonytailGroup.rotation.x = hairSway * 1.15;
                 hairMohawkGroup.rotation.x = hairSway * 0.85;
 
                 // Animation de ramassage d'un objet au sol (hache, pioche ou petit caillou sans outil)
