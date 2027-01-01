@@ -1,5 +1,5 @@
 {
-  "version": "3.4.2",
-  "updatedAt": "2027-01-01T07:28:00Z",
-  "notes": "Les sentiers ne sont plus des rubans/objets 3D posés sur le sol, mais une vraie texture de chemin peinte directement sur le terrain (2048×2048)."
+  "version": "3.4.3",
+  "updatedAt": "2027-01-01T07:32:00Z",
+  "notes": "Les pancartes des carrefours de sentiers affichent désormais un dessin et une flèche pointant réellement vers la zone indiquée (séquoias, volcan, glacier, mesa, jungle, savane, marécage, côte, clairière)."
 }

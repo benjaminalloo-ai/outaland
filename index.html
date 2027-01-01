@@ -2149,34 +2149,184 @@
                 return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
             }
 
-            // Petits poteaux indicateurs en bois aux grands carrefours de sentiers
+            // Poteaux indicateurs en bois avec panneaux dessinés pointant vers chaque zone
             {
                 const postMat = makeToonMat(0x7c502e, 'bark');
-                const plankMat = makeToonMat(0xc99c62, 'wood');
-                const postGeo = new THREE.CylinderGeometry(0.08, 0.11, 2.05, 6);
-                const plankGeo = new THREE.BoxGeometry(1.15, 0.24, 0.08);
+                const plankSideMat = makeToonMat(0xb88950, 'wood');
+                const postGeo = new THREE.CylinderGeometry(0.085, 0.115, 2.25, 6);
+                const plankGeo = new THREE.BoxGeometry(1.42, 0.48, 0.08);
+                const faceGeo = new THREE.PlaneGeometry(1.38, 0.44);
+                const signTexCache = {};
+
+                function drawZoneIcon(ctx, icon, cx, cy) {
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.lineWidth = 3.2;
+                    ctx.strokeStyle = '#2A1E1A';
+                    ctx.lineJoin = 'round';
+                    ctx.lineCap = 'round';
+
+                    if (icon === 'sequoia') {
+                        ctx.fillStyle = '#7a3b22';
+                        ctx.fillRect(-7, 4, 14, 22);
+                        ctx.strokeRect(-7, 4, 14, 22);
+                        ctx.fillStyle = '#2f6f3c';
+                        ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(-20, 6); ctx.lineTo(20, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(-16, 12); ctx.lineTo(16, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+                    } else if (icon === 'volcano') {
+                        ctx.fillStyle = '#5c4b47';
+                        ctx.beginPath(); ctx.moveTo(-24, 24); ctx.lineTo(-8, -10); ctx.lineTo(8, -10); ctx.lineTo(24, 24); ctx.closePath(); ctx.fill(); ctx.stroke();
+                        ctx.fillStyle = '#ff6a26';
+                        ctx.beginPath(); ctx.moveTo(-8, -10); ctx.lineTo(8, -10); ctx.lineTo(4, -2); ctx.lineTo(0, 4); ctx.lineTo(-5, -2); ctx.closePath(); ctx.fill(); ctx.stroke();
+                        ctx.fillStyle = '#d9d4d0';
+                        ctx.beginPath(); ctx.arc(4, -20, 7, 0, Math.PI * 2); ctx.arc(14, -24, 5, 0, Math.PI * 2); ctx.fill();
+                    } else if (icon === 'glacier' || icon === 'mountain') {
+                        ctx.fillStyle = icon === 'glacier' ? '#6cb2d9' : '#7b8085';
+                        ctx.beginPath(); ctx.moveTo(-26, 24); ctx.lineTo(-4, -22); ctx.lineTo(22, 24); ctx.closePath(); ctx.fill(); ctx.stroke();
+                        ctx.fillStyle = '#f2f8fc';
+                        ctx.beginPath(); ctx.moveTo(-12, -6); ctx.lineTo(-4, -22); ctx.lineTo(6, -6); ctx.lineTo(0, -2); ctx.lineTo(-5, -7); ctx.closePath(); ctx.fill(); ctx.stroke();
+                    } else if (icon === 'mesa') {
+                        ctx.fillStyle = '#b84c2b';
+                        ctx.beginPath(); ctx.moveTo(-26, 22); ctx.lineTo(-18, -12); ctx.lineTo(16, -12); ctx.lineTo(26, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+                        ctx.fillStyle = '#e07a47';
+                        ctx.fillRect(-16, -1, 32, 6);
+                        ctx.fillRect(-20, 10, 40, 5);
+                    } else if (icon === 'jungle') {
+                        ctx.fillStyle = '#2d8c3c';
+                        ctx.beginPath(); ctx.ellipse(-10, -4, 18, 8, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                        ctx.beginPath(); ctx.ellipse(10, -4, 18, 8, 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                        ctx.fillStyle = '#4cb352';
+                        ctx.beginPath(); ctx.ellipse(0, -12, 9, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    } else if (icon === 'savanna') {
+                        ctx.fillStyle = '#f7c548';
+                        ctx.beginPath(); ctx.arc(10, -12, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                        ctx.fillStyle = '#734a26';
+                        ctx.fillRect(-10, 2, 6, 22);
+                        ctx.fillStyle = '#9aa83b';
+                        ctx.beginPath(); ctx.ellipse(-7, 0, 19, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    } else if (icon === 'swamp') {
+                        ctx.fillStyle = '#3f8ea3';
+                        ctx.beginPath(); ctx.moveTo(-24, 18); ctx.quadraticCurveTo(-12, 10, 0, 18); ctx.quadraticCurveTo(12, 26, 24, 18); ctx.stroke();
+                        ctx.strokeStyle = '#4b6e2f'; ctx.lineWidth = 4;
+                        ctx.beginPath(); ctx.moveTo(-10, 18); ctx.lineTo(-12, -16); ctx.moveTo(2, 18); ctx.lineTo(4, -20); ctx.moveTo(14, 18); ctx.lineTo(15, -12); ctx.stroke();
+                        ctx.fillStyle = '#6b3e26'; ctx.strokeStyle = '#2A1E1A'; ctx.lineWidth = 2.5;
+                        ctx.fillRect(-16, -20, 8, 13); ctx.strokeRect(-16, -20, 8, 13);
+                        ctx.fillRect(0, -24, 8, 13); ctx.strokeRect(0, -24, 8, 13);
+                    } else if (icon === 'coast') {
+                        ctx.fillStyle = '#ffd15c';
+                        ctx.beginPath(); ctx.arc(0, -6, 12, Math.PI, 0); ctx.fill(); ctx.stroke();
+                        ctx.strokeStyle = '#28a8c9'; ctx.lineWidth = 5;
+                        ctx.beginPath();
+                        ctx.moveTo(-24, 6); ctx.quadraticCurveTo(-12, -2, 0, 6); ctx.quadraticCurveTo(12, 14, 24, 6);
+                        ctx.moveTo(-24, 18); ctx.quadraticCurveTo(-12, 10, 0, 18); ctx.quadraticCurveTo(12, 26, 24, 18);
+                        ctx.stroke();
+                    } else {
+                        // 'meadow' / clairière d'accueil (petite cabane / maison)
+                        ctx.fillStyle = '#c98b52';
+                        ctx.fillRect(-14, 0, 28, 22);
+                        ctx.strokeRect(-14, 0, 28, 22);
+                        ctx.fillStyle = '#8a5230';
+                        ctx.beginPath(); ctx.moveTo(-20, 2); ctx.lineTo(0, -18); ctx.lineTo(20, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+                        ctx.fillStyle = '#4a2c1a';
+                        ctx.fillRect(-5, 9, 10, 13);
+                    }
+                    ctx.restore();
+                }
+
+                function getSignTexture(icon, pointRight) {
+                    const key = icon + '_' + (pointRight ? 'R' : 'L');
+                    if (signTexCache[key]) return signTexCache[key];
+                    const cw = 280, ch = 92;
+                    const cv = document.createElement('canvas');
+                    cv.width = cw; cv.height = ch;
+                    const c = cv.getContext('2d');
+                    // Planche en bois clair avec bordure encre cartoon
+                    c.fillStyle = '#dfbd86';
+                    c.fillRect(0, 0, cw, ch);
+                    c.fillStyle = 'rgba(130, 86, 42, 0.14)';
+                    c.fillRect(0, 14, cw, 5);
+                    c.fillRect(0, 68, cw, 6);
+                    c.strokeStyle = '#2A1E1A';
+                    c.lineWidth = 6;
+                    c.strokeRect(3, 3, cw - 6, ch - 6);
+
+                    // Dessin de la zone + flèche indiquant clairement la direction
+                    const iconX = pointRight ? 92 : cw - 92;
+                    drawZoneIcon(c, icon, iconX, ch * 0.5 + 2);
+
+                    c.fillStyle = '#2A1E1A';
+                    c.beginPath();
+                    if (pointRight) {
+                        c.moveTo(162, 34); c.lineTo(212, 34); c.lineTo(212, 20);
+                        c.lineTo(250, 46); c.lineTo(212, 72); c.lineTo(212, 58); c.lineTo(162, 58);
+                    } else {
+                        c.moveTo(118, 34); c.lineTo(68, 34); c.lineTo(68, 20);
+                        c.lineTo(30, 46); c.lineTo(68, 72); c.lineTo(68, 58); c.lineTo(118, 58);
+                    }
+                    c.closePath();
+                    c.fill();
+
+                    const tex = new THREE.CanvasTexture(cv);
+                    tex.minFilter = THREE.LinearFilter;
+                    tex.magFilter = THREE.LinearFilter;
+                    signTexCache[key] = tex;
+                    return tex;
+                }
+
                 const hubs = [
-                    [140, -70], [42, -268], [-110, -165], [-85, 38], [-45, 165],
-                    [110, 110], [210, -175], [315, -125], [845, -410], [-915, -142],
-                    [1110, 815], [-405, -1220], [-280, 1180], [198, -408]
+                    { p: [140, -70], signs: [['sequoia', 210, -175], ['volcano', VOLCANO_X, VOLCANO_Z]] },
+                    { p: [42, -268], signs: [['mountain', 198, -408], ['glacier', -405, -1220]] },
+                    { p: [-110, -165], signs: [['glacier', -405, -1220], ['mesa', -915, -142]] },
+                    { p: [-85, 38], signs: [['mesa', -915, -142], ['swamp', -740, 860]] },
+                    { p: [-45, 165], signs: [['swamp', -740, 860], ['meadow', 0, 0]] },
+                    { p: [110, 110], signs: [['jungle', 1110, 815], ['savanna', 120, 860]] },
+                    { p: [210, -175], signs: [['sequoia', 315, -125], ['meadow', 0, 0]] },
+                    { p: [315, -125], signs: [['volcano', VOLCANO_X, VOLCANO_Z], ['sequoia', 210, -175]] },
+                    { p: [845, -410], signs: [['volcano', VOLCANO_X, VOLCANO_Z], ['coast', 1380, 320]] },
+                    { p: [-915, -142], signs: [['coast', -1680, 210], ['glacier', -405, -1220]] },
+                    { p: [1110, 815], signs: [['coast', 1380, 320], ['savanna', -280, 1180]] },
+                    { p: [-405, -1220], signs: [['glacier', -690, -1080], ['meadow', 0, 0]] },
+                    { p: [-280, 1180], signs: [['savanna', 120, 860], ['jungle', 1110, 815]] },
+                    { p: [198, -408], signs: [['volcano', 845, -410], ['meadow', 0, 0]] }
                 ];
-                hubs.forEach((h, hi) => {
-                    const hx = h[0] + 2.6, hz = h[1] + 2.2;
+
+                hubs.forEach(hub => {
+                    const hx = hub.p[0] + 2.6, hz = hub.p[1] + 2.2;
                     const hy = getRenderedGroundY(hx, hz);
                     if (hy < WATER_LEVEL + 0.5) return;
                     const sg = new THREE.Group();
                     sg.position.set(hx, hy - 0.1, hz);
                     const post = new THREE.Mesh(postGeo, postMat);
-                    post.position.y = 1.0;
+                    post.position.y = 1.1;
                     sg.add(post);
-                    for (let p = 0; p < 2; p++) {
-                        const plank = new THREE.Mesh(plankGeo, plankMat);
-                        plank.position.set(0.28 * (p === 0 ? 1 : -1), 1.78 - p * 0.34, 0);
-                        plank.rotation.y = (hi * 1.1 + p * 1.7);
-                        sg.add(plank);
-                    }
+
+                    hub.signs.forEach((sInfo, p) => {
+                        const icon = sInfo[0], tx = sInfo[1], tz = sInfo[2];
+                        const yaw = -Math.atan2(tz - hz, tx - hx);
+                        const pivot = new THREE.Group();
+                        pivot.position.y = 1.92 - p * 0.56;
+                        pivot.rotation.y = yaw;
+
+                        const plank = new THREE.Mesh(plankGeo, plankSideMat);
+                        plank.position.x = 0.62;
+                        pivot.add(plank);
+
+                        // Face avant (+Z) : flèche vers la droite (+X en local = direction réelle)
+                        const fFront = new THREE.Mesh(faceGeo, new THREE.MeshBasicMaterial({ map: getSignTexture(icon, true) }));
+                        fFront.position.set(0.62, 0, 0.043);
+                        pivot.add(fFront);
+
+                        // Face arrière (-Z) : retournée autour de Y, flèche à gauche = pointe toujours vers +X réel
+                        const fBack = new THREE.Mesh(faceGeo, new THREE.MeshBasicMaterial({ map: getSignTexture(icon, false) }));
+                        fBack.position.set(0.62, 0, -0.043);
+                        fBack.rotation.y = Math.PI;
+                        pivot.add(fBack);
+
+                        sg.add(pivot);
+                    });
+
                     scene.add(sg);
-                    registerDetailCull(sg, hx, hz, 180);
+                    registerDetailCull(sg, hx, hz, 190);
                 });
             }
 
