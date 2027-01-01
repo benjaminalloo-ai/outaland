@@ -1147,6 +1147,10 @@
                 <button type="button" data-quality-mode="MEDIUM" class="font-cartoon px-3 py-1.5 rounded-xl text-xs font-bold text-left border-[2px] border-transparent cursor-pointer">Moyen</button>
                 <button type="button" data-quality-mode="HIGH" class="font-cartoon px-3 py-1.5 rounded-xl text-xs font-bold text-left border-[2px] border-transparent cursor-pointer">Haut (beauté)</button>
             </div>
+            <div id="net-status-pill" class="font-cartoon px-2.5 py-0.5 rounded-full bg-[#2A1E1A]/75 text-[#fff7e6] border-[2px] border-[#DFC48C]/60 text-[10px] sm:text-[11px] font-semibold leading-none flex items-center gap-1.5 shadow-sm backdrop-blur-sm" title="État réseau et synchronisation hors ligne">
+                <span id="net-status-dot" style="width:6px;height:6px;border-radius:50%;background:#6eb358;flex-shrink:0;"></span>
+                <span id="net-status-label">En ligne</span>
+            </div>
         </div>
 
         <!-- Chat multijoueur (visible uniquement en salon) -->
@@ -11161,12 +11165,128 @@
             }
 
             // =================================================================
-            // SAUVEGARDE ET CHARGEMENT DE PARTIE (localStorage)
+            // SAUVEGARDE, MODE HORS LIGNE & SYNCHRONISATION AUTO (localStorage)
             // =================================================================
             const SAVE_GAME_KEY = 'outaland_save_v1';
+            const OFFLINE_SYNC_KEY = 'outaland_offline_sync_v1';
             const btnSave = document.getElementById('btn-save');
             const btnLoadSave = document.getElementById('btn-load-save');
+            const netStatusDotEl = document.getElementById('net-status-dot');
+            const netStatusLabelEl = document.getElementById('net-status-label');
             let autoSaveTimer = 0;
+
+            // Demande de stockage persistant (évite l'effacement du cache hors ligne sur mobile/tablette)
+            try {
+                if (navigator.storage && navigator.storage.persist) {
+                    navigator.storage.persist().catch(() => {});
+                }
+            } catch (_) {}
+
+            let syncState = { dirty: false, lastSavedAt: 0, lastSyncedAt: 0, pendingBuilds: [] };
+            try {
+                const rawSync = localStorage.getItem(OFFLINE_SYNC_KEY);
+                if (rawSync) {
+                    const parsed = JSON.parse(rawSync);
+                    if (parsed && typeof parsed === 'object') {
+                        syncState.dirty = !!parsed.dirty;
+                        syncState.lastSavedAt = Number(parsed.lastSavedAt) || 0;
+                        syncState.lastSyncedAt = Number(parsed.lastSyncedAt) || 0;
+                        syncState.pendingBuilds = Array.isArray(parsed.pendingBuilds) ? parsed.pendingBuilds.slice(-60) : [];
+                    }
+                }
+            } catch (_) {}
+
+            function persistSyncState() {
+                try {
+                    localStorage.setItem(OFFLINE_SYNC_KEY, JSON.stringify(syncState));
+                } catch (_) {}
+            }
+
+            function refreshNetStatusUI(mode) {
+                if (!netStatusDotEl || !netStatusLabelEl) return;
+                const online = navigator.onLine !== false;
+                const pendingCount = syncState.pendingBuilds.length + (syncState.dirty ? 1 : 0);
+                if (mode === 'syncing') {
+                    netStatusDotEl.style.background = '#4c86b8';
+                    netStatusLabelEl.textContent = 'Synchro…';
+                } else if (!online) {
+                    netStatusDotEl.style.background = '#e07a5f';
+                    netStatusLabelEl.textContent = pendingCount > 0 ? ('Hors ligne · ' + pendingCount) : 'Hors ligne';
+                } else if (syncState.pendingBuilds.length > 0) {
+                    netStatusDotEl.style.background = '#F4C44E';
+                    netStatusLabelEl.textContent = 'À synchro · ' + syncState.pendingBuilds.length;
+                } else {
+                    netStatusDotEl.style.background = '#6eb358';
+                    netStatusLabelEl.textContent = 'En ligne';
+                }
+            }
+
+            function queueOfflineBuild(buildItem) {
+                if (!buildItem || !buildItem.bid) return;
+                syncState.pendingBuilds.push({
+                    bid: buildItem.bid,
+                    kind: buildItem.kind,
+                    x: buildItem.x,
+                    z: buildItem.z,
+                    rotY: buildItem.rotY,
+                    createdAt: Date.now()
+                });
+                if (syncState.pendingBuilds.length > 60) {
+                    syncState.pendingBuilds = syncState.pendingBuilds.slice(-60);
+                }
+                syncState.dirty = true;
+                persistSyncState();
+                refreshNetStatusUI();
+            }
+
+            function syncWhenOnline(reason) {
+                if (navigator.onLine === false) {
+                    refreshNetStatusUI();
+                    return;
+                }
+                refreshNetStatusUI('syncing');
+
+                // 1) Synchronise les constructions en attente si connecté à un salon multijoueur
+                if (typeof mpState !== 'undefined' && mpState.connected && syncState.pendingBuilds.length > 0) {
+                    const toSend = syncState.pendingBuilds.slice();
+                    toSend.forEach(item => {
+                        if (typeof mpSendRaw === 'function') {
+                            mpSendRaw({ type: 'build', bid: item.bid, kind: item.kind, x: item.x, z: item.z, rotY: item.rotY });
+                        }
+                    });
+                    syncState.pendingBuilds = [];
+                }
+
+                // 2) Marque les données locales comme synchronisées avec l'état en ligne
+                syncState.dirty = false;
+                syncState.lastSyncedAt = Date.now();
+                persistSyncState();
+
+                // 3) Vérifie discrètement s'il existe une nouvelle version sur GitHub Pages
+                if (typeof window.__outalandCheckUpdate === 'function') {
+                    window.__outalandCheckUpdate();
+                }
+
+                setTimeout(() => {
+                    refreshNetStatusUI();
+                    if (reason === 'online' && typeof showToast === 'function') {
+                        showToast('Connexion retrouvée — synchronisé !');
+                    }
+                }, 450);
+            }
+
+            window.__outalandSyncNow = syncWhenOnline;
+            window.addEventListener('online', () => syncWhenOnline('online'));
+            window.addEventListener('offline', () => {
+                if (typeof gameStarted !== 'undefined' && gameStarted) {
+                    saveGame(true);
+                }
+                refreshNetStatusUI();
+                if (typeof showToast === 'function') {
+                    showToast('Hors ligne — sauvegarde locale active');
+                }
+            });
+            refreshNetStatusUI();
 
             function hasSavedGame() {
                 try {
@@ -11224,10 +11344,19 @@
                         }))
                     };
                     localStorage.setItem(SAVE_GAME_KEY, JSON.stringify(payload));
+                    syncState.lastSavedAt = payload.savedAt;
+                    if (navigator.onLine === false) {
+                        syncState.dirty = true;
+                    } else {
+                        syncState.dirty = false;
+                        syncState.lastSyncedAt = payload.savedAt;
+                    }
+                    persistSyncState();
+                    refreshNetStatusUI();
                     refreshLoadSaveButton();
                     if (!silent) {
                         if (typeof playCraftSound === 'function') playCraftSound();
-                        showToast('Partie sauvegardée !');
+                        showToast(navigator.onLine === false ? 'Sauvegardé hors ligne !' : 'Partie sauvegardée !');
                     }
                     return true;
                 } catch (_) {
@@ -11694,10 +11823,18 @@
             }
 
             function mpBroadcastBuild(kind, x, z, rotY) {
-                if (!mpState.connected) return;
-                const bid = mpState.myId + '-' + Date.now() + '-' + Math.floor(Math.random() * 9999);
+                const bid = (mpState.myId || 'offline') + '-' + Date.now() + '-' + Math.floor(Math.random() * 9999);
+                const rx = Number(x.toFixed(2));
+                const rz = Number(z.toFixed(2));
+                const rr = Number((rotY || 0).toFixed(3));
                 mpState.seenBuilds.add(bid);
-                mpSendRaw({ type: 'build', bid, kind, x: Number(x.toFixed(2)), z: Number(z.toFixed(2)), rotY: Number((rotY || 0).toFixed(3)) });
+                if (!mpState.connected || navigator.onLine === false) {
+                    if (typeof queueOfflineBuild === 'function') {
+                        queueOfflineBuild({ bid, kind, x: rx, z: rz, rotY: rr });
+                    }
+                    return;
+                }
+                mpSendRaw({ type: 'build', bid, kind, x: rx, z: rz, rotY: rr });
             }
 
             function mpApplyBuild(msg) {
@@ -13635,6 +13772,7 @@
                 // Hors ligne : on ignore silencieusement
             }
         }
+        window.__outalandCheckUpdate = checkForRemoteUpdate;
 
         if (isHttp && 'serviceWorker' in navigator) {
             window.addEventListener('load', () => {

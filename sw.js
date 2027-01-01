@@ -1,5 +1,5 @@
 /* Service Worker — Outaland (Écho Sauvage) */
-const CACHE_NAME = 'outaland-cache-v3.11.0';
+const CACHE_NAME = 'outaland-cache-v3.12.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,10 +8,22 @@ const APP_SHELL = [
   './icon-192.png',
   './icon-512.png'
 ];
+const CRITICAL_CDN = [
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {})
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(APP_SHELL).catch(() => {});
+      await Promise.all(
+        CRITICAL_CDN.map((u) =>
+          fetch(u, { mode: 'cors' })
+            .then((res) => (res && (res.ok || res.type === 'opaque') ? cache.put(u, res) : null))
+            .catch(() => {})
+        )
+      );
+    })
   );
   // Ne pas forcer skipWaiting() automatiquement :
   // on attend le clic de l'utilisateur sur le pop-up "Mettre à jour".
@@ -38,6 +50,12 @@ self.addEventListener('message', (event) => {
   }
 });
 
+function fetchWithTimeout(req, opts, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(req, Object.assign({}, opts, { signal: controller.signal })).finally(() => clearTimeout(timer));
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -52,15 +70,15 @@ self.addEventListener('fetch', (event) => {
   // Toujours aller sur le réseau pour vérifier les nouvelles versions (jamais de cache figé)
   if (url.pathname.endsWith('/version.json') || url.pathname.endsWith('/sw.js')) {
     event.respondWith(
-      fetch(req, { cache: 'no-store' }).catch(() => caches.match(req))
+      fetchWithTimeout(req, { cache: 'no-store' }, 4000).catch(() => caches.match(req))
     );
     return;
   }
 
-  // Stratégie Network-First pour les documents HTML afin de détecter vite les mises à jour GitHub
+  // Stratégie Network-First rapide (timeout 4 s) pour les documents HTML afin de lancer vite hors ligne
   if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
     event.respondWith(
-      fetch(req, { cache: 'no-cache' })
+      fetchWithTimeout(req, { cache: 'no-cache' }, 4000)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();

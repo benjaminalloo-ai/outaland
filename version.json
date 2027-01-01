@@ -1,5 +1,5 @@
 {
-  "version": "3.11.0",
-  "updatedAt": "2027-01-01T10:25:00Z",
-  "notes": "Système de qualité graphique adaptative automatique (LOW / MEDIUM / HIGH) avec moniteur de FPS lissé, hystérésis (<45 FPS pendant 2 s baisse, >57 FPS pendant 5 s remonte), cooldown anti-yoyo de 8 s, plafond DPR mobile/PC, ombres/particules/distance modulables et sélecteur discret Auto / Bas / Moyen / Haut."
+  "version": "3.12.0",
+  "updatedAt": "2027-01-01T12:35:00Z",
+  "notes": "Mode hors ligne complet avec synchronisation automatique au retour du réseau : pré-cache Three.js et coque PWA, bascule rapide hors ligne en cas de réseau lent, file d'attente locale des sauvegardes et constructions, badge d'état discret et vérification automatique des mises à jour à la reconnexion."
 }
