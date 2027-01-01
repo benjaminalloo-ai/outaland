@@ -629,6 +629,16 @@
                         <span class="text-xs font-bold uppercase tracking-wider text-[#2A1E1A]/70">Code du salon</span>
                         <span id="mp-room-code" class="font-cartoon text-2xl font-bold tracking-widest text-[#4c86b8]">—</span>
                     </div>
+                    <button id="btn-mp-share" type="button" class="font-cartoon w-full py-2.5 rounded-xl bg-[#4c86b8] hover:bg-[#5c9ad0] text-white border-[2.5px] border-[#2A1E1A] shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 text-base font-bold cursor-pointer flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="18" cy="5" r="3"/>
+                            <circle cx="6" cy="12" r="3"/>
+                            <circle cx="18" cy="19" r="3"/>
+                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                        </svg>
+                        <span>Partager le code et le lien</span>
+                    </button>
                     <div class="flex gap-2">
                         <button id="btn-mp-copy-code" type="button" class="flex-1 py-2 rounded-xl bg-[#f2e2bf] hover:bg-[#e5cf9d] border-[2.5px] border-[#2A1E1A] text-sm font-bold cursor-pointer">Copier le code</button>
                         <button id="btn-mp-copy-link" type="button" class="flex-1 py-2 rounded-xl bg-[#F4C44E] hover:bg-[#ffda75] border-[2.5px] border-[#2A1E1A] text-sm font-bold cursor-pointer">Copier le lien</button>
@@ -11757,7 +11767,95 @@
                 });
             }
 
-            function mpLeaveRoom() {
+            const MP_FALLBACK_URL = 'https://benjaminalloo-ai.github.io/outaland/';
+            const MP_PEER_OPTIONS = {
+                debug: 0,
+                config: {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:stun1.l.google.com:19302' },
+                        { urls: 'stun:stun2.l.google.com:19302' },
+                        { urls: 'stun:global.stun.twilio.com:3478' }
+                    ]
+                }
+            };
+            let mpConnectTimeout = null;
+
+            function mpClearConnectTimeout() {
+                if (mpConnectTimeout) {
+                    clearTimeout(mpConnectTimeout);
+                    mpConnectTimeout = null;
+                }
+            }
+
+            function mpFormatPeerError(err, code) {
+                const t = err && err.type ? err.type : '';
+                if (t === 'peer-unavailable') return 'Salon ' + (code || '') + " introuvable : vérifie que l'hôte est bien connecté et que le code est exact.";
+                if (t === 'unavailable-id') return 'Ce code de salon est déjà utilisé, nouvel essai…';
+                if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') {
+                    return 'Serveur multijoueur momentanément injoignable. Vérifie ta connexion puis réessaie.';
+                }
+                if (t === 'webrtc' || t === 'browser-incompatible') {
+                    return 'WebRTC est bloqué ou non supporté par ce navigateur/réseau.';
+                }
+                if (t === 'ssl-unavailable') {
+                    return 'Le multijoueur nécessite une connexion sécurisée (HTTPS).';
+                }
+                return 'Erreur multijoueur' + (t ? ' (' + t + ')' : '') + '. Réessaie dans un instant.';
+            }
+
+            function mpEnsurePeerJs() {
+                if (typeof Peer !== 'undefined') return Promise.resolve(true);
+                return new Promise((resolve) => {
+                    const s = document.createElement('script');
+                    s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+                    s.async = true;
+                    s.onload = () => resolve(typeof Peer !== 'undefined');
+                    s.onerror = () => resolve(false);
+                    document.head.appendChild(s);
+                    setTimeout(() => resolve(typeof Peer !== 'undefined'), 8000);
+                });
+            }
+
+            function mpGetRoomUrl() {
+                const code = mpState.roomCode || '';
+                try {
+                    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+                        const url = new URL(window.location.href);
+                        url.searchParams.set('room', code);
+                        return url.toString();
+                    }
+                } catch (_) {}
+                return MP_FALLBACK_URL + (code ? ('?room=' + encodeURIComponent(code)) : '');
+            }
+
+            function mpCopyText(text, successMsg) {
+                const fallbackCopy = () => {
+                    try {
+                        const ta = document.createElement('textarea');
+                        ta.value = text;
+                        ta.setAttribute('readonly', '');
+                        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        ta.setSelectionRange(0, ta.value.length);
+                        const ok = document.execCommand('copy');
+                        document.body.removeChild(ta);
+                        if (ok) showToast(successMsg);
+                        else showToast('Copie impossible — code : ' + mpState.roomCode);
+                    } catch (_) {
+                        showToast('Copie impossible — code : ' + mpState.roomCode);
+                    }
+                };
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(fallbackCopy);
+                } else {
+                    fallbackCopy();
+                }
+            }
+
+            function mpLeaveRoom(statusMsg, tone) {
+                mpClearConnectTimeout();
                 if (mpState.connected) {
                     mpSendRaw({ type: 'leave', id: mpState.myId });
                 }
@@ -11769,27 +11867,44 @@
                 mpState.isHost = false;
                 mpState.roomCode = '';
                 mpClearRemotes();
-                mpSetStatus('Déconnecté.', 'idle');
+                mpSetStatus(statusMsg || 'Déconnecté.', tone || 'idle');
                 mpUpdateUI();
             }
 
-            function mpCreateRoom() {
-                if (typeof Peer === 'undefined') {
-                    mpSetStatus('PeerJS indisponible (vérifie ta connexion internet).', 'err');
+            async function mpCreateRoom(retryCount) {
+                const tries = retryCount || 0;
+                mpSetStatus('Chargement du multijoueur…', 'idle');
+                const ok = await mpEnsurePeerJs();
+                if (!ok) {
+                    mpSetStatus('Impossible de charger le module multijoueur (vérifie ta connexion internet).', 'err');
                     return;
                 }
-                mpLeaveRoom();
+                mpLeaveRoom('Création du salon…', 'idle');
                 const code = mpGenerateRoomCode();
                 mpSetStatus('Création du salon ' + code + '…', 'idle');
-                const peer = new Peer(MP_PREFIX + code);
+                let peer;
+                try {
+                    peer = new Peer(MP_PREFIX + code, MP_PEER_OPTIONS);
+                } catch (e) {
+                    mpSetStatus('Impossible de démarrer WebRTC sur ce navigateur.', 'err');
+                    return;
+                }
                 mpState.peer = peer;
                 mpState.roomCode = code;
                 mpState.isHost = true;
 
+                mpClearConnectTimeout();
+                mpConnectTimeout = setTimeout(() => {
+                    if (mpState.peer === peer && !mpState.connected) {
+                        mpLeaveRoom('Délai dépassé : le serveur multijoueur ne répond pas. Réessaie.', 'err');
+                    }
+                }, 12000);
+
                 peer.on('open', (id) => {
+                    mpClearConnectTimeout();
                     mpState.myId = id;
                     mpState.connected = true;
-                    mpSetStatus('Salon ouvert ! Partage le code ' + code + ' avec tes amis.', 'ok');
+                    mpSetStatus('Salon ouvert ! Partage le code ' + code + ' ou le lien avec tes amis.', 'ok');
                     mpAddChatLog('', 'Salon ' + code + ' créé.', true);
                     mpUpdateUI();
                     showToast('Salon ' + code + ' créé !');
@@ -11818,32 +11933,57 @@
                 });
 
                 peer.on('error', (err) => {
-                    mpSetStatus('Erreur salon : ' + (err && err.type ? err.type : 'connexion impossible'), 'err');
+                    mpClearConnectTimeout();
+                    if (err && err.type === 'unavailable-id' && tries < 3) {
+                        mpCreateRoom(tries + 1);
+                        return;
+                    }
+                    const msg = mpFormatPeerError(err, code);
+                    if (!mpState.connected) {
+                        mpLeaveRoom(msg, 'err');
+                    } else {
+                        mpSetStatus(msg, 'err');
+                    }
                 });
             }
 
-            function mpJoinRoom(rawCode) {
-                if (typeof Peer === 'undefined') {
-                    mpSetStatus('PeerJS indisponible (vérifie ta connexion internet).', 'err');
-                    return;
-                }
+            async function mpJoinRoom(rawCode) {
                 const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
                 if (code.length < 4) {
-                    mpSetStatus('Entre un code de salon valide.', 'err');
+                    mpSetStatus('Entre un code de salon valide (ex: 4829AB).', 'err');
                     return;
                 }
-                mpLeaveRoom();
-                mpSetStatus('Connexion au salon ' + code + '…', 'idle');
-                const peer = new Peer();
+                mpSetStatus('Chargement du multijoueur…', 'idle');
+                const ok = await mpEnsurePeerJs();
+                if (!ok) {
+                    mpSetStatus('Impossible de charger le module multijoueur (vérifie ta connexion internet).', 'err');
+                    return;
+                }
+                mpLeaveRoom('Connexion au salon ' + code + '…', 'idle');
+                let peer;
+                try {
+                    peer = new Peer(MP_PEER_OPTIONS);
+                } catch (e) {
+                    mpSetStatus('Impossible de démarrer WebRTC sur ce navigateur.', 'err');
+                    return;
+                }
                 mpState.peer = peer;
                 mpState.roomCode = code;
                 mpState.isHost = false;
+
+                mpClearConnectTimeout();
+                mpConnectTimeout = setTimeout(() => {
+                    if (mpState.peer === peer && !mpState.connected) {
+                        mpLeaveRoom("Connexion impossible au salon " + code + " (délai dépassé). Vérifie le code et que l'hôte est en ligne.", 'err');
+                    }
+                }, 12000);
 
                 peer.on('open', (id) => {
                     mpState.myId = id;
                     const conn = peer.connect(MP_PREFIX + code, { reliable: true });
                     mpState.hostConn = conn;
                     conn.on('open', () => {
+                        mpClearConnectTimeout();
                         mpState.connected = true;
                         mpSetStatus('Connecté au salon ' + code + ' !', 'ok');
                         mpAddChatLog('', 'Tu as rejoint le salon ' + code + '.', true);
@@ -11853,16 +11993,22 @@
                     });
                     conn.on('data', (data) => mpHandleMessage(data, conn));
                     conn.on('close', () => {
-                        mpSetStatus("L'hôte a fermé le salon.", 'err');
-                        mpLeaveRoom();
+                        mpLeaveRoom("L'hôte a fermé le salon.", 'err');
                     });
-                    conn.on('error', () => {
-                        mpSetStatus('Impossible de rejoindre le salon ' + code + '.', 'err');
+                    conn.on('error', (err) => {
+                        mpClearConnectTimeout();
+                        mpLeaveRoom(mpFormatPeerError(err, code), 'err');
                     });
                 });
 
                 peer.on('error', (err) => {
-                    mpSetStatus('Salon introuvable ou hors ligne (' + (err && err.type ? err.type : 'erreur') + ').', 'err');
+                    mpClearConnectTimeout();
+                    const msg = mpFormatPeerError(err, code);
+                    if (!mpState.connected) {
+                        mpLeaveRoom(msg, 'err');
+                    } else {
+                        mpSetStatus(msg, 'err');
+                    }
                 });
             }
 
@@ -11941,6 +12087,7 @@
             const mpClose = document.getElementById('mp-close');
             const btnMpHost = document.getElementById('btn-mp-host');
             const mpJoinForm = document.getElementById('mp-join-form');
+            const btnMpShare = document.getElementById('btn-mp-share');
             const btnMpCopyCode = document.getElementById('btn-mp-copy-code');
             const btnMpCopyLink = document.getElementById('btn-mp-copy-link');
             const btnMpResume = document.getElementById('btn-mp-resume');
@@ -11975,21 +12122,36 @@
                 });
             }
             if (btnMpLeave) btnMpLeave.addEventListener('click', () => mpLeaveRoom());
+            if (btnMpShare) {
+                btnMpShare.addEventListener('click', async () => {
+                    if (!mpState.roomCode) return;
+                    const roomUrl = mpGetRoomUrl();
+                    const shareText = 'Rejoins-moi sur Outaland ! Code du salon : ' + mpState.roomCode + '\n' + roomUrl;
+                    if (navigator.share) {
+                        try {
+                            await navigator.share({
+                                title: 'Outaland — Multijoueur',
+                                text: 'Rejoins-moi sur Outaland ! Code du salon : ' + mpState.roomCode,
+                                url: roomUrl
+                            });
+                            return;
+                        } catch (err) {
+                            if (err && err.name === 'AbortError') return;
+                        }
+                    }
+                    mpCopyText(shareText, 'Code et lien copiés !');
+                });
+            }
             if (btnMpCopyCode) {
                 btnMpCopyCode.addEventListener('click', () => {
-                    if (navigator.clipboard && mpState.roomCode) {
-                        navigator.clipboard.writeText(mpState.roomCode).then(() => showToast('Code copié : ' + mpState.roomCode)).catch(() => {});
-                    }
+                    if (!mpState.roomCode) return;
+                    mpCopyText(mpState.roomCode, 'Code copié : ' + mpState.roomCode);
                 });
             }
             if (btnMpCopyLink) {
                 btnMpCopyLink.addEventListener('click', () => {
                     if (!mpState.roomCode) return;
-                    const url = new URL(window.location.href);
-                    url.searchParams.set('room', mpState.roomCode);
-                    if (navigator.clipboard) {
-                        navigator.clipboard.writeText(url.toString()).then(() => showToast('Lien de salon copié !')).catch(() => {});
-                    }
+                    mpCopyText(mpGetRoomUrl(), 'Lien du jeu copié !');
                 });
             }
             if (mpRoomInput) {

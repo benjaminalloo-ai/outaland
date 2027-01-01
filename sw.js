@@ -1,5 +1,5 @@
 /* Service Worker — Outaland (Écho Sauvage) */
-const CACHE_NAME = 'outaland-cache-v3.9.0';
+const CACHE_NAME = 'outaland-cache-v3.9.1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -43,6 +43,11 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+
+  // Ne jamais intercepter ni mettre en cache la signalisation WebRTC PeerJS
+  if (url.hostname.includes('peerjs.com') || url.pathname.includes('/peerjs/')) {
+    return;
+  }
 
   // Toujours aller sur le réseau pour vérifier les nouvelles versions (jamais de cache figé)
   if (url.pathname.endsWith('/version.json') || url.pathname.endsWith('/sw.js')) {

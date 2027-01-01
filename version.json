@@ -1,5 +1,5 @@
 {
-  "version": "3.9.0",
-  "updatedAt": "2027-01-01T08:15:00Z",
-  "notes": "Mode multijoueur en ligne (WebRTC P2P sans serveur) : crée ou rejoins un salon via code/lien de partage, vois les autres joueurs en temps réel avec leur apparence personnalisée, nom, outils, animations, chat et bulles de dialogue, et partage les feux de camp et cabanes construites."
+  "version": "3.9.1",
+  "updatedAt": "2027-01-01T08:26:00Z",
+  "notes": "Correction du multijoueur (le Service Worker n'intercepte plus PeerJS, ajout de serveurs STUN, reconnexion auto et messages d'erreur clairs) + bouton Partager le code et le lien du jeu."
 }
