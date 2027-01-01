@@ -625,9 +625,22 @@
                 </div>
             </div>
 
-            <!-- Nez -->
+            <!-- Couleur des yeux -->
             <div class="flex flex-col gap-1.5">
-                <span class="font-cartoon text-sm font-bold">Nez</span>
+                <span class="font-cartoon text-sm font-bold">Couleur des yeux</span>
+                <div id="custom-eye-options" class="flex flex-wrap gap-2">
+                    <button type="button" data-eye="#3a2318" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#3a2318" title="Brun Outa"></button>
+                    <button type="button" data-eye="#2c7da0" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#2c7da0" title="Bleu océan"></button>
+                    <button type="button" data-eye="#3d8c40" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#3d8c40" title="Vert forêt"></button>
+                    <button type="button" data-eye="#b87e28" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#b87e28" title="Ambre doré"></button>
+                    <button type="button" data-eye="#7b46a8" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#7b46a8" title="Violet"></button>
+                    <button type="button" data-eye="#1c1412" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#1c1412" title="Noir"></button>
+                </div>
+            </div>
+
+            <!-- Couleur du nez -->
+            <div class="flex flex-col gap-1.5">
+                <span class="font-cartoon text-sm font-bold">Couleur du nez</span>
                 <div id="custom-nose-options" class="flex flex-wrap gap-2">
                     <button type="button" data-nose="#d97362" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#d97362" title="Corail"></button>
                     <button type="button" data-nose="#e8929a" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#e8929a" title="Rose"></button>
@@ -636,12 +649,26 @@
                 </div>
             </div>
 
-            <!-- Crête de cheveux -->
+            <!-- Forme du nez -->
             <div class="flex flex-col gap-1.5">
-                <span class="font-cartoon text-sm font-bold">Coiffure</span>
-                <div id="custom-crest-options" class="flex gap-2">
-                    <button type="button" data-crest="1" class="flex-1 font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Hérissée</button>
-                    <button type="button" data-crest="0" class="flex-1 font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Lisse</button>
+                <span class="font-cartoon text-sm font-bold">Forme du nez</span>
+                <div id="custom-nose-shape-options" class="grid grid-cols-2 gap-2">
+                    <button type="button" data-nose-shape="wide" class="font-cartoon py-1.5 px-2.5 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Large</button>
+                    <button type="button" data-nose-shape="round" class="font-cartoon py-1.5 px-2.5 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Rond</button>
+                    <button type="button" data-nose-shape="small" class="font-cartoon py-1.5 px-2.5 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Petit</button>
+                    <button type="button" data-nose-shape="long" class="font-cartoon py-1.5 px-2.5 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Long</button>
+                </div>
+            </div>
+
+            <!-- Coupe de cheveux -->
+            <div class="flex flex-col gap-1.5">
+                <span class="font-cartoon text-sm font-bold">Coupe de cheveux</span>
+                <div id="custom-hair-options" class="flex flex-wrap gap-2">
+                    <button type="button" data-hair="spiky" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Hérissée</button>
+                    <button type="button" data-hair="smooth" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Lisse</button>
+                    <button type="button" data-hair="curly" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Bouclée</button>
+                    <button type="button" data-hair="long" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Longue</button>
+                    <button type="button" data-hair="mohawk" class="font-cartoon py-1.5 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Crête</button>
                 </div>
             </div>
 
@@ -5064,6 +5091,7 @@
             const leatherMat = makeToonMat(0x52311b);
             const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
             const pupilMat = new THREE.MeshBasicMaterial({ color: 0x3a2318 });
+            const heroEyeMat = new THREE.MeshBasicMaterial({ color: 0x3a2318 });
             const mouthDarkMat = new THREE.MeshBasicMaterial({ color: 0x2d1010 });
             const teethMat = new THREE.MeshBasicMaterial({ color: 0xfffaf0 });
             const tongueMat = new THREE.MeshBasicMaterial({ color: 0xd95f66 });
@@ -5133,6 +5161,64 @@
                 crestGroup.add(tuft);
             });
 
+            // Coupes de cheveux supplémentaires pour la personnalisation (masquées sur Outa par défaut)
+            const hairCurlyGroup = new THREE.Group();
+            hairCurlyGroup.position.set(0, 0.80, 0);
+            [
+                [0, 0.14, 0, 0.21, furMat],
+                [-0.18, 0.08, 0.06, 0.17, furLightMat],
+                [0.18, 0.08, 0.06, 0.17, furLightMat],
+                [-0.16, 0.06, -0.14, 0.16, furDarkMat],
+                [0.16, 0.06, -0.14, 0.16, furDarkMat],
+                [0, 0.09, -0.18, 0.18, furMat],
+                [0, 0.08, 0.16, 0.14, furLightMat]
+            ].forEach(c => {
+                const puff = new THREE.Mesh(new THREE.SphereGeometry(c[3], 12, 10), c[4]);
+                puff.position.set(c[0], c[1], c[2]);
+                addOutline(puff, 0.065);
+                hairCurlyGroup.add(puff);
+            });
+            hairCurlyGroup.visible = false;
+            torsoPivot.add(hairCurlyGroup);
+
+            const hairLongGroup = new THREE.Group();
+            hairLongGroup.position.set(0, 0.72, -0.04);
+            [
+                [0, 0.10, -0.04, 0.24, 0.62, 0.22, 0.0, furMat],
+                [-0.22, -0.18, -0.16, 0.14, 0.82, 0.14, 0.18, furDarkMat],
+                [0.22, -0.18, -0.16, 0.14, 0.82, 0.14, -0.18, furDarkMat],
+                [0, -0.26, -0.26, 0.28, 0.90, 0.14, 0.0, furLightMat],
+                [-0.28, -0.08, 0.04, 0.10, 0.56, 0.11, 0.28, furMat],
+                [0.28, -0.08, 0.04, 0.10, 0.56, 0.11, -0.28, furMat]
+            ].forEach(l => {
+                const lock = new THREE.Mesh(new THREE.SphereGeometry(l[3], 12, 10), l[7]);
+                lock.position.set(l[0], l[1], l[2]);
+                lock.scale.set(1.0, l[4] / l[3] * 0.55, l[5] / l[3]);
+                lock.rotation.z = l[6];
+                addOutline(lock, 0.06);
+                hairLongGroup.add(lock);
+            });
+            hairLongGroup.visible = false;
+            torsoPivot.add(hairLongGroup);
+
+            const hairMohawkGroup = new THREE.Group();
+            hairMohawkGroup.position.set(0, 0.86, 0);
+            [
+                [0, 0.14, 0.18, 0.42, 0.35, furLightMat],
+                [0, 0.24, 0.02, 0.58, -0.08, furMat],
+                [0, 0.18, -0.16, 0.50, -0.42, furDarkMat],
+                [0, 0.04, -0.32, 0.36, -0.78, furDarkMat]
+            ].forEach(m => {
+                const fin = new THREE.Mesh(new THREE.ConeGeometry(0.11, m[3], 10), m[5]);
+                fin.position.set(m[0], m[1], m[2]);
+                fin.rotation.x = m[4];
+                fin.scale.set(0.65, 1.0, 1.25);
+                addOutline(fin, 0.065);
+                hairMohawkGroup.add(fin);
+            });
+            hairMohawkGroup.visible = false;
+            torsoPivot.add(hairMohawkGroup);
+
             // Bandeau optionnel (personnalisation du personnage — masqué sur Outa par défaut)
             const heroHeadbandMat = makeToonMat(0x46883f);
             const heroHeadbandGroup = new THREE.Group();
@@ -5170,7 +5256,7 @@
 
                 const pg = new THREE.Group();
                 pg.position.set(ex, 0.28, faceZ + 0.076);
-                const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.052, 16, 12), pupilMat);
+                const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.052, 16, 12), heroEyeMat);
                 pg.add(pupil);
                 const glint = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 8), eyeWhiteMat);
                 glint.position.set(0.02, 0.02, 0.036);
@@ -5902,9 +5988,18 @@
             const DEFAULT_HERO_STYLE = {
                 fur: '#9a5d34',
                 skin: '#e2a889',
+                eye: '#3a2318',
                 nose: '#d97362',
+                noseShape: 'wide',
+                hair: 'spiky',
                 crest: true,
                 band: 'none'
+            };
+            const NOSE_SHAPES = {
+                wide: [1.52, 0.88, 1.05],
+                round: [1.06, 1.06, 1.06],
+                small: [0.84, 0.72, 0.84],
+                long: [0.96, 0.76, 1.52]
             };
             let heroStyle = Object.assign({}, DEFAULT_HERO_STYLE);
             let isCustomizing = false;
@@ -5918,6 +6013,10 @@
                         if (parsed && typeof parsed === 'object') {
                             heroStyle = Object.assign({}, DEFAULT_HERO_STYLE, parsed);
                             if (heroStyle.fur === '#8e5530') heroStyle.fur = '#9a5d34';
+                            if (!parsed.hair && parsed.crest !== undefined) {
+                                heroStyle.hair = parsed.crest ? 'spiky' : 'smooth';
+                            }
+                            if (!NOSE_SHAPES[heroStyle.noseShape]) heroStyle.noseShape = 'wide';
                         }
                     }
                 } catch (_) {}
@@ -5928,8 +6027,10 @@
             function isOutaDefault(s) {
                 return (s.fur === DEFAULT_HERO_STYLE.fur || s.fur === '#8e5530') &&
                        s.skin === DEFAULT_HERO_STYLE.skin &&
+                       (s.eye || DEFAULT_HERO_STYLE.eye) === DEFAULT_HERO_STYLE.eye &&
                        s.nose === DEFAULT_HERO_STYLE.nose &&
-                       Boolean(s.crest) === DEFAULT_HERO_STYLE.crest &&
+                       (s.noseShape || 'wide') === DEFAULT_HERO_STYLE.noseShape &&
+                       (s.hair || (s.crest ? 'spiky' : 'smooth')) === DEFAULT_HERO_STYLE.hair &&
                        s.band === DEFAULT_HERO_STYLE.band;
             }
             function applyHeroStyle(s) {
@@ -5945,8 +6046,16 @@
                 footMat.color.copy(skBase).multiplyScalar(0.84);
                 eyelidMat.color.copy(skBase).lerp(new THREE.Color(0xffffff), 0.12);
 
+                heroEyeMat.color.set(s.eye || DEFAULT_HERO_STYLE.eye);
                 noseMat.color.set(s.nose);
-                crestGroup.visible = Boolean(s.crest);
+                const ns = NOSE_SHAPES[s.noseShape] || NOSE_SHAPES.wide;
+                nose.scale.set(ns[0], ns[1], ns[2]);
+
+                const activeHair = s.hair || (s.crest ? 'spiky' : 'smooth');
+                crestGroup.visible = activeHair === 'spiky';
+                hairCurlyGroup.visible = activeHair === 'curly';
+                hairLongGroup.visible = activeHair === 'long';
+                hairMohawkGroup.visible = activeHair === 'mohawk';
 
                 if (s.band && s.band !== 'none') {
                     heroHeadbandMat.color.set(s.band);
@@ -5972,13 +6081,22 @@
                     b.style.outline = sel ? '3.5px solid #F4C44E' : 'none';
                     b.style.transform = sel ? 'scale(1.12)' : 'scale(1)';
                 });
+                document.querySelectorAll('#custom-eye-options button').forEach(b => {
+                    const sel = b.dataset.eye === (s.eye || DEFAULT_HERO_STYLE.eye);
+                    b.style.outline = sel ? '3.5px solid #F4C44E' : 'none';
+                    b.style.transform = sel ? 'scale(1.12)' : 'scale(1)';
+                });
                 document.querySelectorAll('#custom-nose-options button').forEach(b => {
                     const sel = b.dataset.nose === s.nose;
                     b.style.outline = sel ? '3.5px solid #F4C44E' : 'none';
                     b.style.transform = sel ? 'scale(1.12)' : 'scale(1)';
                 });
-                document.querySelectorAll('#custom-crest-options button').forEach(b => {
-                    const sel = (b.dataset.crest === '1') === Boolean(s.crest);
+                document.querySelectorAll('#custom-nose-shape-options button').forEach(b => {
+                    const sel = b.dataset.noseShape === (s.noseShape || 'wide');
+                    b.style.background = sel ? '#F4C44E' : '#fff8e7';
+                });
+                document.querySelectorAll('#custom-hair-options button').forEach(b => {
+                    const sel = b.dataset.hair === activeHair;
                     b.style.background = sel ? '#F4C44E' : '#fff8e7';
                 });
                 document.querySelectorAll('#custom-band-options button').forEach(b => {
@@ -6029,11 +6147,17 @@
             document.querySelectorAll('#custom-skin-options button').forEach(b => b.addEventListener('click', e => {
                 e.stopPropagation(); heroStyle.skin = b.dataset.skin; applyHeroStyle(heroStyle); saveHeroStyle();
             }));
+            document.querySelectorAll('#custom-eye-options button').forEach(b => b.addEventListener('click', e => {
+                e.stopPropagation(); heroStyle.eye = b.dataset.eye; applyHeroStyle(heroStyle); saveHeroStyle();
+            }));
             document.querySelectorAll('#custom-nose-options button').forEach(b => b.addEventListener('click', e => {
                 e.stopPropagation(); heroStyle.nose = b.dataset.nose; applyHeroStyle(heroStyle); saveHeroStyle();
             }));
-            document.querySelectorAll('#custom-crest-options button').forEach(b => b.addEventListener('click', e => {
-                e.stopPropagation(); heroStyle.crest = (b.dataset.crest === '1'); applyHeroStyle(heroStyle); saveHeroStyle();
+            document.querySelectorAll('#custom-nose-shape-options button').forEach(b => b.addEventListener('click', e => {
+                e.stopPropagation(); heroStyle.noseShape = b.dataset.noseShape; applyHeroStyle(heroStyle); saveHeroStyle();
+            }));
+            document.querySelectorAll('#custom-hair-options button').forEach(b => b.addEventListener('click', e => {
+                e.stopPropagation(); heroStyle.hair = b.dataset.hair; heroStyle.crest = (b.dataset.hair === 'spiky'); applyHeroStyle(heroStyle); saveHeroStyle();
             }));
             document.querySelectorAll('#custom-band-options button').forEach(b => b.addEventListener('click', e => {
                 e.stopPropagation(); heroStyle.band = b.dataset.band; applyHeroStyle(heroStyle); saveHeroStyle();
@@ -9958,7 +10082,11 @@
                 const targetBodyTilt = isSwimming ? (isMoving ? 1.12 : 0.52) : 0;
                 playerBody.rotation.x += (targetBodyTilt - playerBody.rotation.x) * Math.min(1, dt * 8);
                 torsoPivot.rotation.x = isSwimming ? 0 : (isMoving ? 0.12 * moveRatio * (sprinting ? 1.55 : 1.0) : 0);
-                crestGroup.rotation.x = (isMoving ? -0.15 * moveRatio : 0) + Math.sin(elapsed * 3.8) * 0.05;
+                const hairSway = (isMoving ? -0.15 * moveRatio : 0) + Math.sin(elapsed * 3.8) * 0.05;
+                crestGroup.rotation.x = hairSway;
+                hairCurlyGroup.rotation.x = hairSway * 0.45;
+                hairLongGroup.rotation.x = hairSway * 0.72;
+                hairMohawkGroup.rotation.x = hairSway * 0.85;
 
                 // Animation de ramassage d'un objet au sol (hache, pioche ou petit caillou sans outil)
                 if (pickupTimer > 0) {

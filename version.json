@@ -1,5 +1,5 @@
 {
-  "version": "3.4.4",
-  "updatedAt": "2027-01-01T07:33:00Z",
-  "notes": "Placement automatique de la caméra (spring-arm) : ne passe jamais sous le sol, détecte le relief et les cabanes entre le joueur et la caméra, et zoome/dézoome automatiquement pour toujours bien voir le personnage."
+  "version": "3.5.0",
+  "updatedAt": "2027-01-01T07:38:00Z",
+  "notes": "Personnalisation enrichie : ajout de 5 coupes de cheveux (hérissée, lisse, bouclée, longue, crête), 6 couleurs des yeux et 4 formes de nez (large, rond, petit, long)."
 }
