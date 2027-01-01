@@ -1,5 +1,5 @@
 {
-  "version": "3.15.1",
-  "updatedAt": "2027-01-01T22:24:00Z",
-  "notes": "Correction de la sauvegarde (boutons disquette et auto-save) : ajout des coordonnées x/z/rotY sur les feux de camp (corrige aussi leur détection par la peur du feu, la régénération PV et le multijoueur) et correction du chargement de position du personnage (playerRoot)."
+  "version": "3.16.0",
+  "updatedAt": "2027-01-01T22:26:00Z",
+  "notes": "Départ aléatoire sur la carte à chaque nouvelle partie (en terrain sec et sûr, hors eau/lave/obstacles) avec annonce du biome de départ et caméra centrée sur le personnage. Le bouton Continuer restaure toujours ta position sauvegardée."
 }
