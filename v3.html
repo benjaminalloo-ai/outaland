@@ -1124,15 +1124,15 @@
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.outputEncoding = THREE.sRGBEncoding;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.08;
+            renderer.toneMappingExposure = 0.82;
             container.appendChild(renderer.domElement);
 
-            const hemiLight = new THREE.HemisphereLight(0xcfe8ff, 0x5c6e4c, 0.72);
+            const hemiLight = new THREE.HemisphereLight(0xcfe8ff, 0x5c6e4c, 0.42);
             scene.add(hemiLight);
 
             const baseSunOffset = new THREE.Vector3(24, 34, 20);
             const sunOffset = baseSunOffset.clone();
-            const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.05);
+            const sunLight = new THREE.DirectionalLight(0xfff5e4, 0.92);
             sunLight.position.copy(sunOffset);
             sunLight.castShadow = true;
             sunLight.shadow.mapSize.set(2048, 2048);
@@ -1187,15 +1187,15 @@
                         vec3 sDir = normalize(uSunDir);
                         float h = dir.y;
                         // Diffusion atmosphérique Rayleigh (horizon lumineux -> zénith profond)
-                        float rayleigh = pow(clamp(h, 0.0, 1.0), 0.48);
+                        float rayleigh = pow(max(clamp(h, 0.0, 1.0), 0.0001), 0.48);
                         vec3 col = h >= 0.0
                             ? mix(uHorizonColor, uTopColor, rayleigh)
                             : mix(uHorizonColor, uBottomColor, clamp(-h * 2.8, 0.0, 1.0));
                         // Bande de brume dorée à l'horizon
-                        float horizonGlow = pow(1.0 - clamp(abs(h), 0.0, 1.0), 6.0);
+                        float horizonGlow = pow(max(1.0 - clamp(abs(h), 0.0, 1.0), 0.0001), 6.0);
                         col = mix(col, mix(uHorizonColor, uSunColor, 0.35), horizonGlow * 0.38);
                         // Diffusion Mie autour du soleil + couronne + disque net
-                        float sunDot = max(dot(dir, sDir), 0.0);
+                        float sunDot = max(dot(dir, sDir), 0.0001);
                         float mieWide = pow(sunDot, 6.0) * 0.28;
                         float mieTight = pow(sunDot, 48.0) * 0.52;
                         float sunDisc = smoothstep(0.9991, 0.99965, sunDot) * 2.1;
@@ -1218,39 +1218,38 @@
             const skyDome = new THREE.Mesh(skyGeo, skyMat);
             scene.add(skyDome);
 
-            // Environnement IBL (PMREMGenerator) basé sur le ciel atmosphérique pour reflets PBR réalistes
+            // Environnement IBL (PMREMGenerator) à partir d'une texture équirectangulaire Canvas 2D garantie sans NaN
             try {
                 if (typeof THREE.PMREMGenerator === 'function') {
+                    const ec = document.createElement('canvas');
+                    ec.width = 256;
+                    ec.height = 128;
+                    const ectx = ec.getContext('2d');
+                    const eGrad = ectx.createLinearGradient(0, 0, 0, 128);
+                    eGrad.addColorStop(0.0, '#2e78bf');
+                    eGrad.addColorStop(0.42, '#9bc9ec');
+                    eGrad.addColorStop(0.50, '#e6eef2');
+                    eGrad.addColorStop(0.58, '#859173');
+                    eGrad.addColorStop(1.0, '#44543c');
+                    ectx.fillStyle = eGrad;
+                    ectx.fillRect(0, 0, 256, 128);
+                    // Reflet solaire doux
+                    const sGrad = ectx.createRadialGradient(168, 34, 0, 168, 34, 42);
+                    sGrad.addColorStop(0.0, 'rgba(255, 248, 224, 0.95)');
+                    sGrad.addColorStop(0.35, 'rgba(255, 232, 185, 0.35)');
+                    sGrad.addColorStop(1.0, 'rgba(255, 232, 185, 0.0)');
+                    ectx.fillStyle = sGrad;
+                    ectx.fillRect(0, 0, 256, 128);
+                    const envTex = new THREE.CanvasTexture(ec);
+                    envTex.mapping = THREE.EquirectangularReflectionMapping;
+                    envTex.encoding = THREE.sRGBEncoding;
+                    envTex.needsUpdate = true;
+
                     const pmrem = new THREE.PMREMGenerator(renderer);
                     pmrem.compileEquirectangularShader();
-                    const envScene = new THREE.Scene();
-                    const envSky = new THREE.Mesh(
-                        new THREE.SphereGeometry(40, 16, 12),
-                        new THREE.ShaderMaterial({
-                            side: THREE.BackSide,
-                            uniforms: {
-                                uTop: { value: new THREE.Color(0x3a82c9) },
-                                uHor: { value: new THREE.Color(0xd8eaf6) },
-                                uBot: { value: new THREE.Color(0x4c5d41) },
-                                uSun: { value: sunLight.position.clone().normalize() }
-                            },
-                            vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-                            fragmentShader: `
-                                uniform vec3 uTop, uHor, uBot, uSun;
-                                varying vec3 vP;
-                                void main(){
-                                    vec3 d = normalize(vP);
-                                    vec3 c = d.y >= 0.0 ? mix(uHor, uTop, pow(d.y, 0.55)) : mix(uHor, uBot, clamp(-d.y*2.0,0.0,1.0));
-                                    float sd = max(dot(d, normalize(uSun)), 0.0);
-                                    c += vec3(1.0, 0.94, 0.82) * (pow(sd, 12.0)*0.45 + smoothstep(0.992, 0.998, sd)*2.4);
-                                    gl_FragColor = vec4(c, 1.0);
-                                }
-                            `
-                        })
-                    );
-                    envScene.add(envSky);
-                    const envRT = pmrem.fromScene(envScene, 0.04);
+                    const envRT = pmrem.fromEquirectangular(envTex);
                     scene.environment = envRT.texture;
+                    envTex.dispose();
                     pmrem.dispose();
                 }
             } catch (_) {}

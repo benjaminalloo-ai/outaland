@@ -1,5 +1,5 @@
 {
-  "version": "2.24.0",
-  "updatedAt": "2026-12-31T23:52:00Z",
-  "notes": "V3 Photoréaliste : suppression des contours encrés, éclairage IBL (PMREMGenerator + sRGBEncoding), cartes PBR normalMap/roughnessMap, ciel atmosphérique Rayleigh/Mie avec soleil et étoiles, ombres 2048 px, humidité dynamique sous la pluie, yeux/nez MeshPhysicalMaterial et vignette cinéma."
+  "version": "2.24.1",
+  "updatedAt": "2027-01-01T06:22:00Z",
+  "notes": "V3 Photoréaliste : correction de la carte d’environnement IBL (NaN qui rendait les textures noires/grises), garde pow() dans le ciel et équilibrage de l’exposition."
 }
