@@ -1553,7 +1553,7 @@
                 return rf;
             }
 
-            // Petits sentiers en lacets rendant accessibles les plus hauts sommets et belvédères
+            // Réseau complet de petits sentiers interconnectés parcourant tout le monde
             const TRAIL_NETWORK = [
                 {
                     name: 'Sentier de la Haute Vallée',
@@ -1579,6 +1579,52 @@
                     name: 'Sentier du Belvédère Tropical',
                     pts: [[110, 110], [345, 255], [595, 435], [855, 615], [1110, 815]],
                     halfW: 15
+                },
+                // Grande boucle centrale et ramifications vers toutes les régions
+                {
+                    name: 'Grande Boucle de la Clairière',
+                    pts: [[0, 0], [140, -70], [180, -210], [42, -268], [-110, -165], [-160, -25], [-85, 38], [-45, 165], [110, 110], [140, -70]],
+                    halfW: 12
+                },
+                {
+                    name: 'Sentier des Séquoias Géants',
+                    pts: [[140, -70], [185, -125], [210, -175], [255, -220], [315, -125]],
+                    halfW: 12
+                },
+                {
+                    name: 'Sentier de la Côte Ouest',
+                    pts: [[-915, -142], [-1120, -20], [-1280, 160], [-1460, 260], [-1680, 210]],
+                    halfW: 13
+                },
+                {
+                    name: 'Sentier de la Côte Est',
+                    pts: [[1110, 815], [1290, 620], [1380, 320], [1320, -40], [1160, -290], [845, -410]],
+                    halfW: 13
+                },
+                {
+                    name: 'Sentier des Sources Boréales',
+                    pts: [[-405, -1220], [-690, -1080], [-940, -820], [-1120, -560], [-915, -142]],
+                    halfW: 13
+                },
+                {
+                    name: 'Sentier de la Crête du Nord-Est',
+                    pts: [[198, -408], [320, -580], [490, -720], [690, -640], [845, -410]],
+                    halfW: 13
+                },
+                {
+                    name: 'Sentier de la Savane Dorée',
+                    pts: [[110, 110], [120, 340], [180, 580], [120, 860], [-40, 1080], [-280, 1180]],
+                    halfW: 13
+                },
+                {
+                    name: 'Sentier du Marécage Sauvage',
+                    pts: [[-45, 165], [-210, 310], [-360, 480], [-520, 690], [-740, 860], [-920, 1060]],
+                    halfW: 13
+                },
+                {
+                    name: 'Sentier des Dunes du Sud',
+                    pts: [[-280, 1180], [140, 1260], [560, 1210], [920, 1040], [1110, 815]],
+                    halfW: 13
                 }
             ];
 
@@ -2043,6 +2089,116 @@
                     return h00 + (h10 - h00) * u + (h01 - h00) * v;
                 }
                 return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
+            }
+
+            // Tracé 3D continu de tous les petits sentiers (1 seul draw call fusionné qui épouse le relief exact)
+            {
+                const tPos = [];
+                const tCols = [];
+                const trailHalfW = 1.65;
+                const colCenter = new THREE.Color(0xd2b37c);
+                const colEdge = new THREE.Color(0xb6945d);
+                TRAIL_NETWORK.forEach((tr, ti) => {
+                    const pts = tr.pts;
+                    for (let i = 0; i < pts.length - 1; i++) {
+                        const ax = pts[i][0], az = pts[i][1];
+                        const bx = pts[i + 1][0], bz = pts[i + 1][1];
+                        const segLen = Math.hypot(bx - ax, bz - az);
+                        if (segLen < 1) continue;
+                        const nx = -(bz - az) / segLen;
+                        const nz = (bx - ax) / segLen;
+                        const steps = Math.max(2, Math.ceil(segLen / 16));
+                        for (let s = 0; s < steps; s++) {
+                            const t0 = s / steps;
+                            const t1 = (s + 1) / steps;
+                            const w0 = Math.sin((i + t0) * 1.9 + ti) * 1.4;
+                            const w1 = Math.sin((i + t1) * 1.9 + ti) * 1.4;
+                            const cx0 = ax + (bx - ax) * t0 + nx * w0;
+                            const cz0 = az + (bz - az) * t0 + nz * w0;
+                            const cx1 = ax + (bx - ax) * t1 + nx * w1;
+                            const cz1 = az + (bz - az) * t1 + nz * w1;
+                            const cy0 = getRenderedGroundY(cx0, cz0);
+                            const cy1 = getRenderedGroundY(cx1, cz1);
+                            if (cy0 < WATER_LEVEL + 0.18 || cy1 < WATER_LEVEL + 0.18) continue;
+
+                            const lx0 = cx0 - nx * trailHalfW, lz0 = cz0 - nz * trailHalfW;
+                            const rx0 = cx0 + nx * trailHalfW, rz0 = cz0 + nz * trailHalfW;
+                            const lx1 = cx1 - nx * trailHalfW, lz1 = cz1 - nz * trailHalfW;
+                            const rx1 = cx1 + nx * trailHalfW, rz1 = cz1 + nz * trailHalfW;
+
+                            const ly0 = getRenderedGroundY(lx0, lz0) + 0.10;
+                            const ry0 = getRenderedGroundY(rx0, rz0) + 0.10;
+                            const ly1 = getRenderedGroundY(lx1, lz1) + 0.10;
+                            const ry1 = getRenderedGroundY(rx1, rz1) + 0.10;
+                            const my0 = cy0 + 0.14;
+                            const my1 = cy1 + 0.14;
+
+                            // Bande gauche (bord -> centre)
+                            tPos.push(
+                                lx0, ly0, lz0,  cx0, my0, cz0,  lx1, ly1, lz1,
+                                cx0, my0, cz0,  cx1, my1, cz1,  lx1, ly1, lz1
+                            );
+                            tCols.push(
+                                colEdge.r, colEdge.g, colEdge.b,  colCenter.r, colCenter.g, colCenter.b,  colEdge.r, colEdge.g, colEdge.b,
+                                colCenter.r, colCenter.g, colCenter.b,  colCenter.r, colCenter.g, colCenter.b,  colEdge.r, colEdge.g, colEdge.b
+                            );
+                            // Bande droite (centre -> bord)
+                            tPos.push(
+                                cx0, my0, cz0,  rx0, ry0, rz0,  cx1, my1, cz1,
+                                rx0, ry0, rz0,  rx1, ry1, rz1,  cx1, my1, cz1
+                            );
+                            tCols.push(
+                                colCenter.r, colCenter.g, colCenter.b,  colEdge.r, colEdge.g, colEdge.b,  colCenter.r, colCenter.g, colCenter.b,
+                                colEdge.r, colEdge.g, colEdge.b,  colEdge.r, colEdge.g, colEdge.b,  colCenter.r, colCenter.g, colCenter.b
+                            );
+                        }
+                    }
+                });
+                if (tPos.length > 0) {
+                    const trailGeo = new THREE.BufferGeometry();
+                    trailGeo.setAttribute('position', new THREE.Float32BufferAttribute(tPos, 3));
+                    trailGeo.setAttribute('color', new THREE.Float32BufferAttribute(tCols, 3));
+                    trailGeo.computeVertexNormals();
+                    const trailMat = new THREE.MeshToonMaterial({
+                        vertexColors: true,
+                        side: THREE.DoubleSide,
+                        polygonOffset: true,
+                        polygonOffsetFactor: -1,
+                        polygonOffsetUnits: -2
+                    });
+                    const trailMesh = new THREE.Mesh(trailGeo, trailMat);
+                    trailMesh.receiveShadow = true;
+                    scene.add(trailMesh);
+                }
+
+                // Petits poteaux indicateurs en bois aux grands carrefours de sentiers
+                const postMat = makeToonMat(0x7c502e, 'bark');
+                const plankMat = makeToonMat(0xc99c62, 'wood');
+                const postGeo = new THREE.CylinderGeometry(0.08, 0.11, 2.05, 6);
+                const plankGeo = new THREE.BoxGeometry(1.15, 0.24, 0.08);
+                const hubs = [
+                    [140, -70], [42, -268], [-110, -165], [-85, 38], [-45, 165],
+                    [110, 110], [210, -175], [315, -125], [845, -410], [-915, -142],
+                    [1110, 815], [-405, -1220], [-280, 1180], [198, -408]
+                ];
+                hubs.forEach((h, hi) => {
+                    const hx = h[0] + 2.6, hz = h[1] + 2.2;
+                    const hy = getRenderedGroundY(hx, hz);
+                    if (hy < WATER_LEVEL + 0.5) return;
+                    const sg = new THREE.Group();
+                    sg.position.set(hx, hy - 0.1, hz);
+                    const post = new THREE.Mesh(postGeo, postMat);
+                    post.position.y = 1.0;
+                    sg.add(post);
+                    for (let p = 0; p < 2; p++) {
+                        const plank = new THREE.Mesh(plankGeo, plankMat);
+                        plank.position.set(0.28 * (p === 0 ? 1 : -1), 1.78 - p * 0.34, 0);
+                        plank.rotation.y = (hi * 1.1 + p * 1.7);
+                        sg.add(plank);
+                    }
+                    scene.add(sg);
+                    registerDetailCull(sg, hx, hz, 180);
+                });
             }
 
             // Hauteur minimale du maillage sous l'emprise d'un objet (empêche tout côté de flotter en pente)

@@ -1,5 +1,5 @@
 {
-  "version": "3.3.0",
-  "updatedAt": "2027-01-01T07:19:00Z",
-  "notes": "Système LOD d'horizon à 3 niveaux : les arbres et forêts lointains (jusqu'à 1 650 m) s'affichent sous forme de silhouettes simplifiées ultra-légères (2 draw calls) puis gagnent progressivement en détail (forme complète, contours, ombres) en s'approchant."
+  "version": "3.4.0",
+  "updatedAt": "2027-01-01T07:22:00Z",
+  "notes": "Réseau de 14 petits sentiers interconnectés parcourant tout le monde (avec tracé 3D fusionné en 1 draw call au ras du sol et panneaux indicateurs aux carrefours)."
 }
