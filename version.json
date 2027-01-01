@@ -1,5 +1,5 @@
 {
-  "version": "3.9.1",
-  "updatedAt": "2027-01-01T08:26:00Z",
-  "notes": "Correction du multijoueur (le Service Worker n'intercepte plus PeerJS, ajout de serveurs STUN, reconnexion auto et messages d'erreur clairs) + bouton Partager le code et le lien du jeu."
+  "version": "3.9.2",
+  "updatedAt": "2027-01-01T08:32:00Z",
+  "notes": "Correction du bug multijoueur ReferenceError (joyInput -> joystick) et repositionnement du chat au-dessus du joystick sur téléphone."
 }

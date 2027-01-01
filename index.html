@@ -1131,7 +1131,7 @@
         </div>
 
         <!-- Chat multijoueur (visible uniquement en salon) -->
-        <div id="mp-chat-panel" class="hidden fixed left-4 bottom-[calc(clamp(120px,24vh,190px)+1.5rem)] z-30 w-[min(320px,78vw)] pointer-events-auto">
+        <div id="mp-chat-panel" class="hidden fixed left-4 bottom-[218px] z-30 w-[min(320px,78vw)] pointer-events-auto">
             <div id="mp-chat-log" class="mb-2 flex flex-col gap-1 max-h-36 overflow-y-auto px-1"></div>
             <form id="mp-chat-form" class="flex gap-1.5 items-center">
                 <input id="mp-chat-input" type="text" maxlength="100" placeholder="Dire quelque chose…" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#fff7e6]/95 text-[#2A1E1A] border-[3px] border-[#2A1E1A] text-sm font-medium outline-none" autocomplete="off" />
@@ -11739,7 +11739,7 @@
 
             function mpSendMyState() {
                 if (!mpState.connected) return;
-                const speedEst = Math.hypot(keys.right ? 1 : (keys.left ? -1 : 0), keys.forward ? 1 : (keys.backward ? -1 : 0)) > 0.1 || Math.hypot(joyInput.x || 0, joyInput.y || 0) > 0.15 ? 1 : 0;
+                const speedEst = Math.hypot(keys.right ? 1 : (keys.left ? -1 : 0), keys.forward ? 1 : (keys.backward ? -1 : 0)) > 0.1 || Math.hypot(joystick.x || 0, joystick.y || 0) > 0.15 ? 1 : 0;
                 mpSendRaw({
                     type: 'state',
                     id: mpState.myId,
