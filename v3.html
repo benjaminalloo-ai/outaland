@@ -58,13 +58,14 @@
             display: block;
             width: 100%;
             height: 100%;
+            filter: contrast(1.10) saturate(1.22);
         }
         #cinema-vignette {
             position: fixed;
             inset: 0;
             pointer-events: none;
             z-index: 2;
-            background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 60%, rgba(10, 14, 18, 0.24) 100%);
+            background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 52%, rgba(8, 12, 18, 0.34) 100%);
         }
         .hud-pill {
             background: rgba(42, 30, 26, 0.78);
@@ -1102,37 +1103,37 @@
             };
 
             const TIME_PRESETS = [
-                { sky: 0xf2c6b8, fog: 0xf5d6c6, sunColor: 0xffd5a8, sunIntensity: 0.58, hemiSky: 0xffdfd3, hemiGround: 0x7c6152, hemiIntensity: 0.36 },
-                { sky: 0x7dc4ed, fog: 0xc2e2f5, sunColor: 0xfff8e6, sunIntensity: 0.62, hemiSky: 0xbde0fe, hemiGround: 0x6b8f5e, hemiIntensity: 0.38 },
-                { sky: 0xe6a87c, fog: 0xf0c9a3, sunColor: 0xffca7a, sunIntensity: 0.60, hemiSky: 0xffe1b8, hemiGround: 0x7a5c44, hemiIntensity: 0.34 },
-                { sky: 0x2f2854, fog: 0x453b6b, sunColor: 0xaab4ff, sunIntensity: 0.42, hemiSky: 0x5c548a, hemiGround: 0x2d2a3d, hemiIntensity: 0.32 }
+                { sky: 0xf2b99e, fog: 0xe8c4b0, sunColor: 0xffc68f, sunIntensity: 1.28, hemiSky: 0x8ea8c8, hemiGround: 0x4b3b30, hemiIntensity: 0.28 },
+                { sky: 0x5ca6e0, fog: 0xaed0e8, sunColor: 0xffe8c2, sunIntensity: 1.38, hemiSky: 0x7ab0e6, hemiGround: 0x3b4d2e, hemiIntensity: 0.30 },
+                { sky: 0xe08f5c, fog: 0xdca57c, sunColor: 0xffb35c, sunIntensity: 1.32, hemiSky: 0x8a92bf, hemiGround: 0x4f3827, hemiIntensity: 0.26 },
+                { sky: 0x1b1a3d, fog: 0x26264a, sunColor: 0x99b4ff, sunIntensity: 0.62, hemiSky: 0x3b4475, hemiGround: 0x1a1a28, hemiIntensity: 0.24 }
             ];
 
             // =================================================================
-            // 2. SCÈNE, CAMÉRA, RENDERER & CIEL (GRADIENT SHADER)
+            // 2. SCÈNE, CAMÉRA, RENDERER & CIEL (CINÉMA PHOTORÉALISTE)
             // =================================================================
             const container = document.getElementById('canvas-container');
             const scene = new THREE.Scene();
-            scene.fog = new THREE.FogExp2(0xc2e2f5, 0.00125);
+            scene.fog = new THREE.FogExp2(0xaed0e8, 0.00145);
 
-            const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 7500);
+            const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.25, 7500);
             const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
-            renderer.setClearColor(0x7dc4ed, 1);
+            renderer.setClearColor(0x5ca6e0, 1);
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.outputEncoding = THREE.sRGBEncoding;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 0.82;
+            renderer.toneMappingExposure = 0.90;
             container.appendChild(renderer.domElement);
 
-            const hemiLight = new THREE.HemisphereLight(0xcfe8ff, 0x5c6e4c, 0.42);
+            const hemiLight = new THREE.HemisphereLight(0x7ab0e6, 0x3b4d2e, 0.30);
             scene.add(hemiLight);
 
-            const baseSunOffset = new THREE.Vector3(24, 34, 20);
+            const baseSunOffset = new THREE.Vector3(28, 30, 18);
             const sunOffset = baseSunOffset.clone();
-            const sunLight = new THREE.DirectionalLight(0xfff5e4, 0.92);
+            const sunLight = new THREE.DirectionalLight(0xffe8c2, 1.38);
             sunLight.position.copy(sunOffset);
             sunLight.castShadow = true;
             sunLight.shadow.mapSize.set(2048, 2048);
@@ -2069,14 +2070,14 @@
                 vertexColors: true,
                 map: pbrTextures.ground,
                 normalMap: pbrNormalMaps.ground,
-                normalScale: new THREE.Vector2(1.05, 1.05),
+                normalScale: new THREE.Vector2(1.75, 1.75),
                 roughnessMap: pbrRoughMaps.ground,
-                roughness: 0.94,
+                roughness: 0.96,
                 metalness: 0.02,
-                envMapIntensity: 0.65
+                envMapIntensity: 0.36
             });
-            groundMat.userData.baseRoughness = 0.94;
-            groundMat.userData.baseEnvInt = 0.65;
+            groundMat.userData.baseRoughness = 0.96;
+            groundMat.userData.baseEnvInt = 0.36;
             pbrWetMaterials.push(groundMat);
             const groundMesh = new THREE.Mesh(groundGeo, groundMat);
             groundMesh.receiveShadow = true;
@@ -2293,12 +2294,12 @@
                         float NdotV = max(dot(viewDir, normal), 0.0);
 
                         // Fresnel de Schlick exact pour l'eau pure (IOR 1.333 => F0 = 0.02)
-                        float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
+                        float fresnel = 0.02 + 0.98 * pow(max(1.0 - NdotV, 0.0001), 5.0);
 
                         // Reflet du ciel progressif (horizon lumineux -> zénith profond)
                         vec3 reflDir = reflect(-viewDir, normal);
                         float reflElev = clamp(reflDir.y, 0.0, 1.0);
-                        vec3 skyReflection = mix(uSkyHorizonColor, uSkyTopColor, pow(reflElev, 0.52));
+                        vec3 skyReflection = mix(uSkyHorizonColor, uSkyTopColor, pow(max(reflElev, 0.0001), 0.52));
 
                         // Absorption Beer-Lambert selon la profondeur optique vers le large
                         float distNorm = clamp(length(vWorldPos.xz) / uRadius, 0.0, 1.0);
@@ -2313,14 +2314,14 @@
 
                         // Subsurface scattering (translucidité émeraude à travers la crête des vagues)
                         vec3 sunDirN = normalize(uSunDir);
-                        float sssMask = pow(clamp(dot(viewDir, -sunDirN + normal * 0.55), 0.0, 1.0), 3.0);
-                        vec3 sssColor = vec3(0.10, 0.56, 0.58) * sssMask * (0.35 + smoothstep(-0.08, 0.28, vWave) * 0.65);
+                        float sssMask = pow(max(clamp(dot(viewDir, -sunDirN + normal * 0.55), 0.0, 1.0), 0.0001), 3.0);
+                        vec3 sssColor = vec3(0.10, 0.58, 0.60) * sssMask * (0.40 + smoothstep(-0.08, 0.28, vWave) * 0.60);
 
                         // Double lobe spéculaire solaire (reflet soyeux + éclats nets)
                         vec3 halfVec = normalize(sunDirN + viewDir);
-                        float specWide = pow(max(dot(normal, halfVec), 0.0), 48.0);
-                        float specSharp = pow(max(dot(normal, halfVec), 0.0), 340.0);
-                        vec3 sunGlint = uSunColor * (specWide * 0.26 + specSharp * 1.85);
+                        float specWide = pow(max(dot(normal, halfVec), 0.0001), 42.0);
+                        float specSharp = pow(max(dot(normal, halfVec), 0.0001), 280.0);
+                        vec3 sunGlint = uSunColor * (specWide * 0.34 + specSharp * 2.35);
 
                         vec3 color = mix(baseColor + sssColor, skyReflection, clamp(fresnel * 0.88 + 0.08, 0.0, 0.92)) + sunGlint;
 
@@ -4644,8 +4645,8 @@
             let snowOpacity = 0;
 
             // Spores dorées flottantes
-            const sporeGeo = new THREE.SphereGeometry(0.06, 5, 4);
-            const sporeMat = new THREE.MeshBasicMaterial({ color: 0xffe885, transparent: true, opacity: 0.75 });
+            const sporeGeo = new THREE.SphereGeometry(0.075, 6, 5);
+            const sporeMat = new THREE.MeshBasicMaterial({ color: 0xffeaa0, transparent: true, opacity: 0.68, blending: THREE.AdditiveBlending, depthWrite: false });
             for (let i = 0; i < 24; i++) {
                 const sp = new THREE.Mesh(sporeGeo, sporeMat);
                 const bx = (Math.random() - 0.5) * 44, bz = (Math.random() - 0.5) * 44;
@@ -5489,8 +5490,8 @@
                 hemiLight.groundColor.setHex(p.hemiGround);
                 hemiLight.intensity = p.hemiIntensity;
                 waterUniforms.uSunColor.value.setHex(p.sunColor);
-                waterUniforms.uDeepColor.value.setHex(idx === 3 ? 0x162b4d : 0x1f6e9c);
-                waterUniforms.uShallowColor.value.setHex(idx === 3 ? 0x3b5978 : 0x6fd0e8);
+                waterUniforms.uDeepColor.value.setHex(idx === 3 ? 0x0b1830 : 0x072844);
+                waterUniforms.uShallowColor.value.setHex(idx === 3 ? 0x26415e : 0x269fb8);
 
                 const topColors = [0xd99bb8, 0x2e7fc2, 0xc97b5d, 0x231d47];
                 const horizonColors = [0xffe0cc, 0xcce7f7, 0xffe4b8, 0x735275];

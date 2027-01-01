@@ -1,5 +1,5 @@
 {
-  "version": "2.24.1",
-  "updatedAt": "2027-01-01T06:22:00Z",
-  "notes": "V3 Photoréaliste : correction de la carte d’environnement IBL (NaN qui rendait les textures noires/grises), garde pow() dans le ciel et équilibrage de l’exposition."
+  "version": "2.25.0",
+  "updatedAt": "2027-01-01T06:26:00Z",
+  "notes": "V3 Cinéma : éclairage film clé chaude / ombres froides, focale 50°, étalonnage couleur contraste/saturation, vignette cinéma, eau saphir/turquoise profonde aux reflets solaires renforcés, relief normalMap du sol accentué et poussières dorées lumineuses."
 }
