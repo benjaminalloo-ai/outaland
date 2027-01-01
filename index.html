@@ -7379,14 +7379,20 @@
                 let bestY = baseY;
                 for (let i = 0; i < cabins.length; i++) {
                     const cb = cabins[i];
-                    if (!cb || !cb.stairs || cb.buildProgress < 0.4) continue;
-                    const st = cb.stairs;
+                    if (!cb || cb.buildProgress < 0.4) continue;
                     const dx = x - cb.x;
                     const dz = z - cb.z;
                     const c = Math.cos(cb.rotY), s = Math.sin(cb.rotY);
                     const lx = dx * c - dz * s;
                     const lz = dx * s + dz * c;
-                    if (Math.abs(lx) <= st.halfWidth && lz >= st.startZ - 0.30 && lz <= st.endZ + 0.14) {
+                    // Plancher solide de la cabane (4.4 × 4.35, dessus à cb.y + 0.10)
+                    if (Math.abs(lx) <= 2.22 && Math.abs(lz) <= 2.20) {
+                        const floorY = cb.y + 0.10;
+                        if (floorY > bestY) bestY = floorY;
+                    }
+                    // Escalier solide devant la porte (+Z)
+                    const st = cb.stairs;
+                    if (st && Math.abs(lx) <= st.halfWidth && lz >= st.startZ - 0.30 && lz <= st.endZ + 0.14) {
                         const t = Math.max(0, Math.min(1, (lz - st.startZ) / Math.max(0.01, st.endZ - st.startZ)));
                         const rampY = st.topY + (st.bottomY - st.topY) * t;
                         if (rampY > bestY) bestY = rampY;
