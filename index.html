@@ -5306,10 +5306,15 @@
             const heroLashesGroup = new THREE.Group();
             const lashMat = new THREE.MeshBasicMaterial({ color: 0x1a100c });
             [-1, 1].forEach(side => {
+                // Trait d'eye-liner fin en haut de l'œil + 3 cils courbés bien visibles
+                const liner = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.017, 6, 16, Math.PI * 0.85), lashMat);
+                liner.position.set(side * 0.14, 0.34, faceZ + 0.072);
+                liner.rotation.z = side === 1 ? 0.15 : 0.32;
+                heroLashesGroup.add(liner);
                 for (let l = 0; l < 3; l++) {
-                    const lash = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.085, 0.022), lashMat);
-                    lash.position.set(side * (0.21 + l * 0.022), 0.39 - l * 0.022, faceZ + 0.048);
-                    lash.rotation.z = side * -(0.52 + l * 0.28);
+                    const lash = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.135, 5), lashMat);
+                    lash.position.set(side * (0.215 + l * 0.026), 0.43 - l * 0.036, faceZ + 0.078);
+                    lash.rotation.z = side * -(0.52 + l * 0.36);
                     heroLashesGroup.add(lash);
                 }
             });
@@ -5317,31 +5322,42 @@
             torsoPivot.add(heroLashesGroup);
 
             const heroBlushGroup = new THREE.Group();
-            const blushMat = new THREE.MeshBasicMaterial({ color: 0xf27d8b, transparent: true, opacity: 0.58 });
-            [-0.27, 0.27].forEach(bx => {
-                const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), blushMat);
-                cheek.position.set(bx, 0.08, faceZ + 0.025);
-                cheek.scale.set(1.25, 0.68, 0.36);
+            const blushMat = new THREE.MeshBasicMaterial({ color: 0xf46d86, transparent: true, opacity: 0.72 });
+            [-0.245, 0.245].forEach(bx => {
+                const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 10), blushMat);
+                cheek.position.set(bx, 0.12, faceZ + 0.056);
+                cheek.scale.set(1.28, 0.66, 0.32);
                 heroBlushGroup.add(cheek);
             });
             heroBlushGroup.visible = false;
             torsoPivot.add(heroBlushGroup);
 
+            const heroLipsGroup = new THREE.Group();
+            heroLipsGroup.position.set(0, -0.185, faceZ + 0.086);
+            const lipsMat = new THREE.MeshBasicMaterial({ color: 0xe35f78 });
+            const lipsCurve = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 18, Math.PI), lipsMat);
+            lipsCurve.rotation.z = Math.PI;
+            lipsCurve.scale.set(1.32, 0.78, 0.65);
+            heroLipsGroup.add(lipsCurve);
+            heroLipsGroup.visible = false;
+            torsoPivot.add(heroLipsGroup);
+
             const heroFlowerClipGroup = new THREE.Group();
-            heroFlowerClipGroup.position.set(0.28, 0.71, 0.14);
-            heroFlowerClipGroup.rotation.set(0.25, 0.45, -0.35);
-            const flPetalMat = makeToonMat(0xff7fa8);
+            heroFlowerClipGroup.position.set(0.29, 0.67, 0.22);
+            heroFlowerClipGroup.rotation.set(0.18, 0.42, -0.32);
+            heroFlowerClipGroup.scale.setScalar(1.32);
+            const flPetalMat = makeToonMat(0xff6b9e);
             const flCenterMat = makeToonMat(0xffd24c);
             for (let fp = 0; fp < 5; fp++) {
                 const fa = (fp / 5) * Math.PI * 2;
-                const petal = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 8), flPetalMat);
-                petal.position.set(Math.cos(fa) * 0.072, Math.sin(fa) * 0.072, 0);
+                const petal = new THREE.Mesh(new THREE.SphereGeometry(0.064, 10, 8), flPetalMat);
+                petal.position.set(Math.cos(fa) * 0.078, Math.sin(fa) * 0.078, 0);
                 petal.scale.set(1.0, 1.0, 0.55);
                 addOutline(petal, 0.055);
                 heroFlowerClipGroup.add(petal);
             }
-            const flCenter = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 8), flCenterMat);
-            flCenter.position.z = 0.024;
+            const flCenter = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), flCenterMat);
+            flCenter.position.z = 0.026;
             addOutline(flCenter, 0.055);
             heroFlowerClipGroup.add(flCenter);
             heroFlowerClipGroup.visible = false;
@@ -6108,10 +6124,18 @@
                 const isGirl = (s.gender || 'boy') === 'girl';
                 heroLashesGroup.visible = isGirl;
                 heroBlushGroup.visible = isGirl;
+                heroLipsGroup.visible = isGirl;
                 heroFlowerClipGroup.visible = isGirl;
-                browMeshes.forEach(br => {
-                    br.scale.set(isGirl ? 0.72 : 1.0, isGirl ? 0.86 : 1.0, 1.0);
+                browMat.color.set(isGirl ? 0x4d3020 : 0x1c120e);
+                browMeshes.forEach((br, idx) => {
+                    br.scale.set(isGirl ? 0.56 : 1.0, isGirl ? 0.78 : 1.0, 1.0);
+                    br.position.y = isGirl ? 0.525 : 0.49;
+                    br.rotation.z = idx === 0 ? (isGirl ? 1.48 : 1.38) : (isGirl ? -1.48 : -1.38);
                 });
+                eyeMeshes.forEach(em => {
+                    em.scale.set(isGirl ? 0.92 : 0.86, isGirl ? 1.32 : 1.24, isGirl ? 0.56 : 0.52);
+                });
+                torsoCore.scale.set(isGirl ? 0.92 : 1.0, isGirl ? 0.99 : 1.0, isGirl ? 0.84 : 0.88);
 
                 const furBase = new THREE.Color(s.fur);
                 furTexturedMat.color.copy(furBase);
