@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0",
-  "updatedAt": "2027-01-01T06:39:00Z",
-  "notes": "Suppression de la V2 et de la V3 : la V1 (cartoon cel-shaded avec toutes les fonctionnalités) devient la seule version principale du jeu."
+  "version": "3.1.0",
+  "updatedAt": "2027-01-01T06:44:00Z",
+  "notes": "Panneau Fabriquer séparé en deux onglets distincts : Objets (outils, armes, flambeau, feu de camp) et Maisons (cabane en bois, cabane du bûcheron)."
 }
