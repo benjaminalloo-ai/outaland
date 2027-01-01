@@ -1,5 +1,5 @@
 {
-  "version": "3.1.4",
-  "updatedAt": "2027-01-01T06:50:00Z",
-  "notes": "Affichage du panneau Fabriquer aligné sur celui de l'Inventaire (même format, mêmes espacements, mêmes proportions d'icônes et de chiffres), tout en recouvrant les autres boutons en mode portrait."
+  "version": "3.2.0",
+  "updatedAt": "2027-01-01T06:56:00Z",
+  "notes": "Toutes les zones de la carte sont désormais aussi boisées et riches en ressources que la zone de départ : milliers d'arbres, forêts sur tout le continent, rochers, buissons à baies, cailloux, mines, fibres et 8 000 touffes d'herbe instanciées avec masquage dynamique."
 }
