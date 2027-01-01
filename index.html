@@ -23,6 +23,13 @@
             document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');
         }
     </script>
+    <!-- PeerJS (WebRTC P2P) pour le mode multijoueur sans serveur dédié -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script>
+        if (typeof Peer === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');
+        }
+    </script>
 
     <style>
         * {
@@ -317,7 +324,7 @@
                 flex-direction: row !important;
                 gap: 8px !important;
             }
-            #btn-cam-zoom-in, #btn-cam-zoom-out, #btn-save {
+            #btn-cam-zoom-in, #btn-cam-zoom-out, #btn-save, #btn-mp-hud {
                 width: clamp(46px, 14vh, 62px) !important;
                 height: clamp(46px, 14vh, 62px) !important;
                 font-size: clamp(22px, 6.5vh, 32px) !important;
@@ -568,6 +575,9 @@
                 <button id="btn-customize" type="button" class="font-cartoon px-7 sm:px-9 py-4 sm:py-5 rounded-full bg-[#fff7e6] hover:bg-[#f2e2bf] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-bold text-2xl sm:text-3xl shadow-[0_7px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_2px_0_#2A1E1A] transition-all cursor-pointer">
                     Personnaliser
                 </button>
+                <button id="btn-mp-open" type="button" class="font-cartoon px-7 sm:px-9 py-4 sm:py-5 rounded-full bg-[#4c86b8] hover:bg-[#5c9ad0] text-[#fffaf0] border-[4px] border-[#2A1E1A] font-bold text-2xl sm:text-3xl shadow-[0_7px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_2px_0_#2A1E1A] transition-all cursor-pointer">
+                    Multijoueur
+                </button>
                 <button id="btn-install" type="button" class="hidden font-cartoon px-8 py-4 rounded-full bg-[#fff7e6] hover:bg-[#DFC48C] text-[#2A1E1A] border-[4px] border-[#2A1E1A] font-bold text-2xl sm:text-3xl shadow-[0_7px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_2px_0_#2A1E1A] transition-all cursor-pointer">
                     Installer
                 </button>
@@ -578,6 +588,62 @@
             <div class="hud-pill rounded-2xl px-5 py-3 text-xs sm:text-base text-amber-50/95 max-w-3xl leading-snug flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
                 <span class="hidden sm:inline"><strong>ZQSD / Flèches :</strong> Déplacer · <strong>Shift :</strong> Sprint · <strong>Espace :</strong> Saut · <strong>Souris :</strong> Caméra</span>
                 <span class="sm:hidden"><strong>Joystick gauche</strong> · <strong>Glisser à droite :</strong> Caméra · <strong>Boutons :</strong> Action &amp; Saut</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panneau Multijoueur (WebRTC P2P via PeerJS) -->
+    <div id="mp-panel" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm pointer-events-auto">
+        <div class="w-full max-w-md rounded-3xl bg-[#fff7e6] text-[#2A1E1A] border-[5px] border-[#2A1E1A] shadow-[0_10px_0_#2A1E1A] p-5 sm:p-6 flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <h2 class="font-cartoon text-2xl sm:text-3xl font-bold tracking-tight">Multijoueur</h2>
+                <button id="mp-close" type="button" class="w-10 h-10 rounded-xl bg-[#f2e2bf] hover:bg-[#e5cf9d] border-[3px] border-[#2A1E1A] font-bold text-xl flex items-center justify-center cursor-pointer" aria-label="Fermer">✕</button>
+            </div>
+
+            <div id="mp-status-box" class="rounded-2xl px-3.5 py-2.5 bg-[#f2e2bf] border-[3px] border-[#2A1E1A] text-sm font-semibold">
+                Non connecté — crée ou rejoins un salon.
+            </div>
+
+            <!-- Vue déconnectée -->
+            <div id="mp-setup-view" class="flex flex-col gap-3">
+                <button id="btn-mp-host" type="button" class="font-cartoon w-full py-3.5 rounded-2xl bg-[#5b9e47] hover:bg-[#6eb358] text-white border-[4px] border-[#2A1E1A] shadow-[0_5px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_1px_0_#2A1E1A] text-xl font-bold cursor-pointer">
+                    Créer un salon (Hôte)
+                </button>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2A1E1A]/60">
+                    <span class="flex-1 h-[2px] bg-[#2A1E1A]/20"></span>
+                    <span>ou rejoindre</span>
+                    <span class="flex-1 h-[2px] bg-[#2A1E1A]/20"></span>
+                </div>
+                <form id="mp-join-form" class="flex gap-2">
+                    <input id="mp-room-input" type="text" maxlength="12" placeholder="Code (ex: 4829AB)" class="flex-1 min-w-0 px-3.5 py-3 rounded-2xl bg-white text-[#2A1E1A] border-[3px] border-[#2A1E1A] font-cartoon text-lg uppercase tracking-wider outline-none" autocomplete="off" />
+                    <button id="btn-mp-join" type="submit" class="font-cartoon px-5 py-3 rounded-2xl bg-[#4c86b8] hover:bg-[#5c9ad0] text-white border-[3px] border-[#2A1E1A] shadow-[0_4px_0_#2A1E1A] active:translate-y-0.5 text-lg font-bold cursor-pointer">
+                        Rejoindre
+                    </button>
+                </form>
+            </div>
+
+            <!-- Vue connectée -->
+            <div id="mp-connected-view" class="hidden flex-col gap-3">
+                <div class="rounded-2xl bg-[#fffaf0] border-[3px] border-[#2A1E1A] p-3 flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-[#2A1E1A]/70">Code du salon</span>
+                        <span id="mp-room-code" class="font-cartoon text-2xl font-bold tracking-widest text-[#4c86b8]">—</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="btn-mp-copy-code" type="button" class="flex-1 py-2 rounded-xl bg-[#f2e2bf] hover:bg-[#e5cf9d] border-[2.5px] border-[#2A1E1A] text-sm font-bold cursor-pointer">Copier le code</button>
+                        <button id="btn-mp-copy-link" type="button" class="flex-1 py-2 rounded-xl bg-[#F4C44E] hover:bg-[#ffda75] border-[2.5px] border-[#2A1E1A] text-sm font-bold cursor-pointer">Copier le lien</button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-xs font-bold uppercase tracking-wider text-[#2A1E1A]/70 mb-1.5">Joueurs dans le salon</div>
+                    <ul id="mp-players-list" class="flex flex-col gap-1.5 max-h-36 overflow-y-auto"></ul>
+                </div>
+
+                <div class="flex gap-2">
+                    <button id="btn-mp-resume" type="button" class="font-cartoon flex-1 py-3 rounded-2xl bg-[#5b9e47] hover:bg-[#6eb358] text-white border-[3px] border-[#2A1E1A] shadow-[0_4px_0_#2A1E1A] text-lg font-bold cursor-pointer">Jouer</button>
+                    <button id="btn-mp-leave" type="button" class="font-cartoon px-4 py-3 rounded-2xl bg-[#c9534b] hover:bg-[#d9645c] text-white border-[3px] border-[#2A1E1A] shadow-[0_4px_0_#2A1E1A] text-lg font-bold cursor-pointer">Quitter</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1032,8 +1098,17 @@
             </svg>
         </button>
 
-        <!-- Boutons sauvegarde +/− horizontaux à gauche de la carte (aucun chevauchement mobile/paysage) -->
+        <!-- Boutons multijoueur, sauvegarde +/− horizontaux à gauche de la carte (aucun chevauchement mobile/paysage) -->
         <div id="cam-zoom-controls" class="fixed top-5 right-[calc(clamp(86px,13vw,132px)+2rem)] z-30 flex flex-row gap-2.5 pointer-events-auto">
+            <button id="btn-mp-hud" type="button" class="action-btn font-cartoon relative w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center cursor-pointer" style="border-width: 4px;" aria-label="Multijoueur" title="Multijoueur">
+                <svg class="w-[56%] h-[56%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                <span id="mp-count-badge" class="hidden absolute -top-2 -right-2 min-w-[24px] h-[24px] px-1 rounded-full bg-[#5b9e47] text-white border-[2.5px] border-[#2A1E1A] text-xs font-bold flex items-center justify-center leading-none">1</span>
+            </button>
             <button id="btn-save" type="button" class="action-btn font-cartoon w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center cursor-pointer" style="border-width: 4px;" aria-label="Sauvegarder la partie" title="Sauvegarder la partie">
                 <svg class="w-[54%] h-[54%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
@@ -1043,6 +1118,15 @@
             </button>
             <button id="btn-cam-zoom-in" type="button" class="action-btn font-cartoon w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center text-[clamp(28px,4.5vw,44px)] font-bold leading-none cursor-pointer" style="border-width: 4px;" aria-label="Zoomer sur le personnage" title="Zoomer (+)">+</button>
             <button id="btn-cam-zoom-out" type="button" class="action-btn font-cartoon w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center text-[clamp(28px,4.5vw,44px)] font-bold leading-none cursor-pointer" style="border-width: 4px;" aria-label="Dézoomer du personnage" title="Dézoomer (−)">−</button>
+        </div>
+
+        <!-- Chat multijoueur (visible uniquement en salon) -->
+        <div id="mp-chat-panel" class="hidden fixed left-4 bottom-[calc(clamp(120px,24vh,190px)+1.5rem)] z-30 w-[min(320px,78vw)] pointer-events-auto">
+            <div id="mp-chat-log" class="mb-2 flex flex-col gap-1 max-h-36 overflow-y-auto px-1"></div>
+            <form id="mp-chat-form" class="flex gap-1.5 items-center">
+                <input id="mp-chat-input" type="text" maxlength="100" placeholder="Dire quelque chose…" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#fff7e6]/95 text-[#2A1E1A] border-[3px] border-[#2A1E1A] text-sm font-medium outline-none" autocomplete="off" />
+                <button type="submit" class="font-cartoon px-3 py-2 rounded-xl bg-[#4c86b8] text-white border-[3px] border-[#2A1E1A] text-sm font-bold cursor-pointer">OK</button>
+            </form>
         </div>
 
         <!-- Joystick virtuel mobile -->
@@ -8327,14 +8411,17 @@
                 if (confirmed) {
                     if (kind === 'lumberjack') {
                         spawnCabin(placementPos.x, placementPos.z, placementRotY, true, true);
+                        if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('lumberjack', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 1.4;
                         showToast('Construction de la cabane du bûcheron…');
                     } else if (kind === 'cabin') {
                         spawnCabin(placementPos.x, placementPos.z, placementRotY, true, false);
+                        if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('cabin', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 1.4;
                         showToast('Construction de la cabane…');
                     } else {
                         spawnCampfire(placementPos.x, placementPos.z, placementRotY, true);
+                        if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('campfire', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 1.4;
                         showToast('Construction du feu de camp…');
                     }
@@ -11170,6 +11257,769 @@
                 btnLoadSave.addEventListener('touchend', handleLoadSave, { passive: false });
             }
 
+            // =================================================================
+            // MODE MULTIJOUEUR EN LIGNE (WebRTC P2P via PeerJS)
+            // =================================================================
+            const MP_PREFIX = 'outaland-room-';
+            const mpPanel = document.getElementById('mp-panel');
+            const mpStatusBox = document.getElementById('mp-status-box');
+            const mpSetupView = document.getElementById('mp-setup-view');
+            const mpConnectedView = document.getElementById('mp-connected-view');
+            const mpRoomCodeEl = document.getElementById('mp-room-code');
+            const mpPlayersListEl = document.getElementById('mp-players-list');
+            const mpRoomInput = document.getElementById('mp-room-input');
+            const mpCountBadge = document.getElementById('mp-count-badge');
+            const mpChatPanel = document.getElementById('mp-chat-panel');
+            const mpChatLog = document.getElementById('mp-chat-log');
+            const mpChatForm = document.getElementById('mp-chat-form');
+            const mpChatInput = document.getElementById('mp-chat-input');
+
+            const mpState = {
+                peer: null,
+                isHost: false,
+                roomCode: '',
+                myId: '',
+                connected: false,
+                hostConn: null,
+                clientConns: new Map(), // peerId -> DataConnection (hôte uniquement)
+                remotes: new Map(),     // peerId -> { id, name, rig, x, y, z, rotY, tx, ty, tz, trotY, speed, grounded, sitting, sleeping, tool, styleKey, chatTimer, animPhase }
+                sendTimer: 0,
+                seenBuilds: new Set()
+            };
+
+            function mpGenerateRoomCode() {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                let code = '';
+                for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+                return code;
+            }
+
+            function mpSetStatus(text, tone) {
+                if (!mpStatusBox) return;
+                mpStatusBox.textContent = text;
+                mpStatusBox.style.background = tone === 'ok' ? '#dff0d4' : (tone === 'err' ? '#f8d7d5' : '#f2e2bf');
+            }
+
+            function mpUpdateUI() {
+                const totalPlayers = mpState.connected ? (1 + mpState.remotes.size) : 0;
+                if (mpSetupView) mpSetupView.classList.toggle('hidden', mpState.connected);
+                if (mpConnectedView) {
+                    mpConnectedView.classList.toggle('hidden', !mpState.connected);
+                    mpConnectedView.classList.toggle('flex', mpState.connected);
+                }
+                if (mpRoomCodeEl) mpRoomCodeEl.textContent = mpState.roomCode || '—';
+                if (mpChatPanel) mpChatPanel.classList.toggle('hidden', !mpState.connected);
+                if (mpCountBadge) {
+                    mpCountBadge.classList.toggle('hidden', !mpState.connected);
+                    mpCountBadge.textContent = String(Math.max(1, totalPlayers));
+                }
+                if (mpPlayersListEl) {
+                    mpPlayersListEl.innerHTML = '';
+                    const makeItem = (label, colorHex, isSelf) => {
+                        const li = document.createElement('li');
+                        li.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/80 border-[2px] border-[#2A1E1A] text-sm font-semibold';
+                        const dot = document.createElement('span');
+                        dot.style.cssText = 'width:11px;height:11px;border-radius:50%;border:2px solid #2A1E1A;flex-shrink:0;background:' + (colorHex || '#9a5d34') + ';';
+                        const txt = document.createElement('span');
+                        txt.textContent = label + (isSelf ? ' (toi)' : '');
+                        li.appendChild(dot);
+                        li.appendChild(txt);
+                        mpPlayersListEl.appendChild(li);
+                    };
+                    makeItem((heroStyle.name || 'Outa') + (mpState.isHost ? ' 👑' : ''), heroStyle.fur, true);
+                    mpState.remotes.forEach(r => makeItem(r.name || 'Aventurier', (r.style && r.style.fur) || '#9a5d34', false));
+                }
+            }
+
+            function mpAddChatLog(sender, text, isSystem) {
+                if (!mpChatLog) return;
+                const row = document.createElement('div');
+                row.className = 'px-2.5 py-1 rounded-xl text-xs font-semibold leading-snug break-words border-[2px] border-[#2A1E1A] ' +
+                    (isSystem ? 'bg-[#F4C44E]/90 text-[#2A1E1A]' : 'bg-[#fff7e6]/92 text-[#2A1E1A]');
+                row.textContent = isSystem ? text : (sender + ' : ' + text);
+                mpChatLog.appendChild(row);
+                while (mpChatLog.children.length > 24) mpChatLog.removeChild(mpChatLog.firstChild);
+                mpChatLog.scrollTop = mpChatLog.scrollHeight;
+            }
+
+            function createMpRoundedSprite(text, bg, fg, scaleW, scaleH) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 128;
+                const ctx = canvas.getContext('2d');
+                ctx.font = 'bold 46px Fredoka, Inter, sans-serif';
+                const metrics = ctx.measureText(text);
+                const padX = 36;
+                const w = Math.min(490, Math.max(120, metrics.width + padX * 2));
+                const h = 84;
+                const x = (canvas.width - w) / 2;
+                const y = (canvas.height - h) / 2;
+                const r = 34;
+
+                ctx.fillStyle = bg;
+                ctx.strokeStyle = '#2A1E1A';
+                ctx.lineWidth = 8;
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.lineTo(x + w - r, y);
+                ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                ctx.lineTo(x + w, y + h - r);
+                ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                ctx.lineTo(x + r, y + h);
+                ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+                ctx.lineTo(x, y + r);
+                ctx.quadraticCurveTo(x, y, x + r, y);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = fg;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2, w - 32);
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.needsUpdate = true;
+                const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+                const spr = new THREE.Sprite(mat);
+                spr.scale.set(scaleW, scaleH, 1);
+                spr.renderOrder = 10;
+                return spr;
+            }
+
+            function buildRemotePlayerRig(style, displayName) {
+                const s = Object.assign({}, DEFAULT_HERO_STYLE, style || {});
+                const isGirl = s.gender === 'girl';
+                const furColor = new THREE.Color(s.fur || DEFAULT_HERO_STYLE.fur);
+                const skinColor = new THREE.Color(s.skin || DEFAULT_HERO_STYLE.skin);
+                const eyeColor = new THREE.Color(s.eye || DEFAULT_HERO_STYLE.eye);
+                const noseColor = new THREE.Color(s.nose || DEFAULT_HERO_STYLE.nose);
+
+                const furMatR = makeToonMat(furColor, 'fur');
+                const furDarkR = makeToonMat(furColor.clone().multiplyScalar(0.76), 'fur');
+                const skinMatR = makeToonMat(skinColor, 'skin');
+                const footMatR = makeToonMat(skinColor.clone().multiplyScalar(0.84), 'skin');
+                const eyeMatR = new THREE.MeshBasicMaterial({ color: eyeColor });
+                const noseMatR = makeToonMat(noseColor, 'skin');
+                const browMatR = new THREE.MeshBasicMaterial({ color: isGirl ? 0x4d3020 : 0x1c120e });
+
+                const root = new THREE.Group();
+                const body = new THREE.Group();
+                root.add(body);
+
+                const torso = new THREE.Group();
+                torso.position.y = 1.05;
+                body.add(torso);
+
+                // Torse
+                const torsoMesh = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 12), furMatR);
+                torsoMesh.scale.set(isGirl ? 0.92 : 1.0, isGirl ? 1.15 : 1.18, isGirl ? 0.84 : 0.88);
+                torsoMesh.castShadow = true;
+                torso.add(torsoMesh);
+
+                // Tête
+                const head = new THREE.Group();
+                head.position.set(0, 0.56, 0.04);
+                torso.add(head);
+
+                const skull = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), furMatR);
+                skull.scale.set(1.02, 1.0, 0.98);
+                skull.castShadow = true;
+                head.add(skull);
+
+                // Visage
+                const face = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), skinMatR);
+                face.position.set(0, -0.02, 0.22);
+                face.scale.set(1.06, 0.92, 0.55);
+                head.add(face);
+
+                // Oreilles
+                [-0.33, 0.33].forEach(ex => {
+                    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), skinMatR);
+                    ear.position.set(ex, 0.02, 0.0);
+                    ear.scale.set(0.6, 1.0, 0.8);
+                    head.add(ear);
+                });
+
+                // Yeux + reflets + sourcils
+                [-0.10, 0.10].forEach((ex, i) => {
+                    const ew = new THREE.Mesh(new THREE.SphereGeometry(isGirl ? 0.078 : 0.072, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+                    ew.position.set(ex, 0.05, 0.33);
+                    ew.scale.set(0.88, 1.24, 0.45);
+                    head.add(ew);
+
+                    const ep = new THREE.Mesh(new THREE.SphereGeometry(isGirl ? 0.048 : 0.044, 8, 8), eyeMatR);
+                    ep.position.set(ex, 0.045, 0.355);
+                    head.add(ep);
+
+                    const br = new THREE.Mesh(new THREE.BoxGeometry(isGirl ? 0.10 : 0.12, isGirl ? 0.018 : 0.026, 0.02), browMatR);
+                    br.position.set(ex, 0.16, 0.34);
+                    br.rotation.z = s.gaze === 'angry' ? (i === 0 ? -0.28 : 0.28) : (s.gaze === 'neutral' ? 0 : (i === 0 ? 0.14 : -0.14));
+                    head.add(br);
+                });
+
+                // Nez
+                const ns = NOSE_SHAPES[s.noseShape] || NOSE_SHAPES.wide;
+                const noseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 8), noseMatR);
+                noseMesh.position.set(0, -0.02, 0.36);
+                noseMesh.scale.set(ns[0] * 0.9, ns[1] * 0.9, ns[2] * 0.9);
+                head.add(noseMesh);
+
+                // Joues roses (fille)
+                if (isGirl) {
+                    const blushMat = new THREE.MeshBasicMaterial({ color: 0xf28b9c, transparent: true, opacity: 0.55 });
+                    [-0.14, 0.14].forEach(bx => {
+                        const bl = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), blushMat);
+                        bl.position.set(bx, -0.04, 0.335);
+                        bl.scale.set(1.2, 0.65, 0.3);
+                        head.add(bl);
+                    });
+                }
+
+                // Coiffure simplifiée
+                const hairKey = s.hair || 'spiky';
+                if (hairKey === 'spiky') {
+                    for (let i = 0; i < 3; i++) {
+                        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 7), furDarkR);
+                        sp.position.set((i - 1) * 0.11, 0.39 - Math.abs(i - 1) * 0.04, -0.02);
+                        sp.rotation.z = (1 - i) * 0.28;
+                        head.add(sp);
+                    }
+                } else if (hairKey === 'mohawk') {
+                    for (let i = 0; i < 4; i++) {
+                        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.26, 7), furDarkR);
+                        sp.position.set(0, 0.36 - i * 0.03, 0.10 - i * 0.12);
+                        sp.rotation.x = -0.35 - i * 0.25;
+                        head.add(sp);
+                    }
+                } else if (hairKey === 'curly') {
+                    for (let i = 0; i < 6; i++) {
+                        const a = (i / 6) * Math.PI * 2;
+                        const c = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), furDarkR);
+                        c.position.set(Math.cos(a) * 0.22, 0.28, Math.sin(a) * 0.16 - 0.05);
+                        head.add(c);
+                    }
+                } else if (hairKey === 'long' || hairKey === 'longwavy' || hairKey === 'ponytail') {
+                    const back = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), furDarkR);
+                    back.scale.set(1.12, hairKey === 'ponytail' ? 0.95 : 1.75, 0.72);
+                    back.position.set(0, hairKey === 'ponytail' ? 0.02 : -0.14, -0.22);
+                    head.add(back);
+                    if (hairKey === 'ponytail') {
+                        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.56, 8), furDarkR);
+                        tail.position.set(0, -0.16, -0.44);
+                        tail.rotation.x = 0.52;
+                        head.add(tail);
+                    }
+                }
+
+                // Bandeau large
+                if (s.band && s.band !== 'none') {
+                    const hbMat = makeToonMat(new THREE.Color(s.band), 'ground');
+                    const hb = new THREE.Mesh(new THREE.TorusGeometry(0.355, 0.068, 8, 22), hbMat);
+                    hb.rotation.x = Math.PI / 2 - 0.12;
+                    hb.position.set(0, 0.17, 0.01);
+                    hb.scale.set(1.0, 1.0, 1.48);
+                    head.add(hb);
+                }
+
+                // Bras
+                const makeArm = (side) => {
+                    const pivot = new THREE.Group();
+                    pivot.position.set(side * 0.44, 0.22, 0);
+                    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.52, 8), furMatR);
+                    upper.position.y = -0.24;
+                    upper.castShadow = true;
+                    pivot.add(upper);
+                    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 8), skinMatR);
+                    hand.position.y = -0.50;
+                    pivot.add(hand);
+                    torso.add(pivot);
+                    return { pivot, hand };
+                };
+                const lArm = makeArm(-1);
+                const rArm = makeArm(1);
+
+                // Outils attachés à la main droite
+                const tools = {
+                    axe: buildAxeMesh(),
+                    pickaxe: buildPickaxeMesh(),
+                    staff: buildStaffMesh(),
+                    spear: buildSpearMesh(),
+                    torch: buildTorchMesh()
+                };
+                Object.values(tools).forEach(tm => {
+                    tm.visible = false;
+                    tm.position.set(0.02, -0.48, 0.12);
+                    tm.rotation.x = Math.PI * 0.45;
+                    rArm.pivot.add(tm);
+                });
+
+                // Jambes
+                const makeLeg = (side) => {
+                    const pivot = new THREE.Group();
+                    pivot.position.set(side * 0.18, 0.72, 0);
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.082, 0.58, 8), furDarkR);
+                    leg.position.y = -0.28;
+                    leg.castShadow = true;
+                    pivot.add(leg);
+                    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), footMatR);
+                    foot.scale.set(0.92, 0.55, 1.38);
+                    foot.position.set(0, -0.60, 0.05);
+                    pivot.add(foot);
+                    body.add(pivot);
+                    return pivot;
+                };
+                const lLeg = makeLeg(-1);
+                const rLeg = makeLeg(1);
+
+                const nameSprite = createMpRoundedSprite(displayName || 'Aventurier', '#fff7e6', '#2A1E1A', 2.4, 0.6);
+                nameSprite.position.set(0, 2.55, 0);
+                root.add(nameSprite);
+
+                return { root, body, torso, lArm: lArm.pivot, rArm: rArm.pivot, lLeg, rLeg, tools, nameSprite, chatSprite: null };
+            }
+
+            function mpRemoveRemote(peerId) {
+                const r = mpState.remotes.get(peerId);
+                if (!r) return;
+                if (r.rig && r.rig.root) scene.remove(r.rig.root);
+                mpState.remotes.delete(peerId);
+                mpUpdateUI();
+            }
+
+            function mpClearRemotes() {
+                Array.from(mpState.remotes.keys()).forEach(mpRemoveRemote);
+            }
+
+            function mpSendRaw(msg) {
+                if (!mpState.connected) return;
+                if (mpState.isHost) {
+                    mpState.clientConns.forEach(conn => {
+                        if (conn && conn.open) {
+                            try { conn.send(msg); } catch (_) {}
+                        }
+                    });
+                } else if (mpState.hostConn && mpState.hostConn.open) {
+                    try { mpState.hostConn.send(msg); } catch (_) {}
+                }
+            }
+
+            function mpBroadcastBuild(kind, x, z, rotY) {
+                if (!mpState.connected) return;
+                const bid = mpState.myId + '-' + Date.now() + '-' + Math.floor(Math.random() * 9999);
+                mpState.seenBuilds.add(bid);
+                mpSendRaw({ type: 'build', bid, kind, x: Number(x.toFixed(2)), z: Number(z.toFixed(2)), rotY: Number((rotY || 0).toFixed(3)) });
+            }
+
+            function mpApplyBuild(msg) {
+                if (!msg || !msg.bid || mpState.seenBuilds.has(msg.bid)) return;
+                mpState.seenBuilds.add(msg.bid);
+                if (msg.kind === 'lumberjack') {
+                    spawnCabin(msg.x, msg.z, msg.rotY || 0, true, true);
+                } else if (msg.kind === 'cabin') {
+                    spawnCabin(msg.x, msg.z, msg.rotY || 0, true, false);
+                } else if (msg.kind === 'campfire') {
+                    spawnCampfire(msg.x, msg.z, msg.rotY || 0, true);
+                }
+            }
+
+            function mpShowRemoteChat(remote, text) {
+                if (!remote || !remote.rig) return;
+                if (remote.rig.chatSprite) {
+                    remote.rig.root.remove(remote.rig.chatSprite);
+                    remote.rig.chatSprite = null;
+                }
+                const shortText = text.length > 42 ? text.slice(0, 41) + '…' : text;
+                const spr = createMpRoundedSprite(shortText, '#fffaf0', '#2A1E1A', 3.4, 0.85);
+                spr.position.set(0, 3.22, 0);
+                remote.rig.root.add(spr);
+                remote.rig.chatSprite = spr;
+                remote.chatTimer = 5.5;
+            }
+
+            function mpHandleMessage(msg, fromConn) {
+                if (!msg || typeof msg !== 'object') return;
+
+                // Si hôte : relayer aux autres clients
+                if (mpState.isHost && fromConn && (msg.type === 'state' || msg.type === 'chat' || msg.type === 'build')) {
+                    mpState.clientConns.forEach((c, pid) => {
+                        if (pid !== fromConn.peer && c && c.open) {
+                            try { c.send(msg); } catch (_) {}
+                        }
+                    });
+                }
+
+                if (msg.type === 'state') {
+                    if (!msg.id || msg.id === mpState.myId) return;
+                    const styleKey = JSON.stringify(msg.style || {}) + '|' + (msg.name || '');
+                    let r = mpState.remotes.get(msg.id);
+                    if (!r || r.styleKey !== styleKey) {
+                        if (r && r.rig && r.rig.root) scene.remove(r.rig.root);
+                        const rig = buildRemotePlayerRig(msg.style, msg.name || 'Aventurier');
+                        rig.root.position.set(msg.x || 0, msg.y || 0, msg.z || 0);
+                        scene.add(rig.root);
+                        r = {
+                            id: msg.id,
+                            name: msg.name || 'Aventurier',
+                            style: msg.style || {},
+                            styleKey,
+                            rig,
+                            x: msg.x || 0, y: msg.y || 0, z: msg.z || 0, rotY: msg.rotY || 0,
+                            tx: msg.x || 0, ty: msg.y || 0, tz: msg.z || 0, trotY: msg.rotY || 0,
+                            speed: msg.speed || 0,
+                            grounded: msg.grounded !== false,
+                            sitting: !!msg.sitting,
+                            sleeping: !!msg.sleeping,
+                            tool: msg.tool || 'hand',
+                            chatTimer: 0,
+                            animPhase: 0
+                        };
+                        mpState.remotes.set(msg.id, r);
+                        mpUpdateUI();
+                    } else {
+                        r.tx = msg.x || 0;
+                        r.ty = msg.y || 0;
+                        r.tz = msg.z || 0;
+                        r.trotY = msg.rotY || 0;
+                        r.speed = msg.speed || 0;
+                        r.grounded = msg.grounded !== false;
+                        r.sitting = !!msg.sitting;
+                        r.sleeping = !!msg.sleeping;
+                        r.tool = msg.tool || 'hand';
+                    }
+                } else if (msg.type === 'build') {
+                    mpApplyBuild(msg);
+                } else if (msg.type === 'world_sync') {
+                    if (Number.isFinite(msg.dayTime)) dayTime = ((msg.dayTime % 1) + 1) % 1;
+                    if (Array.isArray(msg.campfires)) {
+                        msg.campfires.forEach(cf => {
+                            if (cf && Number.isFinite(cf.x) && Number.isFinite(cf.z)) {
+                                spawnCampfire(cf.x, cf.z, cf.rotY || 0, false);
+                            }
+                        });
+                    }
+                    if (Array.isArray(msg.cabins)) {
+                        msg.cabins.forEach(cbData => {
+                            if (cbData && Number.isFinite(cbData.x) && Number.isFinite(cbData.z)) {
+                                const isLj = !!cbData.isLumberjack;
+                                spawnCabin(cbData.x, cbData.z, cbData.rotY || 0, false, isLj);
+                                if (isLj && cabins.length > 0) {
+                                    const cb = cabins[cabins.length - 1];
+                                    const npcPos = cabinLocalToWorld(cb, 0, 3.85);
+                                    spawnLumberjack(npcPos.x, npcPos.z, cb);
+                                }
+                            }
+                        });
+                    }
+                } else if (msg.type === 'chat') {
+                    const sender = msg.name || 'Aventurier';
+                    const text = String(msg.text || '').trim();
+                    if (!text) return;
+                    mpAddChatLog(sender, text, false);
+                    const r = mpState.remotes.get(msg.id);
+                    if (r) mpShowRemoteChat(r, text);
+                } else if (msg.type === 'leave') {
+                    if (msg.id) {
+                        const r = mpState.remotes.get(msg.id);
+                        if (r) mpAddChatLog('', (r.name || 'Un joueur') + ' a quitté le salon.', true);
+                        mpRemoveRemote(msg.id);
+                    }
+                }
+            }
+
+            function mpSendMyState() {
+                if (!mpState.connected) return;
+                const speedEst = Math.hypot(keys.right ? 1 : (keys.left ? -1 : 0), keys.forward ? 1 : (keys.backward ? -1 : 0)) > 0.1 || Math.hypot(joyInput.x || 0, joyInput.y || 0) > 0.15 ? 1 : 0;
+                mpSendRaw({
+                    type: 'state',
+                    id: mpState.myId,
+                    name: heroStyle.name || 'Outa',
+                    x: Number(player.x.toFixed(2)),
+                    y: Number(player.y.toFixed(2)),
+                    z: Number(player.z.toFixed(2)),
+                    rotY: Number(player.rotY.toFixed(3)),
+                    speed: speedEst,
+                    grounded: !!player.grounded,
+                    sitting: !!isSitting,
+                    sleeping: !!isSleepingOnBed,
+                    tool: equippedTool || 'hand',
+                    style: {
+                        gender: heroStyle.gender,
+                        gaze: heroStyle.gaze,
+                        fur: heroStyle.fur,
+                        skin: heroStyle.skin,
+                        eye: heroStyle.eye,
+                        nose: heroStyle.nose,
+                        noseShape: heroStyle.noseShape,
+                        hair: heroStyle.hair,
+                        band: heroStyle.band
+                    }
+                });
+            }
+
+            function mpLeaveRoom() {
+                if (mpState.connected) {
+                    mpSendRaw({ type: 'leave', id: mpState.myId });
+                }
+                if (mpState.hostConn) { try { mpState.hostConn.close(); } catch (_) {} mpState.hostConn = null; }
+                mpState.clientConns.forEach(c => { try { c.close(); } catch (_) {} });
+                mpState.clientConns.clear();
+                if (mpState.peer) { try { mpState.peer.destroy(); } catch (_) {} mpState.peer = null; }
+                mpState.connected = false;
+                mpState.isHost = false;
+                mpState.roomCode = '';
+                mpClearRemotes();
+                mpSetStatus('Déconnecté.', 'idle');
+                mpUpdateUI();
+            }
+
+            function mpCreateRoom() {
+                if (typeof Peer === 'undefined') {
+                    mpSetStatus('PeerJS indisponible (vérifie ta connexion internet).', 'err');
+                    return;
+                }
+                mpLeaveRoom();
+                const code = mpGenerateRoomCode();
+                mpSetStatus('Création du salon ' + code + '…', 'idle');
+                const peer = new Peer(MP_PREFIX + code);
+                mpState.peer = peer;
+                mpState.roomCode = code;
+                mpState.isHost = true;
+
+                peer.on('open', (id) => {
+                    mpState.myId = id;
+                    mpState.connected = true;
+                    mpSetStatus('Salon ouvert ! Partage le code ' + code + ' avec tes amis.', 'ok');
+                    mpAddChatLog('', 'Salon ' + code + ' créé.', true);
+                    mpUpdateUI();
+                    showToast('Salon ' + code + ' créé !');
+                });
+
+                peer.on('connection', (conn) => {
+                    mpState.clientConns.set(conn.peer, conn);
+                    conn.on('open', () => {
+                        try {
+                            conn.send({
+                                type: 'world_sync',
+                                dayTime,
+                                campfires: campfires.map(cf => ({ x: cf.x, z: cf.z, rotY: cf.rotY || 0 })),
+                                cabins: cabins.map(cb => ({ x: cb.x, z: cb.z, rotY: cb.rotY || 0, isLumberjack: !!cb.isLumberjack }))
+                            });
+                        } catch (_) {}
+                        mpSendMyState();
+                    });
+                    conn.on('data', (data) => mpHandleMessage(data, conn));
+                    conn.on('close', () => {
+                        mpState.clientConns.delete(conn.peer);
+                        const r = mpState.remotes.get(conn.peer);
+                        if (r) mpAddChatLog('', (r.name || 'Un joueur') + ' a quitté le salon.', true);
+                        mpRemoveRemote(conn.peer);
+                    });
+                });
+
+                peer.on('error', (err) => {
+                    mpSetStatus('Erreur salon : ' + (err && err.type ? err.type : 'connexion impossible'), 'err');
+                });
+            }
+
+            function mpJoinRoom(rawCode) {
+                if (typeof Peer === 'undefined') {
+                    mpSetStatus('PeerJS indisponible (vérifie ta connexion internet).', 'err');
+                    return;
+                }
+                const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+                if (code.length < 4) {
+                    mpSetStatus('Entre un code de salon valide.', 'err');
+                    return;
+                }
+                mpLeaveRoom();
+                mpSetStatus('Connexion au salon ' + code + '…', 'idle');
+                const peer = new Peer();
+                mpState.peer = peer;
+                mpState.roomCode = code;
+                mpState.isHost = false;
+
+                peer.on('open', (id) => {
+                    mpState.myId = id;
+                    const conn = peer.connect(MP_PREFIX + code, { reliable: true });
+                    mpState.hostConn = conn;
+                    conn.on('open', () => {
+                        mpState.connected = true;
+                        mpSetStatus('Connecté au salon ' + code + ' !', 'ok');
+                        mpAddChatLog('', 'Tu as rejoint le salon ' + code + '.', true);
+                        mpUpdateUI();
+                        mpSendMyState();
+                        showToast('Connecté au salon ' + code + ' !');
+                    });
+                    conn.on('data', (data) => mpHandleMessage(data, conn));
+                    conn.on('close', () => {
+                        mpSetStatus("L'hôte a fermé le salon.", 'err');
+                        mpLeaveRoom();
+                    });
+                    conn.on('error', () => {
+                        mpSetStatus('Impossible de rejoindre le salon ' + code + '.', 'err');
+                    });
+                });
+
+                peer.on('error', (err) => {
+                    mpSetStatus('Salon introuvable ou hors ligne (' + (err && err.type ? err.type : 'erreur') + ').', 'err');
+                });
+            }
+
+            function updateMultiplayer(dt) {
+                if (mpState.connected) {
+                    mpState.sendTimer += dt;
+                    if (mpState.sendTimer >= 0.066) {
+                        mpState.sendTimer = 0;
+                        mpSendMyState();
+                    }
+                }
+                const alpha = Math.min(1, dt * 11);
+                mpState.remotes.forEach(r => {
+                    r.x += (r.tx - r.x) * alpha;
+                    r.y += (r.ty - r.y) * alpha;
+                    r.z += (r.tz - r.z) * alpha;
+                    let dRot = r.trotY - r.rotY;
+                    while (dRot > Math.PI) dRot -= Math.PI * 2;
+                    while (dRot < -Math.PI) dRot += Math.PI * 2;
+                    r.rotY += dRot * alpha;
+
+                    const rig = r.rig;
+                    rig.root.position.set(r.x, r.y, r.z);
+                    rig.root.rotation.y = r.rotY;
+
+                    Object.keys(rig.tools).forEach(tk => {
+                        rig.tools[tk].visible = (tk === r.tool) && !r.sleeping;
+                    });
+
+                    if (r.sleeping) {
+                        rig.body.rotation.z = Math.PI * 0.48;
+                        rig.body.position.y = 0.28;
+                    } else if (r.sitting) {
+                        rig.body.rotation.z = 0;
+                        rig.body.position.y = -0.35;
+                        rig.lLeg.rotation.x = -1.3;
+                        rig.rLeg.rotation.x = -1.3;
+                        rig.lArm.rotation.x = -0.4;
+                        rig.rArm.rotation.x = -0.4;
+                    } else {
+                        rig.body.rotation.z = 0;
+                        rig.body.position.y = 0;
+                        if (r.speed > 0.1 && r.grounded) {
+                            r.animPhase += dt * 9.5;
+                            const s = Math.sin(r.animPhase);
+                            rig.lLeg.rotation.x = s * 0.6;
+                            rig.rLeg.rotation.x = -s * 0.6;
+                            rig.lArm.rotation.x = -s * 0.55;
+                            rig.rArm.rotation.x = s * 0.55;
+                        } else if (!r.grounded) {
+                            rig.lLeg.rotation.x = -0.35;
+                            rig.rLeg.rotation.x = 0.25;
+                            rig.lArm.rotation.x = -0.7;
+                            rig.rArm.rotation.x = -0.7;
+                        } else {
+                            rig.lLeg.rotation.x *= 0.85;
+                            rig.rLeg.rotation.x *= 0.85;
+                            rig.lArm.rotation.x *= 0.85;
+                            rig.rArm.rotation.x *= 0.85;
+                        }
+                    }
+
+                    if (r.chatTimer > 0) {
+                        r.chatTimer -= dt;
+                        if (r.chatTimer <= 0 && rig.chatSprite) {
+                            rig.root.remove(rig.chatSprite);
+                            rig.chatSprite = null;
+                        }
+                    }
+                });
+            }
+
+            // Écouteurs UI Multijoueur
+            const btnMpOpen = document.getElementById('btn-mp-open');
+            const btnMpHud = document.getElementById('btn-mp-hud');
+            const mpClose = document.getElementById('mp-close');
+            const btnMpHost = document.getElementById('btn-mp-host');
+            const mpJoinForm = document.getElementById('mp-join-form');
+            const btnMpCopyCode = document.getElementById('btn-mp-copy-code');
+            const btnMpCopyLink = document.getElementById('btn-mp-copy-link');
+            const btnMpResume = document.getElementById('btn-mp-resume');
+            const btnMpLeave = document.getElementById('btn-mp-leave');
+
+            const openMpPanel = (e) => {
+                if (e) e.stopPropagation();
+                if (mpPanel) mpPanel.classList.remove('hidden');
+                mpUpdateUI();
+            };
+            const closeMpPanel = (e) => {
+                if (e) e.stopPropagation();
+                if (mpPanel) mpPanel.classList.add('hidden');
+            };
+            if (btnMpOpen) btnMpOpen.addEventListener('click', openMpPanel);
+            if (btnMpHud) {
+                btnMpHud.addEventListener('pointerdown', e => e.stopPropagation());
+                btnMpHud.addEventListener('click', openMpPanel);
+            }
+            if (mpClose) mpClose.addEventListener('click', closeMpPanel);
+            if (btnMpHost) btnMpHost.addEventListener('click', () => mpCreateRoom());
+            if (mpJoinForm) {
+                mpJoinForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    mpJoinRoom(mpRoomInput ? mpRoomInput.value : '');
+                });
+            }
+            if (btnMpResume) {
+                btnMpResume.addEventListener('click', (e) => {
+                    closeMpPanel(e);
+                    if (!gameStarted) startGame(e);
+                });
+            }
+            if (btnMpLeave) btnMpLeave.addEventListener('click', () => mpLeaveRoom());
+            if (btnMpCopyCode) {
+                btnMpCopyCode.addEventListener('click', () => {
+                    if (navigator.clipboard && mpState.roomCode) {
+                        navigator.clipboard.writeText(mpState.roomCode).then(() => showToast('Code copié : ' + mpState.roomCode)).catch(() => {});
+                    }
+                });
+            }
+            if (btnMpCopyLink) {
+                btnMpCopyLink.addEventListener('click', () => {
+                    if (!mpState.roomCode) return;
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('room', mpState.roomCode);
+                    if (navigator.clipboard) {
+                        navigator.clipboard.writeText(url.toString()).then(() => showToast('Lien de salon copié !')).catch(() => {});
+                    }
+                });
+            }
+            if (mpRoomInput) {
+                mpRoomInput.addEventListener('keydown', e => e.stopPropagation());
+            }
+            if (mpChatInput) {
+                mpChatInput.addEventListener('keydown', e => e.stopPropagation());
+            }
+            if (mpChatForm) {
+                mpChatForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const text = mpChatInput ? mpChatInput.value.trim() : '';
+                    if (!text || !mpState.connected) return;
+                    mpChatInput.value = '';
+                    const name = heroStyle.name || 'Outa';
+                    mpAddChatLog(name, text, false);
+                    mpSendRaw({ type: 'chat', id: mpState.myId, name, text });
+                });
+            }
+
+            // Pré-remplit le code si ?room=... est présent dans l'URL
+            try {
+                const urlRoom = new URLSearchParams(window.location.search).get('room');
+                if (urlRoom && mpRoomInput) {
+                    mpRoomInput.value = urlRoom.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+                    if (mpPanel) mpPanel.classList.remove('hidden');
+                    mpSetStatus('Invitation reçue pour le salon ' + mpRoomInput.value + ' — clique sur Rejoindre !', 'idle');
+                }
+            } catch (_) {}
+
             function updateCamera(dt, elapsed) {
                 if (!gameStarted) {
                     if (isCustomizing) {
@@ -11527,6 +12377,11 @@
                             autoSaveTimer = 0;
                             saveGame(true);
                         }
+                    }
+
+                    // Synchronisation et animation multijoueur
+                    if (typeof updateMultiplayer === 'function') {
+                        updateMultiplayer(dt);
                     }
 
                     // Mouvement dynamique doux du soleil pour des ombres vivantes
