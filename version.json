@@ -1,5 +1,5 @@
 {
-  "version": "3.5.0",
-  "updatedAt": "2027-01-01T07:38:00Z",
-  "notes": "Personnalisation enrichie : ajout de 5 coupes de cheveux (hérissée, lisse, bouclée, longue, crête), 6 couleurs des yeux et 4 formes de nez (large, rond, petit, long)."
+  "version": "3.5.1",
+  "updatedAt": "2027-01-01T07:40:00Z",
+  "notes": "Fenêtre de personnalisation agrandie avec un champ en premier pour choisir le nom du personnage (sauvegardé et affiché sur l'écran d'accueil)."
 }

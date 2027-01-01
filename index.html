@@ -581,23 +581,29 @@
 
     <!-- Panneau de personnalisation du personnage -->
     <div id="customize-panel" class="hidden fixed inset-0 z-50 pointer-events-none flex flex-col justify-end sm:justify-center sm:items-start p-3 sm:p-6">
-        <div class="pointer-events-auto w-full sm:w-[370px] max-h-[62vh] sm:max-h-[90vh] overflow-y-auto bg-[#fff7e6]/95 backdrop-blur-md border-[4px] border-[#2A1E1A] rounded-3xl p-4 sm:p-5 shadow-[0_10px_0_#2A1E1A] flex flex-col gap-3.5 text-[#2A1E1A]">
+        <div class="pointer-events-auto w-full sm:w-[460px] lg:w-[500px] max-h-[76vh] sm:max-h-[92vh] overflow-y-auto bg-[#fff7e6]/95 backdrop-blur-md border-[4px] border-[#2A1E1A] rounded-3xl p-5 sm:p-6 shadow-[0_10px_0_#2A1E1A] flex flex-col gap-4 text-[#2A1E1A]">
             <div class="flex items-center justify-between gap-2">
                 <div>
-                    <h2 class="font-cartoon text-2xl font-bold leading-tight">Ton personnage</h2>
-                    <p id="custom-preset-status" class="text-xs font-semibold text-[#7a5234]">Modèle actuel : Outa (défaut)</p>
+                    <h2 class="font-cartoon text-3xl font-bold leading-tight">Ton personnage</h2>
+                    <p id="custom-preset-status" class="text-sm font-semibold text-[#7a5234]">Modèle actuel : Outa (défaut)</p>
                 </div>
-                <button id="btn-custom-close" type="button" class="font-cartoon w-10 h-10 rounded-full bg-[#DFC48C] hover:bg-[#ebd5a7] border-[3px] border-[#2A1E1A] font-bold text-lg shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer flex items-center justify-center" aria-label="Fermer">✕</button>
+                <button id="btn-custom-close" type="button" class="font-cartoon w-11 h-11 rounded-full bg-[#DFC48C] hover:bg-[#ebd5a7] border-[3px] border-[#2A1E1A] font-bold text-xl shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer flex items-center justify-center" aria-label="Fermer">✕</button>
+            </div>
+
+            <!-- Nom du personnage (en premier) -->
+            <div class="flex flex-col gap-1.5">
+                <label for="custom-name-input" class="font-cartoon text-base font-bold">Nom du personnage</label>
+                <input id="custom-name-input" type="text" maxlength="20" placeholder="Outa" autocomplete="off" class="font-cartoon w-full px-4 py-2.5 rounded-2xl bg-[#fffdf7] border-[3px] border-[#2A1E1A] text-lg font-bold text-[#2A1E1A] placeholder-[#9c7a5c] shadow-[inset_0_2px_0_rgba(42,30,26,0.12)] focus:outline-none focus:ring-4 focus:ring-[#F4C44E]/70" />
             </div>
 
             <!-- Rotation aperçu 3D -->
             <div class="flex items-center justify-between gap-2">
-                <button id="btn-custom-outa" type="button" class="flex-1 font-cartoon px-3 py-2 rounded-xl bg-[#DFC48C] hover:bg-[#ebd5a7] border-[2.5px] border-[#2A1E1A] font-bold text-sm shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
+                <button id="btn-custom-outa" type="button" class="flex-1 font-cartoon px-3 py-2.5 rounded-xl bg-[#DFC48C] hover:bg-[#ebd5a7] border-[2.5px] border-[#2A1E1A] font-bold text-base shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
                     Outa (défaut)
                 </button>
                 <div class="flex items-center gap-1.5">
-                    <button id="btn-custom-rot-l" type="button" class="font-cartoon w-9 h-9 rounded-xl bg-[#fff8e7] hover:bg-[#f2e2bf] border-[2.5px] border-[#2A1E1A] font-bold text-base shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer" title="Tourner à gauche">↺</button>
-                    <button id="btn-custom-rot-r" type="button" class="font-cartoon w-9 h-9 rounded-xl bg-[#fff8e7] hover:bg-[#f2e2bf] border-[2.5px] border-[#2A1E1A] font-bold text-base shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer" title="Tourner à droite">↻</button>
+                    <button id="btn-custom-rot-l" type="button" class="font-cartoon w-10 h-10 rounded-xl bg-[#fff8e7] hover:bg-[#f2e2bf] border-[2.5px] border-[#2A1E1A] font-bold text-lg shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer" title="Tourner à gauche">↺</button>
+                    <button id="btn-custom-rot-r" type="button" class="font-cartoon w-10 h-10 rounded-xl bg-[#fff8e7] hover:bg-[#f2e2bf] border-[2.5px] border-[#2A1E1A] font-bold text-lg shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer" title="Tourner à droite">↻</button>
                 </div>
             </div>
 
@@ -5986,6 +5992,7 @@
             // =================================================================
             const HERO_STYLE_KEY = 'outaland_hero_style_v1';
             const DEFAULT_HERO_STYLE = {
+                name: 'Outa',
                 fur: '#9a5d34',
                 skin: '#e2a889',
                 eye: '#3a2318',
@@ -6013,6 +6020,7 @@
                         if (parsed && typeof parsed === 'object') {
                             heroStyle = Object.assign({}, DEFAULT_HERO_STYLE, parsed);
                             if (heroStyle.fur === '#8e5530') heroStyle.fur = '#9a5d34';
+                            if (typeof heroStyle.name !== 'string' || !heroStyle.name.trim()) heroStyle.name = 'Outa';
                             if (!parsed.hair && parsed.crest !== undefined) {
                                 heroStyle.hair = parsed.crest ? 'spiky' : 'smooth';
                             }
@@ -6025,7 +6033,9 @@
                 try { localStorage.setItem(HERO_STYLE_KEY, JSON.stringify(heroStyle)); } catch (_) {}
             }
             function isOutaDefault(s) {
-                return (s.fur === DEFAULT_HERO_STYLE.fur || s.fur === '#8e5530') &&
+                const nm = (s.name || 'Outa').trim();
+                return (nm === '' || nm === 'Outa') &&
+                       (s.fur === DEFAULT_HERO_STYLE.fur || s.fur === '#8e5530') &&
                        s.skin === DEFAULT_HERO_STYLE.skin &&
                        (s.eye || DEFAULT_HERO_STYLE.eye) === DEFAULT_HERO_STYLE.eye &&
                        s.nose === DEFAULT_HERO_STYLE.nose &&
@@ -6064,12 +6074,17 @@
                     heroHeadbandGroup.visible = false;
                 }
 
-                // Met à jour l'état visuel des boutons
+                // Met à jour le nom et l'état visuel des boutons
+                const displayName = (s.name || 'Outa').trim() || 'Outa';
+                const nameInputEl = document.getElementById('custom-name-input');
+                if (nameInputEl && document.activeElement !== nameInputEl) {
+                    nameInputEl.value = displayName === 'Outa' && isOutaDefault(s) ? '' : displayName;
+                }
                 const defaultActive = isOutaDefault(s);
                 const startLbl = document.getElementById('btn-start-label');
-                if (startLbl) startLbl.textContent = defaultActive ? 'Jouer (Outa)' : 'Jouer';
+                if (startLbl) startLbl.textContent = 'Jouer (' + displayName + ')';
                 const statusEl = document.getElementById('custom-preset-status');
-                if (statusEl) statusEl.textContent = defaultActive ? 'Modèle actuel : Outa (défaut)' : 'Modèle actuel : Personnalisé';
+                if (statusEl) statusEl.textContent = defaultActive ? 'Modèle actuel : Outa (défaut)' : 'Modèle actuel : ' + displayName;
 
                 document.querySelectorAll('#custom-fur-options button').forEach(b => {
                     const sel = b.dataset.fur === s.fur;
@@ -6140,6 +6155,19 @@
             });
             if (customRotL) customRotL.addEventListener('click', e => { e.stopPropagation(); customPreviewYaw -= Math.PI / 4; });
             if (customRotR) customRotR.addEventListener('click', e => { e.stopPropagation(); customPreviewYaw += Math.PI / 4; });
+
+            const customNameInput = document.getElementById('custom-name-input');
+            if (customNameInput) {
+                ['keydown', 'keyup', 'pointerdown'].forEach(ev => {
+                    customNameInput.addEventListener(ev, e => e.stopPropagation());
+                });
+                customNameInput.addEventListener('input', () => {
+                    const clean = customNameInput.value.trim().slice(0, 20);
+                    heroStyle.name = clean || 'Outa';
+                    applyHeroStyle(heroStyle);
+                    saveHeroStyle();
+                });
+            }
 
             document.querySelectorAll('#custom-fur-options button').forEach(b => b.addEventListener('click', e => {
                 e.stopPropagation(); heroStyle.fur = b.dataset.fur; applyHeroStyle(heroStyle); saveHeroStyle();
