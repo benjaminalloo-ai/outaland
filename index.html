@@ -878,6 +878,17 @@
 
     <!-- HUD flottant cartoon -->
     <div id="hud" class="fixed inset-0 z-20 pointer-events-none opacity-0 transition-opacity duration-500">
+        <!-- Barre de points de vie (PV) du joueur -->
+        <div id="player-hp-wrap" class="fixed top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#2A1E1A]/85 border-[3px] border-[#DFC48C]/90 shadow-md pointer-events-none backdrop-blur-sm">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="#e63946" stroke="#fff7e6" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 21s-7-4.35-9.5-8.5C.5 9 2.5 5 6.5 5c2.2 0 4 1.2 5.5 3 1.5-1.8 3.3-3 5.5-3 4 0 6 4 4 7.5C19 16.65 12 21 12 21z"/>
+            </svg>
+            <div class="w-24 sm:w-32 h-3 rounded-full bg-[#1a1210] border-[1.5px] border-[#DFC48C]/50 overflow-hidden">
+                <div id="player-hp-fill" class="h-full rounded-full bg-[#e63946] transition-all duration-200" style="width:100%;"></div>
+            </div>
+            <span id="player-hp-text" class="font-cartoon text-xs sm:text-sm font-bold text-[#fff7e6] tabular-nums leading-none">100</span>
+        </div>
+
         <!-- Inventaire des matériaux (boîte en bois ×2 en haut à gauche) -->
         <div id="inventory-wrap" class="fixed left-5 top-5 z-30 flex flex-row items-start gap-4 pointer-events-auto">
             <button id="btn-inventory" type="button" class="action-btn w-[clamp(112px,18vw,216px)] h-[clamp(112px,18vw,216px)] rounded-3xl flex items-center justify-center cursor-pointer shrink-0" style="border-width: 6px;" aria-label="Inventaire" aria-expanded="false">
@@ -2648,8 +2659,8 @@
                 return minY;
             }
 
-            // Pente locale du relief (utilisée pour détecter les falaises et zones infranchissables)
-            const MAX_CLIMB_SLOPE = 0.86;
+            // Pente locale du relief (seules les falaises vraiment verticales bloquent le personnage)
+            const MAX_CLIMB_SLOPE = 1.85;
             function getTerrainSlope(x, z) {
                 const e = 3.5;
                 const hx = getRenderedGroundY(x + e, z) - getRenderedGroundY(x - e, z);
@@ -4481,21 +4492,79 @@
                     built = { group: g, legs: [] };
                     mode = 'waddle'; speed = 1.1; radius = 9;
                 } else if (type === 'polarbear') {
-                    built = makeQuadruped(0xf0f5f9, 0xdbe6ee, 1.45, { bw: 1.05, bh: 0.82, bl: 1.75, legH: 0.72 });
-                    speed = 1.0;
+                    built = makeQuadruped(0xf0f5f9, 0xdbe6ee, 1.48, { bw: 1.08, bh: 0.84, bl: 1.78, legH: 0.74 });
+                    const pTail = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 5), makeToonMat(0xf0f5f9));
+                    pTail.position.set(0, 1.05, -1.0);
+                    built.group.add(pTail);
+                    speed = 1.6;
+                } else if (type === 'bear') {
+                    built = makeQuadruped(0x5c3c24, 0x3f2818, 1.42, { bw: 1.06, bh: 0.82, bl: 1.72, legH: 0.72 });
+                    const bTail = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 5), makeToonMat(0x4a2f1c));
+                    bTail.position.set(0, 1.02, -0.96);
+                    built.group.add(bTail);
+                    speed = 1.55;
+                } else if (type === 'wolf') {
+                    built = makeQuadruped(0x6e7378, 0x4b4f54, 0.92, { ears: true, neckH: 0.34, legH: 0.72, bl: 1.45, bw: 0.68, bh: 0.56 });
+                    const wTail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.72, 6), makeToonMat(0x55595e));
+                    wTail.rotation.x = -Math.PI * 0.62;
+                    wTail.position.set(0, 0.86, -0.96);
+                    built.group.add(wTail);
+                    speed = 2.45;
+                } else if (type === 'lion') {
+                    built = makeQuadruped(0xd6a149, 0xa8762c, 1.18, { neckH: 0.42, legH: 0.82, bl: 1.55, bw: 0.84, bh: 0.66 });
+                    const mane = new THREE.Mesh(new THREE.DodecahedronGeometry(0.56, 0), makeToonMat(0x6b3f19));
+                    mane.position.set(0, 1.32, 0.72);
+                    mane.scale.set(1.0, 1.05, 0.78);
+                    addOutline(mane, 0.05);
+                    built.group.add(mane);
+                    const lTail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.035, 0.85, 5), makeToonMat(0xc48f3d));
+                    lTail.rotation.x = -0.75;
+                    lTail.position.set(0, 0.95, -1.02);
+                    built.group.add(lTail);
+                    const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), makeToonMat(0x4a2a10));
+                    tuft.position.set(0, 0.68, -1.32);
+                    built.group.add(tuft);
+                    speed = 2.35;
+                } else if (type === 'tiger') {
+                    built = makeQuadruped(0xe07b2d, 0xb85c18, 1.14, { neckH: 0.36, legH: 0.78, bl: 1.58, bw: 0.80, bh: 0.62 });
+                    const stMat = makeToonMat(0x231d19);
+                    [-0.42, -0.10, 0.22, 0.48].forEach(sz => {
+                        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.46, 0.11), stMat);
+                        stripe.position.set(0, 1.08, sz);
+                        built.group.add(stripe);
+                    });
+                    const tTail = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.04, 0.92, 5), makeToonMat(0xd66f22));
+                    tTail.rotation.x = -0.68;
+                    tTail.position.set(0, 0.92, -1.05);
+                    built.group.add(tTail);
+                    speed = 2.50;
+                } else if (type === 'hyena') {
+                    built = makeQuadruped(0xb39468, 0x6e5538, 0.88, { ears: true, neckH: 0.38, legH: 0.66, bl: 1.32, bw: 0.68, bh: 0.56 });
+                    const spotMat = makeToonMat(0x3b2c1d);
+                    [[-0.25, 0.15], [0.22, -0.18], [-0.18, -0.32], [0.24, 0.24]].forEach(sp => {
+                        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 5, 4), spotMat);
+                        dot.position.set(sp[0], 0.98, sp[1]);
+                        built.group.add(dot);
+                    });
+                    speed = 2.30;
                 } else if (type === 'croc') {
                     const g = new THREE.Group();
                     const cMat = makeToonMat(0x3f6b32);
-                    const body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.35, 2.3), cMat);
-                    body.position.y = 0.24;
+                    const body = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.38, 2.35), cMat);
+                    body.position.y = 0.26;
                     addOutline(body, 0.06);
                     g.add(body);
-                    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.24, 1.05), cMat);
-                    snout.position.set(0, 0.22, 1.48);
+                    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.24, 1.08), cMat);
+                    snout.position.set(0, 0.22, 1.52);
                     addOutline(snout, 0.06);
                     g.add(snout);
+                    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.55, 5), cMat);
+                    tail.rotation.x = -Math.PI / 2;
+                    tail.position.set(0, 0.22, -1.85);
+                    addOutline(tail, 0.05);
+                    g.add(tail);
                     built = { group: g, legs: [] };
-                    speed = 1.2;
+                    speed = 1.65;
                 } else if (type === 'dolphin') {
                     const g = new THREE.Group();
                     const dMat = makeToonMat(0x5292b8);
@@ -4513,11 +4582,30 @@
                 }
 
                 if (!built) return;
+                const CARNIVORE_STATS = {
+                    wolf: { hp: 70, dmg: 12, aggro: 19, label: 'un loup' },
+                    lion: { hp: 110, dmg: 18, aggro: 22, label: 'un lion' },
+                    tiger: { hp: 105, dmg: 18, aggro: 21, label: 'un tigre' },
+                    bear: { hp: 130, dmg: 20, aggro: 17, label: 'un ours' },
+                    polarbear: { hp: 140, dmg: 22, aggro: 20, label: 'un ours polaire' },
+                    croc: { hp: 95, dmg: 16, aggro: 14, label: 'un crocodile' },
+                    hyena: { hp: 65, dmg: 11, aggro: 18, label: 'une hyène' }
+                };
+                const cStat = CARNIVORE_STATS[type] || null;
                 built.group.position.set(x, baseY, z);
                 scene.add(built.group);
                 animals.push({
                     type: type,
                     mode: mode,
+                    hostile: !!cStat,
+                    label: cStat ? cStat.label : type,
+                    hp: cStat ? cStat.hp : 40,
+                    maxHp: cStat ? cStat.hp : 40,
+                    damage: cStat ? cStat.dmg : 0,
+                    aggroRange: cStat ? cStat.aggro : 0,
+                    attackCooldown: 0,
+                    alive: true,
+                    respawnTimer: 0,
                     group: built.group,
                     legs: built.legs || [],
                     lw: built.lw || null,
@@ -4546,19 +4634,26 @@
             spawnAnimal('rabbit', -6, 14);
             spawnAnimal('crab', POND_X + 7.5, POND_Z + 1.5);
 
-            // Génération procédurale de la faune adaptée à chaque climat
+            // Génération procédurale de la faune (gentils + carnivores) adaptée à chaque biome
             const faunaTargets = [
-                { type: 'rabbit', biome: 'plains', count: 10 },
+                { type: 'rabbit', biome: 'plains', count: 12 },
+                { type: 'deer', biome: 'plains', count: 8 },
+                { type: 'wolf', biome: 'plains', count: 6 },
                 { type: 'crab', biome: 'beach', count: 10 },
-                { type: 'camel', biome: 'desert', count: 7 },
-                { type: 'giraffe', biome: 'savanna', count: 7 },
+                { type: 'camel', biome: 'desert', count: 8 },
+                { type: 'hyena', biome: 'desert', count: 5 },
+                { type: 'giraffe', biome: 'savanna', count: 8 },
                 { type: 'elephant', biome: 'savanna', count: 6 },
+                { type: 'lion', biome: 'savanna', count: 6 },
                 { type: 'parrot', biome: 'jungle', count: 10 },
-                { type: 'deer', biome: 'mountain', count: 7 },
+                { type: 'tiger', biome: 'jungle', count: 5 },
+                { type: 'deer', biome: 'mountain', count: 8 },
+                { type: 'bear', biome: 'mountain', count: 5 },
                 { type: 'fox', biome: 'tundra', count: 7 },
+                { type: 'wolf', biome: 'tundra', count: 5 },
                 { type: 'penguin', biome: 'arctic', count: 9 },
-                { type: 'polarbear', biome: 'arctic', count: 4 },
-                { type: 'croc', biome: 'swamp', count: 7 },
+                { type: 'polarbear', biome: 'arctic', count: 5 },
+                { type: 'croc', biome: 'swamp', count: 8 },
                 { type: 'dolphin', biome: 'ocean', count: 9 }
             ];
             faunaTargets.forEach(ft => {
@@ -7052,6 +7147,20 @@
                     '<div style="background:#fff8e7;border:3px solid #2A1E1A;border-radius:50%;box-shadow:0 2px 0 #2A1E1A;position:absolute;width:9px;height:9px;left:8px;bottom:-22px;"></div>';
                 (document.getElementById('hud') || document.body).appendChild(sleepBubbleEl);
 
+                // Barre de vie 3D flottante (affichée uniquement si blessé)
+                const hpBarGroup = new THREE.Group();
+                hpBarGroup.position.set(0, 3.05, 0);
+                const hpBg = new THREE.Mesh(
+                    new THREE.PlaneGeometry(1.15, 0.17),
+                    new THREE.MeshBasicMaterial({ color: 0x2A1E1A, side: THREE.DoubleSide, depthTest: false })
+                );
+                const hpFillMat = new THREE.MeshBasicMaterial({ color: 0x5b9e47, side: THREE.DoubleSide, depthTest: false });
+                const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.10), hpFillMat);
+                hpFill.position.z = 0.01;
+                hpBarGroup.add(hpBg, hpFill);
+                hpBarGroup.visible = false;
+                rig.root.add(hpBarGroup);
+
                 const lj = {
                     rig,
                     x, y, z,
@@ -7069,7 +7178,13 @@
                     animTime: 0,
                     happyTimer: 1.2,
                     talkLine: LUMBERJACK_LINES.idle[0],
-                    talkTimer: 0
+                    talkTimer: 0,
+                    hp: 100,
+                    maxHp: 100,
+                    hurtCooldown: 0,
+                    hpBarGroup,
+                    hpFill,
+                    hpFillMat
                 };
                 lumberjacks.push(lj);
                 return lj;
@@ -10443,12 +10558,12 @@
                             const nz = (fz - VOLCANO_Z) / Math.max(0.001, dvLava);
                             fx = VOLCANO_X + nx * 58;
                             fz = VOLCANO_Z + nz * 58;
-                        } else if (nextY > curY + 0.04 && getTerrainSlope(fx, fz) > MAX_CLIMB_SLOPE) {
-                            // Glissement le long de la falaise (autorise X seul ou Z seul si franchissable)
+                        } else if (curY >= WATER_LEVEL + 0.9 && nextY > curY + 0.08 && getTerrainSlope(fx, fz) > MAX_CLIMB_SLOPE) {
+                            // Glissement le long d'une vraie falaise (jamais bloqué dans l'eau ou sur une berge)
                             const tryX = getRenderedGroundY(fx, player.z);
                             const tryZ = getRenderedGroundY(player.x, fz);
-                            const canX = !(tryX > curY + 0.04 && getTerrainSlope(fx, player.z) > MAX_CLIMB_SLOPE);
-                            const canZ = !(tryZ > curY + 0.04 && getTerrainSlope(player.x, fz) > MAX_CLIMB_SLOPE);
+                            const canX = !(tryX > curY + 0.08 && getTerrainSlope(fx, player.z) > MAX_CLIMB_SLOPE);
+                            const canZ = !(tryZ > curY + 0.08 && getTerrainSlope(player.x, fz) > MAX_CLIMB_SLOPE);
                             if (canX && !canZ) { fz = player.z; }
                             else if (canZ && !canX) { fx = player.x; }
                             else { fx = player.x; fz = player.z; }
@@ -10486,26 +10601,35 @@
                     const tn = caveTunnels[activeTunnel];
                     const hit = findClosestTunnelSample(tn, player.x, player.z);
                     terrainY = hit.sample.y - hit.sample.r * 0.40;
+                    player._wasSwimming = false;
                 } else {
                     waveSurfaceY = getWaterWaveHeight(player.x, player.z, elapsed);
                     waterDepth = waveSurfaceY - terrainY;
-                    inWater = waterDepth > 0.04;
-                    isSwimming = waterDepth > 0.52;
-                    swimTargetY = waveSurfaceY - 0.58;
+                    inWater = waterDepth > 0.06;
+                    // Hystérésis pour éviter tout blocage/saccade sur la ligne d'eau
+                    const wasSw = !!player._wasSwimming;
+                    isSwimming = wasSw ? (waterDepth > 0.42) : (waterDepth > 0.64);
+                    player._wasSwimming = isSwimming;
+                    swimTargetY = waveSurfaceY - 0.56;
                 }
 
-                // Courant naturel des rivières : pousse doucement vers l'aval selon la profondeur
-                if (inWater) {
+                // Courant naturel des rivières : doux près des bords pour ne jamais coincer le joueur
+                if (inWater && !activeCabin) {
                     const cur = getRiverCurrent(player.x, player.z);
                     if (cur.x !== 0 || cur.z !== 0) {
-                        const pushFactor = isSwimming ? 0.92 : Math.min(0.45, waterDepth * 0.72);
-                        player.x += cur.x * pushFactor * dt;
-                        player.z += cur.z * pushFactor * dt;
+                        const pushFactor = isSwimming ? 0.58 : Math.min(0.22, waterDepth * 0.35);
+                        const nextCX = player.x + cur.x * pushFactor * dt;
+                        const nextCZ = player.z + cur.z * pushFactor * dt;
+                        // Ne pousse pas si cela rapproche d'une berge plus haute
+                        if (getRenderedGroundY(nextCX, nextCZ) <= terrainY + 0.08) {
+                            player.x = nextCX;
+                            player.z = nextCZ;
+                        }
                     }
-                    // Résistance hydrodynamique réaliste lors de la marche dans l'eau
+                    // Légère résistance de l'eau (sans bloquer la progression)
                     if (!isSwimming) {
-                        const drag = 1 - Math.min(0.42, waterDepth * 0.65);
-                        player.speed *= (1 - (1 - drag) * Math.min(1, dt * 6.0));
+                        const drag = 1 - Math.min(0.28, waterDepth * 0.42);
+                        player.speed *= (1 - (1 - drag) * Math.min(1, dt * 4.5));
                     }
                 }
 
@@ -12501,25 +12625,25 @@
                 const dirX = Math.sin(camState.yaw) * Math.cos(camState.pitch);
                 const dirY = Math.sin(camState.pitch);
                 const dirZ = Math.cos(camState.yaw) * Math.cos(camState.pitch);
-                const minAllowedDist = 3.0;
+                const minAllowedDist = Math.max(6.2, camState.distance * 0.56);
                 let safeDist = camState.distance;
 
                 if (activeTunnel !== null) {
                     const tn = caveTunnels[activeTunnel];
                     const hit = findClosestTunnelSample(tn, player.x, player.z);
-                    safeDist = Math.min(safeDist, Math.max(3.4, hit.sample.r * 0.72));
+                    safeDist = Math.min(safeDist, Math.max(4.4, hit.sample.r * 0.78));
                 } else {
-                    // Bras à ressort (spring-arm) : vérifie tout le rayon joueur -> caméra pour éviter le sol et les obstacles
+                    // Bras à ressort adouci : évite de rentrer dans le sol/murs sans zoomer trop fort sur le personnage
                     const SAMPLES = 10;
-                    for (let si = 1; si <= SAMPLES; si++) {
+                    for (let si = 3; si <= SAMPLES; si++) {
                         const frac = si / SAMPLES;
                         const d = camState.distance * frac;
                         const sx = lx + dirX * d;
                         const sy = ly + dirY * d;
                         const sz = lz + dirZ * d;
                         const groundHere = Math.max(getRenderedGroundY(sx, sz), getHeight(sx, sz));
-                        if (sy < groundHere + 0.65) {
-                            safeDist = Math.min(safeDist, Math.max(minAllowedDist, d * 0.88));
+                        if (sy < groundHere + 0.35) {
+                            safeDist = Math.min(safeDist, Math.max(minAllowedDist, d * 0.94));
                             break;
                         }
                         if (!activeCabin) {
@@ -12534,7 +12658,7 @@
                                 const clx = cdx * cc - cdz * cs;
                                 const clz = cdx * cs + cdz * cc;
                                 if (Math.abs(clx) < 2.55 && Math.abs(clz) < 2.55 && sy < cb.y + 4.5 && sy > cb.y - 0.5) {
-                                    safeDist = Math.min(safeDist, Math.max(minAllowedDist, d * 0.86));
+                                    safeDist = Math.min(safeDist, Math.max(minAllowedDist, d * 0.92));
                                     hitCabin = true;
                                     break;
                                 }
@@ -12544,8 +12668,8 @@
                     }
                 }
 
-                // Zoom / dézoom automatique fluide pour garder le personnage toujours bien visible
-                const zoomRate = safeDist < camState.autoDist ? 11.5 : 4.2;
+                // Zoom / dézoom automatique doux et naturel
+                const zoomRate = safeDist < camState.autoDist ? 4.8 : 3.2;
                 camState.autoDist += (safeDist - camState.autoDist) * Math.min(1, dt * zoomRate);
 
                 const ox = dirX * camState.autoDist;
@@ -13094,6 +13218,125 @@
                 }
             }
 
+            // =================================================================
+            // POINTS DE VIE (JOUEUR & VILLAGEOIS) + PEUR DU FEU
+            // =================================================================
+            player.hp = 100;
+            player.maxHp = 100;
+            player.hurtCooldown = 0;
+            player.lastHurtTimer = 10;
+
+            const playerHpFillEl = document.getElementById('player-hp-fill');
+            const playerHpTextEl = document.getElementById('player-hp-text');
+
+            function updatePlayerHpUI() {
+                const hp = Math.max(0, Math.min(player.maxHp, Math.round(player.hp)));
+                const pct = Math.max(0, Math.min(100, (hp / player.maxHp) * 100));
+                if (playerHpFillEl) {
+                    playerHpFillEl.style.width = pct + '%';
+                    playerHpFillEl.style.background = pct > 50 ? '#5b9e47' : (pct > 25 ? '#F4C44E' : '#e63946');
+                }
+                if (playerHpTextEl) playerHpTextEl.textContent = String(hp);
+            }
+            updatePlayerHpUI();
+
+            function damagePlayer(amount, sourceLabel) {
+                if (!gameStarted || activeCabin || isSleepingOnBed || player.hurtCooldown > 0) return;
+                player.hp = Math.max(0, player.hp - amount);
+                player.hurtCooldown = 1.05;
+                player.lastHurtTimer = 0;
+                camShake = Math.max(camShake, 0.36);
+                updatePlayerHpUI();
+                if (typeof showToast === 'function') {
+                    showToast('Attaqué par ' + (sourceLabel || 'un carnivore') + ' (−' + amount + ' PV)');
+                }
+                if (player.hp <= 0) {
+                    player.hp = player.maxHp;
+                    updatePlayerHpUI();
+                    let rx = 0, rz = 0;
+                    if (cabins.length > 0) {
+                        const home = cabins[0];
+                        const safePt = cabinLocalToWorld(home, 0, 4.2);
+                        rx = safePt.x;
+                        rz = safePt.z;
+                    }
+                    player.x = rx;
+                    player.z = rz;
+                    player.y = getRenderedGroundY(rx, rz) + PLAYER_FOOT_OFFSET;
+                    player.vy = 0;
+                    player.grounded = true;
+                    if (typeof showToast === 'function') {
+                        showToast('Évanoui ! Réveil en sécurité avec tous tes PV.');
+                    }
+                }
+            }
+
+            function updateVillagerHpBar(lj) {
+                if (!lj || !lj.hpBarGroup || !lj.hpFill || !lj.hpFillMat) return;
+                const ratio = Math.max(0, Math.min(1, lj.hp / lj.maxHp));
+                lj.hpBarGroup.visible = ratio < 0.995;
+                if (!lj.hpBarGroup.visible) return;
+                lj.hpFill.scale.x = Math.max(0.01, ratio);
+                lj.hpFill.position.x = -(1 - ratio) * 0.52;
+                lj.hpFillMat.color.setHex(ratio > 0.5 ? 0x5b9e47 : (ratio > 0.25 ? 0xf4c44e : 0xe63946));
+                lj.hpBarGroup.lookAt(camera.position);
+            }
+
+            function damageVillager(lj, amount) {
+                if (!lj || lj.hurtCooldown > 0 || lj.state === 'sleeping') return;
+                lj.hp = Math.max(0, lj.hp - amount);
+                lj.hurtCooldown = 1.1;
+                if (lj.hp <= 0) {
+                    lj.hp = 15;
+                    lj.state = 'going_to_sleep';
+                    lj.talkLine = 'Aïe ! Je rentre me reposer…';
+                    lj.talkTimer = 4.0;
+                }
+                updateVillagerHpBar(lj);
+            }
+
+            function isVillageProtectedByFire(cabin) {
+                if (!cabin) return false;
+                for (let i = 0; i < campfires.length; i++) {
+                    const cf = campfires[i];
+                    if (Math.hypot(cf.x - cabin.x, cf.z - cabin.z) <= 32) return true;
+                }
+                return false;
+            }
+
+            function getNearestFireThreat(x, z) {
+                let best = null;
+                let bestD = Infinity;
+                // 1) Feux de camp allumés (fuite à moins de 18 m)
+                for (let i = 0; i < campfires.length; i++) {
+                    const cf = campfires[i];
+                    const d = Math.hypot(x - cf.x, z - cf.z);
+                    if (d < 18 && d < bestD) {
+                        bestD = d;
+                        best = { x: cf.x, z: cf.z, d };
+                    }
+                }
+                // 2) Villages/cabanes protégés par un feu (fuite à moins de 22 m)
+                for (let i = 0; i < cabins.length; i++) {
+                    const cb = cabins[i];
+                    if (!isVillageProtectedByFire(cb)) continue;
+                    const d = Math.hypot(x - cb.x, z - cb.z);
+                    if (d < 22 && d < bestD) {
+                        bestD = d;
+                        best = { x: cb.x, z: cb.z, d };
+                    }
+                }
+                // 3) Torche allumée tenue par le joueur (fuite à moins de 12 m)
+                if (equippedTool === 'torch' && activeTunnel === null && !isSleepingOnBed) {
+                    const d = Math.hypot(x - player.x, z - player.z);
+                    if (d < 12 && d < bestD) {
+                        bestD = d;
+                        best = { x: player.x, z: player.z, d };
+                    }
+                }
+                return best;
+            }
+
             function animate() {
                 try {
                     requestAnimationFrame(animate);
@@ -13207,6 +13450,31 @@
                         f.group.rotation.y = Math.atan2(tx, tz);
                         f.tail.rotation.y = Math.sin(elapsed * 9.5 + f.phase) * 0.45;
                     });
+                    // Mise à jour & régénération naturelle des PV (joueur et villageois)
+                    if (player.hurtCooldown > 0) player.hurtCooldown = Math.max(0, player.hurtCooldown - dt);
+                    player.lastHurtTimer += dt;
+                    if (gameStarted && player.hp < player.maxHp) {
+                        const nearFire = campfires.some(cf => Math.hypot(player.x - cf.x, player.z - cf.z) < 7.5);
+                        let regen = 0;
+                        if (isSleepingOnBed) regen = 10.0;
+                        else if (isSitting && nearFire) regen = 6.5;
+                        else if (nearFire) regen = 3.5;
+                        else if (player.lastHurtTimer > 6.0) regen = 2.5;
+                        if (regen > 0) {
+                            player.hp = Math.min(player.maxHp, player.hp + regen * dt);
+                            updatePlayerHpUI();
+                        }
+                    }
+                    for (let li = 0; li < lumberjacks.length; li++) {
+                        const lj = lumberjacks[li];
+                        if (lj.hurtCooldown > 0) lj.hurtCooldown = Math.max(0, lj.hurtCooldown - dt);
+                        if (lj.hp < lj.maxHp) {
+                            const ljRegen = lj.state === 'sleeping' ? 8.0 : 1.5;
+                            lj.hp = Math.min(lj.maxHp, lj.hp + ljRegen * dt);
+                        }
+                        updateVillagerHpBar(lj);
+                    }
+
                     animals.forEach(an => {
                         if (an.mode === 'fly') {
                             an.angle += (an.speed / Math.max(4, an.radius)) * dt;
@@ -13234,13 +13502,25 @@
                             return;
                         }
 
+                        if (!an.alive) {
+                            an.respawnTimer -= dt;
+                            if (an.respawnTimer <= 0) {
+                                an.alive = true;
+                                an.hp = an.maxHp;
+                                an.curX = an.homeX;
+                                an.curZ = an.homeZ;
+                                an.group.visible = true;
+                            }
+                            return;
+                        }
+                        if (an.attackCooldown > 0) an.attackCooldown -= dt;
+
                         // Animaux terrestres : promenade naturelle avec pauses pour brouter / observer
                         if (an.pauseTimer > 0) {
                             an.pauseTimer -= dt;
                             an.curSpeed += (0 - an.curSpeed) * Math.min(1, dt * 5);
                             if (an.pauseTimer <= 0) {
                                 an.walkTimer = 3.5 + Math.random() * 6.5;
-                                // Choisit une nouvelle direction douce autour de son territoire
                                 const toHomeX = an.homeX - an.curX;
                                 const toHomeZ = an.homeZ - an.curZ;
                                 const distHome = Math.hypot(toHomeX, toHomeZ);
@@ -13269,16 +13549,63 @@
                             an.curSpeed += (an.speed - an.curSpeed) * Math.min(1, dt * 3.5);
                         }
 
-                        // Réaction naturelle : les animaux fuient si le joueur approche trop près (surtout en sprint)
-                        const fdx = an.curX - player.x;
-                        const fdz = an.curZ - player.z;
-                        const fDist = Math.hypot(fdx, fdz);
-                        const fearRadius = player.speed > 7.2 ? 17.0 : 10.5;
-                        if (activeTunnel === null && fDist < fearRadius && fDist > 0.1) {
+                        // 1) PEUR DU FEU : tous les animaux (gentils & carnivores) fuient les feux, les villages éclairés et la torche
+                        const fireThreat = getNearestFireThreat(an.curX, an.curZ);
+                        if (fireThreat && fireThreat.d > 0.05) {
                             an.pauseTimer = 0;
-                            an.walkTimer = 2.6;
-                            an.targetHeading = Math.atan2(fdx, fdz);
-                            an.curSpeed += ((an.speed * 2.15) - an.curSpeed) * Math.min(1, dt * 6.5);
+                            an.walkTimer = 2.4;
+                            an.targetHeading = Math.atan2(an.curX - fireThreat.x, an.curZ - fireThreat.z);
+                            an.curSpeed += ((an.speed * 2.35) - an.curSpeed) * Math.min(1, dt * 7.5);
+                        } else if (an.hostile && activeTunnel === null && gameStarted) {
+                            // 2) CARNIVORES : poursuivent et attaquent le joueur ou un villageois non protégé par un feu
+                            let prey = null;
+                            let preyDist = an.aggroRange || 19;
+                            let preyType = null;
+                            if (!activeCabin && !isSleepingOnBed) {
+                                const pd = Math.hypot(player.x - an.curX, player.z - an.curZ);
+                                if (pd < preyDist) {
+                                    prey = player;
+                                    preyDist = pd;
+                                    preyType = 'player';
+                                }
+                            }
+                            for (let li = 0; li < lumberjacks.length; li++) {
+                                const lj = lumberjacks[li];
+                                if (lj.state === 'sleeping') continue;
+                                if (getNearestFireThreat(lj.x, lj.z)) continue; // protégé par le feu du village !
+                                const ld = Math.hypot(lj.x - an.curX, lj.z - an.curZ);
+                                if (ld < preyDist) {
+                                    prey = lj;
+                                    preyDist = ld;
+                                    preyType = 'villager';
+                                }
+                            }
+                            if (prey && preyDist > 0.1) {
+                                an.pauseTimer = 0;
+                                an.walkTimer = 2.0;
+                                an.targetHeading = Math.atan2(prey.x - an.curX, prey.z - an.curZ);
+                                an.curSpeed += ((an.speed * 1.95) - an.curSpeed) * Math.min(1, dt * 6.0);
+                                if (preyDist < 2.35 && an.attackCooldown <= 0) {
+                                    an.attackCooldown = 1.25;
+                                    if (preyType === 'player') {
+                                        damagePlayer(an.damage, an.label);
+                                    } else {
+                                        damageVillager(prey, an.damage);
+                                    }
+                                }
+                            }
+                        } else {
+                            // 3) ANIMAUX GENTILS : fuient si le joueur approche trop près (surtout en sprint)
+                            const fdx = an.curX - player.x;
+                            const fdz = an.curZ - player.z;
+                            const fDist = Math.hypot(fdx, fdz);
+                            const fearRadius = player.speed > 7.2 ? 17.0 : 10.5;
+                            if (activeTunnel === null && fDist < fearRadius && fDist > 0.1) {
+                                an.pauseTimer = 0;
+                                an.walkTimer = 2.6;
+                                an.targetHeading = Math.atan2(fdx, fdz);
+                                an.curSpeed += ((an.speed * 2.15) - an.curSpeed) * Math.min(1, dt * 6.5);
+                            }
                         }
 
                         // Virage progressif fluide
