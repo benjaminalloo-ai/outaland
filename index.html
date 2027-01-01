@@ -580,8 +580,8 @@
     </div>
 
     <!-- Panneau de personnalisation du personnage -->
-    <div id="customize-panel" class="hidden fixed inset-0 z-50 pointer-events-none flex flex-col justify-end sm:justify-center sm:items-start p-3 sm:p-6">
-        <div class="pointer-events-auto w-full sm:w-[460px] lg:w-[500px] max-h-[76vh] sm:max-h-[92vh] overflow-y-auto bg-[#fff7e6]/95 backdrop-blur-md border-[4px] border-[#2A1E1A] rounded-3xl p-5 sm:p-6 shadow-[0_10px_0_#2A1E1A] flex flex-col gap-4 text-[#2A1E1A]">
+    <div id="customize-panel" class="hidden fixed inset-0 z-50 pointer-events-none flex flex-col justify-end sm:justify-center sm:items-start p-2.5 sm:p-5">
+        <div class="pointer-events-auto w-full sm:w-[min(45vw,440px)] lg:w-[470px] max-h-[46vh] sm:max-h-[92vh] overflow-y-auto bg-[#fff7e6]/95 backdrop-blur-md border-[4px] border-[#2A1E1A] rounded-3xl p-4 sm:p-5 shadow-[0_10px_0_#2A1E1A] flex flex-col gap-3.5 text-[#2A1E1A]">
             <div class="flex items-center justify-between gap-2">
                 <div>
                     <h2 class="font-cartoon text-3xl font-bold leading-tight">Ton personnage</h2>
@@ -10761,14 +10761,22 @@
                         const dist = customPreviewDist;
                         const cosP = Math.cos(customPreviewPitch);
                         const zoomT = Math.max(0, Math.min(1, (4.8 - dist) / 2.7));
-                        const baseTargetY = window.innerWidth >= 640 ? (player.y + 1.55) : (player.y + 0.95);
-                        const targetY = baseTargetY + zoomT * 0.28;
-                        const camX = player.x + Math.sin(previewYaw) * cosP * dist;
-                        const camZ = player.z + Math.cos(previewYaw) * cosP * dist;
+                        const isWide = window.innerWidth >= 640;
+                        const baseTargetY = isWide ? (player.y + 1.52) : (player.y + 0.55);
+                        const targetY = baseTargetY + zoomT * (isWide ? 0.25 : 0.42);
+                        // Décale la visée à gauche du personnage sur grand écran / paysage pour le placer au centre de la zone libre à droite
+                        const panelW = isWide ? Math.min(window.innerWidth * 0.45, window.innerWidth >= 1024 ? 470 : 440) : 0;
+                        const sideOffset = isWide ? (panelW / window.innerWidth) * dist * 0.58 : 0;
+                        const rightX = Math.cos(previewYaw);
+                        const rightZ = -Math.sin(previewYaw);
+                        const lookX = player.x - rightX * sideOffset;
+                        const lookZ = player.z - rightZ * sideOffset;
+                        const camX = lookX + Math.sin(previewYaw) * cosP * dist;
+                        const camZ = lookZ + Math.cos(previewYaw) * cosP * dist;
                         const camY = Math.max(getRenderedGroundY(camX, camZ) + 0.55, targetY + 0.35 + Math.sin(customPreviewPitch) * dist);
                         const targetPos = new THREE.Vector3(camX, camY, camZ);
                         camera.position.lerp(targetPos, Math.min(1, dt * 10));
-                        camera.lookAt(player.x, targetY, player.z);
+                        camera.lookAt(lookX, targetY, lookZ);
                         return;
                     }
                     const a = elapsed * 0.16;

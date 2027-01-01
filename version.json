@@ -1,5 +1,5 @@
 {
-  "version": "3.5.3",
-  "updatedAt": "2027-01-01T07:43:00Z",
-  "notes": "Bandeau autour de la tête élargi (plus large et plus haut) avec nœud et pans proportionnés."
+  "version": "3.5.4",
+  "updatedAt": "2027-01-01T07:45:00Z",
+  "notes": "La fenêtre de personnalisation ne cache plus le personnage : décalage automatique de la caméra vers la zone libre (à droite sur ordinateur/paysage, en haut sur mobile portrait)."
 }
