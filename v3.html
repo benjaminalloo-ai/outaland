@@ -1118,8 +1118,21 @@
 
             const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.25, 7500);
             const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            const QUALITY_PRESETS = {
+                eco:   { dpr: 1.25, aniso: 1, shadowSize: 1024, shadowExtent: 38, shadowRadius: 3.0 },
+                high:  { dpr: 2.0,  aniso: 4, shadowSize: 2048, shadowExtent: 28, shadowRadius: 4.0 },
+                ultra: { dpr: 2.5,  aniso: 8, shadowSize: 4096, shadowExtent: 26, shadowRadius: 4.4 }
+            };
+            const QUALITY_KEY = 'outaland_v3_quality';
+            let currentQuality = 'high';
+            try {
+                const savedQ = localStorage.getItem(QUALITY_KEY);
+                if (savedQ && QUALITY_PRESETS[savedQ]) currentQuality = savedQ;
+            } catch (_) {}
+            const activePreset = QUALITY_PRESETS[currentQuality];
+
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, activePreset.dpr));
             renderer.setClearColor(0x5ca6e0, 1);
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1136,17 +1149,17 @@
             const sunLight = new THREE.DirectionalLight(0xffe8c2, 1.38);
             sunLight.position.copy(sunOffset);
             sunLight.castShadow = true;
-            sunLight.shadow.mapSize.set(2048, 2048);
+            sunLight.shadow.mapSize.set(activePreset.shadowSize, activePreset.shadowSize);
             sunLight.shadow.camera.near = 1;
             sunLight.shadow.camera.far = 175;
-            const shadowExtent = 42;
+            const shadowExtent = activePreset.shadowExtent;
             sunLight.shadow.camera.left = -shadowExtent;
             sunLight.shadow.camera.right = shadowExtent;
             sunLight.shadow.camera.top = shadowExtent;
             sunLight.shadow.camera.bottom = -shadowExtent;
             sunLight.shadow.bias = -0.00028;
             sunLight.shadow.normalBias = 0.022;
-            sunLight.shadow.radius = 4.2;
+            sunLight.shadow.radius = activePreset.shadowRadius;
             scene.add(sunLight);
             scene.add(sunLight.target);
 
@@ -1440,12 +1453,12 @@
             }
 
             const pbrTextures = {
-                ground: makePBRTexture(512, 'ground', 180, 180),
-                bark: makePBRTexture(256, 'bark', 1, 2),
-                foliage: makePBRTexture(256, 'foliage', 2, 2),
-                rock: makePBRTexture(256, 'rock', 2, 2),
-                snow: makePBRTexture(256, 'snow', 3, 3),
-                metal: makePBRTexture(128, 'metal', 1, 1)
+                ground: makePBRTexture(1024, 'ground', 180, 180),
+                bark: makePBRTexture(512, 'bark', 1, 2),
+                foliage: makePBRTexture(512, 'foliage', 2, 2),
+                rock: makePBRTexture(512, 'rock', 2, 2),
+                snow: makePBRTexture(512, 'snow', 3, 3),
+                metal: makePBRTexture(256, 'metal', 1, 1)
             };
             const pbrNormalMaps = {
                 ground: buildNormalMapFromCanvas(pbrTextures.ground.image, 2.2, 180, 180),
@@ -1463,6 +1476,20 @@
                 snow: buildRoughnessMapFromCanvas(pbrTextures.snow.image, 0.42, 0.78, 3, 3),
                 metal: buildRoughnessMapFromCanvas(pbrTextures.metal.image, 0.18, 0.46, 1, 1)
             };
+            function applyTextureAnisotropy(targetAniso) {
+                const maxAniso = (renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function')
+                    ? renderer.capabilities.getMaxAnisotropy() : 1;
+                const aniso = Math.max(1, Math.min(maxAniso, targetAniso));
+                [pbrTextures, pbrNormalMaps, pbrRoughMaps].forEach(dict => {
+                    Object.keys(dict).forEach(k => {
+                        if (dict[k]) {
+                            dict[k].anisotropy = aniso;
+                            dict[k].needsUpdate = true;
+                        }
+                    });
+                });
+            }
+            applyTextureAnisotropy(activePreset.aniso);
             const pbrWetMaterials = [];
 
             // V3 Photoréaliste : vrais matériaux PBR avec normalMap, roughnessMap et envMap IBL
@@ -2020,7 +2047,7 @@
             // 5. SOL PEINT (6000×6000m, TRANSITIONS ORGANIQUES CONTINUES) & OCÉAN
             // =================================================================
             const groundSize = WORLD_SIZE;
-            const GROUND_SEGS = 220;
+            const GROUND_SEGS = 320;
             const groundGeo = new THREE.PlaneGeometry(groundSize, groundSize, GROUND_SEGS, GROUND_SEGS);
             groundGeo.rotateX(-Math.PI / 2);
             const gPos = groundGeo.attributes.position;
@@ -10742,9 +10769,47 @@
                 }
             }
 
+            function applyQualityPreset(name) {
+                if (!QUALITY_PRESETS[name]) return;
+                currentQuality = name;
+                const p = QUALITY_PRESETS[name];
+                try { localStorage.setItem(QUALITY_KEY, name); } catch (_) {}
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, p.dpr));
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                applyTextureAnisotropy(p.aniso);
+                sunLight.shadow.camera.left = -p.shadowExtent;
+                sunLight.shadow.camera.right = p.shadowExtent;
+                sunLight.shadow.camera.top = p.shadowExtent;
+                sunLight.shadow.camera.bottom = -p.shadowExtent;
+                sunLight.shadow.camera.updateProjectionMatrix();
+                sunLight.shadow.radius = p.shadowRadius;
+                if (sunLight.shadow.mapSize.width !== p.shadowSize) {
+                    if (sunLight.shadow.map) {
+                        sunLight.shadow.map.dispose();
+                        sunLight.shadow.map = null;
+                    }
+                    sunLight.shadow.mapSize.set(p.shadowSize, p.shadowSize);
+                }
+                document.querySelectorAll('#quality-selector button[data-quality]').forEach(btn => {
+                    const active = btn.dataset.quality === name;
+                    btn.className = active
+                        ? 'px-3 py-1 rounded-full bg-[#F4C44E] text-[#2A1E1A] border border-[#2A1E1A] transition cursor-pointer'
+                        : 'px-3 py-1 rounded-full text-amber-50 hover:bg-white/15 transition cursor-pointer';
+                });
+            }
+            document.querySelectorAll('#quality-selector button[data-quality]').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    applyQualityPreset(btn.dataset.quality);
+                });
+            });
+            applyQualityPreset(currentQuality);
+
             window.addEventListener('resize', () => {
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
+                const p = QUALITY_PRESETS[currentQuality] || QUALITY_PRESETS.high;
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, p.dpr));
                 renderer.setSize(window.innerWidth, window.innerHeight);
             });
 
