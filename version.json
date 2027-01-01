@@ -1,5 +1,5 @@
 {
-  "version": "3.2.0",
-  "updatedAt": "2027-01-01T06:56:00Z",
-  "notes": "Toutes les zones de la carte sont désormais aussi boisées et riches en ressources que la zone de départ : milliers d'arbres, forêts sur tout le continent, rochers, buissons à baies, cailloux, mines, fibres et 8 000 touffes d'herbe instanciées avec masquage dynamique."
+  "version": "3.2.1",
+  "updatedAt": "2027-01-01T07:02:00Z",
+  "notes": "Système de fluidité adaptatif (régulateur de qualité dynamique) : ajuste automatiquement les distances d'affichage, contours, ombres et résolution pour garder une vitesse de jeu constante sans ralentissement."
 }

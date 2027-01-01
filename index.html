@@ -1217,14 +1217,16 @@
             // =================================================================
             const container = document.getElementById('canvas-container');
             const scene = new THREE.Scene();
-            scene.fog = new THREE.FogExp2(0xc2e2f5, 0.00125);
+            scene.fog = new THREE.FogExp2(0xc2e2f5, 0.00145);
 
             const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 7500);
             const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
             renderer.setClearColor(0x7dc4ed, 1);
             renderer.shadowMap.enabled = true;
+            renderer.shadowMap.autoUpdate = false;
+            renderer.shadowMap.needsUpdate = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.04;
@@ -10043,14 +10045,22 @@
                 camera.lookAt(camState.currentLookAt);
             }
 
-            // Masquage dynamique des arbres, contours lointains et ombres hors champ proche
-            const TREE_VIEW_DIST_SQ = 420 * 420;
-            const SEQUOIA_VIEW_DIST_SQ = 640 * 640;
-            const TREE_OUTLINE_DIST_SQ = 130 * 130;
-            const TREE_SHADOW_DIST_SQ = 90 * 90;
+            // Masquage dynamique adaptatif (garde une vitesse constante même dans les zones très denses)
+            const TREE_VIEW_DIST_SQ = 300 * 300;
+            const SEQUOIA_VIEW_DIST_SQ = 460 * 460;
+            const TREE_OUTLINE_DIST_SQ = 95 * 95;
+            const TREE_SHADOW_DIST_SQ = 62 * 62;
             let treeCullTimer = 0;
             let lastCullX = 99999;
             let lastCullZ = 99999;
+            let perfScale = 0.85;
+            let lastAppliedPerfScale = 0.85;
+            let lastAppliedPR = Math.min(window.devicePixelRatio || 1, 1.25);
+            let emaFrameMs = 16.6;
+            let lastPerfNow = performance.now();
+            let perfEvalTimer = 0;
+            let shadowFrameCount = 0;
+            const _sunDirNorm = new THREE.Vector3();
 
             function initTreeCullingCache() {
                 for (let i = 0; i < trees.length; i++) {
@@ -10083,6 +10093,13 @@
                 lastCullZ = player.z;
                 const px = player.x;
                 const pz = player.z;
+                const viewMul = 0.58 + 0.42 * perfScale;
+                const viewMulSq = viewMul * viewMul;
+                const detailMulSq = (0.48 + 0.52 * perfScale) * (0.48 + 0.52 * perfScale);
+                const treeMaxD2 = TREE_VIEW_DIST_SQ * viewMulSq;
+                const seqMaxD2 = SEQUOIA_VIEW_DIST_SQ * viewMulSq;
+                const outMaxD2 = TREE_OUTLINE_DIST_SQ * (perfScale * perfScale);
+                const shMaxD2 = TREE_SHADOW_DIST_SQ * (perfScale * perfScale);
 
                 for (let i = 0; i < trees.length; i++) {
                     const tr = trees[i];
@@ -10090,7 +10107,7 @@
                     const dx = tr.x - px;
                     const dz = tr.z - pz;
                     const d2 = dx * dx + dz * dz;
-                    const maxD2 = tr.scale >= 1.8 ? SEQUOIA_VIEW_DIST_SQ : TREE_VIEW_DIST_SQ;
+                    const maxD2 = tr.scale >= 1.8 ? seqMaxD2 : treeMaxD2;
 
                     const wantVis = d2 <= maxD2;
                     if (wantVis !== tr._vis) {
@@ -10099,14 +10116,14 @@
                     }
                     if (!wantVis) continue;
 
-                    const wantOut = d2 <= TREE_OUTLINE_DIST_SQ;
+                    const wantOut = d2 <= outMaxD2;
                     if (wantOut !== tr._out) {
                         tr._out = wantOut;
                         const outs = tr.outlines;
                         for (let k = 0; k < outs.length; k++) outs[k].visible = wantOut;
                     }
 
-                    const wantSh = d2 <= TREE_SHADOW_DIST_SQ;
+                    const wantSh = d2 <= shMaxD2;
                     if (wantSh !== tr._sh) {
                         tr._sh = wantSh;
                         const sms = tr.shadowMeshes;
@@ -10118,7 +10135,7 @@
                     const it = detailCullItems[i];
                     const dx = it.x - px;
                     const dz = it.z - pz;
-                    const wantVis = (dx * dx + dz * dz) <= it.maxD2;
+                    const wantVis = (dx * dx + dz * dz) <= (it.maxD2 * detailMulSq);
                     if (wantVis !== it._vis) {
                         it._vis = wantVis;
                         it.obj.visible = wantVis;
@@ -10132,8 +10149,42 @@
             function animate() {
                 try {
                     requestAnimationFrame(animate);
+                    const nowMs = performance.now();
+                    const rawFrameMs = Math.min(80, Math.max(4, nowMs - lastPerfNow));
+                    lastPerfNow = nowMs;
+                    emaFrameMs = emaFrameMs * 0.92 + rawFrameMs * 0.08;
+
                     const dt = Math.min(clock.getDelta(), 0.05);
                     const elapsed = clock.elapsedTime;
+
+                    // Régulateur de fluidité adaptatif (toutes les 0.5 s)
+                    perfEvalTimer += dt;
+                    if (perfEvalTimer >= 0.5) {
+                        perfEvalTimer = 0;
+                        if (emaFrameMs > 20.5 && perfScale > 0.45) {
+                            perfScale = Math.max(0.45, perfScale - (emaFrameMs > 30 ? 0.14 : 0.07));
+                        } else if (emaFrameMs < 14.5 && perfScale < 1.0) {
+                            perfScale = Math.min(1.0, perfScale + 0.04);
+                        }
+                        if (Math.abs(perfScale - lastAppliedPerfScale) >= 0.08) {
+                            lastAppliedPerfScale = perfScale;
+                            const targetPR = Math.max(0.75, Math.min(window.devicePixelRatio || 1, 0.72 + 0.53 * perfScale));
+                            if (Math.abs(targetPR - lastAppliedPR) >= 0.08) {
+                                lastAppliedPR = targetPR;
+                                renderer.setPixelRatio(targetPR);
+                            }
+                            scene.fog.density = 0.0014 + (1.0 - perfScale) * 0.00055;
+                            updateTreeCulling(true);
+                        }
+                    }
+
+                    // Ombre dynamique rafraîchie à cadence adaptée (2x ou 3x moins de coût GPU)
+                    shadowFrameCount++;
+                    const shadowStep = perfScale >= 0.75 ? 2 : 3;
+                    if (shadowFrameCount >= shadowStep) {
+                        shadowFrameCount = 0;
+                        renderer.shadowMap.needsUpdate = true;
+                    }
 
                     treeCullTimer += dt;
                     if (treeCullTimer >= 0.22) {
@@ -10150,9 +10201,9 @@
                         baseSunOffset.y + Math.sin(elapsed * 0.03) * 6.0,
                         baseSunOffset.x * sinD + baseSunOffset.z * cosD
                     );
-                    const sunDirNorm = sunOffset.clone().normalize();
-                    skyUniforms.uSunDir.value.copy(sunDirNorm);
-                    waterUniforms.uSunDir.value.copy(sunDirNorm);
+                    _sunDirNorm.copy(sunOffset).normalize();
+                    skyUniforms.uSunDir.value.copy(_sunDirNorm);
+                    waterUniforms.uSunDir.value.copy(_sunDirNorm);
 
                     // Repousse progressive des fruits et baies cueillis
                     for (let i = 0; i < harvestables.length; i++) {
