@@ -1,5 +1,5 @@
 {
-  "version": "3.2.2",
-  "updatedAt": "2027-01-01T07:06:00Z",
-  "notes": "Correction de l'ombre sur et du personnage : les ombres dynamiques sont de nouveau synchronisées à chaque image (tout en conservant le régulateur de fluidité adaptatif)."
+  "version": "3.2.3",
+  "updatedAt": "2027-01-01T07:11:00Z",
+  "notes": "Les villageois/bûcherons ne traversent plus les maisons, rochers, arbres, mines ni le joueur : ils contournent les obstacles naturellement comme un vrai personnage."
 }

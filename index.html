@@ -6011,6 +6011,128 @@
                 return lj;
             }
 
+            function moveLumberjackWithCollisions(lj, targetX, targetZ, speed, dt) {
+                const toX = targetX - lj.x;
+                const toZ = targetZ - lj.z;
+                const toD = Math.hypot(toX, toZ);
+                if (toD < 0.001) return false;
+                let ux = toX / toD;
+                let uz = toZ / toD;
+                const step = Math.min(speed * dt, toD);
+                let nx = lj.x + ux * step;
+                let nz = lj.z + uz * step;
+                const NPC_R = 0.62;
+                let hitObstacle = false;
+
+                // 1) Évite de passer à travers les murs/colliders solides (cabanes, rochers, arbres, mines, autres PNJ)
+                for (let c = 0; c < colliders.length; c++) {
+                    const col = colliders[c];
+                    if (!col || col === lj.collider) continue;
+                    const dx = nx - col.x;
+                    if (dx > 3.8 || dx < -3.8) continue;
+                    const dz = nz - col.z;
+                    if (dz > 3.8 || dz < -3.8) continue;
+                    const minD = col.r + NPC_R;
+                    const d2 = dx * dx + dz * dz;
+                    if (d2 < minD * minD) {
+                        hitObstacle = true;
+                        const d = Math.sqrt(d2) || 0.001;
+                        const nxN = dx / d;
+                        const nzN = dz / d;
+                        nx = col.x + nxN * minD;
+                        nz = col.z + nzN * minD;
+                        // Contournement latéral fluide pour ne pas rester bloqué face à un mur/rocher
+                        const side = lj.avoidSide || 1;
+                        const tx = -nzN * side;
+                        const tz = nxN * side;
+                        nx += tx * speed * dt * 0.72;
+                        nz += tz * speed * dt * 0.72;
+                    }
+                }
+
+                // 2) Empêche aussi de traverser le volume d'une maison (sauf l'entrée devant la porte pour dormir)
+                for (let k = 0; k < cabins.length; k++) {
+                    const cb = cabins[k];
+                    if (!cb || cb.buildProgress < 0.25) continue;
+                    const cdx = nx - cb.x;
+                    const cdz = nz - cb.z;
+                    if (cdx > 4.2 || cdx < -4.2 || cdz > 4.2 || cdz < -4.2) continue;
+                    const cc = Math.cos(cb.rotY), cs = Math.sin(cb.rotY);
+                    const lx = cdx * cc - cdz * cs;
+                    const lz = cdx * cs + cdz * cc;
+                    const halfW = 2.45;
+                    const halfD = 2.42;
+                    if (Math.abs(lx) < halfW && Math.abs(lz) < halfD) {
+                        hitObstacle = true;
+                        const penX = halfW - Math.abs(lx);
+                        const penZ = halfD - Math.abs(lz);
+                        let pushLX = lx, pushLZ = lz;
+                        if (penX < penZ) {
+                            pushLX = lx >= 0 ? halfW : -halfW;
+                            pushLZ += (lj.avoidSide || 1) * speed * dt * 0.65;
+                        } else {
+                            pushLZ = lz >= 0 ? halfD : -halfD;
+                            pushLX += (lj.avoidSide || 1) * speed * dt * 0.65;
+                        }
+                        nx = cb.x + pushLX * cc + pushLZ * cs;
+                        nz = cb.z - pushLX * cs + pushLZ * cc;
+                    }
+                }
+
+                // 3) Ne traverse pas le joueur non plus
+                const pdx = nx - player.x;
+                const pdz = nz - player.z;
+                const minPD = NPC_R + 0.56;
+                const pd2 = pdx * pdx + pdz * pdz;
+                if (pd2 < minPD * minPD && !activeCabin) {
+                    const pd = Math.sqrt(pd2) || 0.001;
+                    nx = player.x + (pdx / pd) * minPD;
+                    nz = player.z + (pdz / pd) * minPD;
+                }
+
+                // 4) Évite d'entrer en eau profonde
+                if (getHeight(nx, nz) < WATER_LEVEL - 0.15) {
+                    const side = lj.avoidSide || 1;
+                    const tx = -uz * side;
+                    const tz = ux * side;
+                    const altX = lj.x + tx * step;
+                    const altZ = lj.z + tz * step;
+                    if (getHeight(altX, altZ) >= WATER_LEVEL - 0.15) {
+                        nx = altX;
+                        nz = altZ;
+                        hitObstacle = true;
+                    } else {
+                        lj.avoidSide = -side;
+                        return false;
+                    }
+                }
+
+                const mvX = nx - lj.x;
+                const mvZ = nz - lj.z;
+                const mvD = Math.hypot(mvX, mvZ);
+                if (hitObstacle) {
+                    lj.stuckTimer = (lj.stuckTimer || 0) + dt;
+                    if (lj.stuckTimer > 1.8) {
+                        lj.avoidSide = -(lj.avoidSide || 1);
+                        lj.stuckTimer = 0;
+                    }
+                } else {
+                    lj.stuckTimer = 0;
+                }
+
+                if (mvD > 0.002) {
+                    lj.x = nx;
+                    lj.z = nz;
+                    const targetYaw = Math.atan2(mvX, mvZ);
+                    let diff = targetYaw - lj.rotY;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    lj.rotY += diff * Math.min(1, dt * 8);
+                    return true;
+                }
+                return false;
+            }
+
             function updateLumberjacks(dt, elapsed) {
                 const npcBubbleEl = document.getElementById('npc-bubble');
                 const npcBubbleTextEl = document.getElementById('npc-bubble-text');
@@ -6155,14 +6277,7 @@
                         if (d < 1.3) {
                             lj.state = 'sleeping';
                         } else {
-                            moving = true;
-                            const targetYaw = Math.atan2(dx, dz);
-                            let diff = targetYaw - lj.rotY;
-                            while (diff > Math.PI) diff -= Math.PI * 2;
-                            while (diff < -Math.PI) diff += Math.PI * 2;
-                            lj.rotY += diff * Math.min(1, dt * 8);
-                            lj.x += (dx / d) * 3.8 * dt;
-                            lj.z += (dz / d) * 3.8 * dt;
+                            moving = moveLumberjackWithCollisions(lj, doorPt.x, doorPt.z, 3.8, dt);
                         }
                     } else if (lj.state === 'idle') {
                         lj.stateTimer -= dt;
@@ -6202,14 +6317,7 @@
                                 lj.state = 'chopping';
                                 lj.chopProgress = 0;
                             } else {
-                                moving = true;
-                                const targetYaw = Math.atan2(dx, dz);
-                                let diff = targetYaw - lj.rotY;
-                                while (diff > Math.PI) diff -= Math.PI * 2;
-                                while (diff < -Math.PI) diff += Math.PI * 2;
-                                lj.rotY += diff * Math.min(1, dt * 8);
-                                lj.x += (dx / d) * 3.8 * dt;
-                                lj.z += (dz / d) * 3.8 * dt;
+                                moving = moveLumberjackWithCollisions(lj, lj.targetTree.x, lj.targetTree.z, 3.8, dt);
                             }
                         }
                     } else if (lj.state === 'chopping') {
@@ -6264,14 +6372,7 @@
                             lj.stateTimer = 2.0 + Math.random() * 1.4;
                             lj.happyTimer = 1.2;
                         } else {
-                            moving = true;
-                            const targetYaw = Math.atan2(dx, dz);
-                            let diff = targetYaw - lj.rotY;
-                            while (diff > Math.PI) diff -= Math.PI * 2;
-                            while (diff < -Math.PI) diff += Math.PI * 2;
-                            lj.rotY += diff * Math.min(1, dt * 8);
-                            lj.x += (dx / d) * 3.6 * dt;
-                            lj.z += (dz / d) * 3.6 * dt;
+                            moving = moveLumberjackWithCollisions(lj, dropX, dropZ, 3.6, dt);
                         }
                     }
 
