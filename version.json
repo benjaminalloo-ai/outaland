@@ -1,5 +1,5 @@
 {
-  "version": "3.5.1",
-  "updatedAt": "2027-01-01T07:40:00Z",
-  "notes": "Fenêtre de personnalisation agrandie avec un champ en premier pour choisir le nom du personnage (sauvegardé et affiché sur l'écran d'accueil)."
+  "version": "3.5.2",
+  "updatedAt": "2027-01-01T07:42:00Z",
+  "notes": "En mode personnalisation, tu peux désormais tourner librement (glisser au doigt/souris ou boutons ↺/↻) et zoomer/dézoomer (molette, pincement à deux doigts ou boutons +/−) sur le personnage."
 }

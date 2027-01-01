@@ -604,6 +604,8 @@
                 <div class="flex items-center gap-1.5">
                     <button id="btn-custom-rot-l" type="button" class="font-cartoon w-10 h-10 rounded-xl bg-[#fff8e7] hover:bg-[#f2e2bf] border-[2.5px] border-[#2A1E1A] font-bold text-lg shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer" title="Tourner à gauche">↺</button>
                     <button id="btn-custom-rot-r" type="button" class="font-cartoon w-10 h-10 rounded-xl bg-[#fff8e7] hover:bg-[#f2e2bf] border-[2.5px] border-[#2A1E1A] font-bold text-lg shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer" title="Tourner à droite">↻</button>
+                    <button id="btn-custom-zoom-in" type="button" class="font-cartoon w-10 h-10 rounded-xl bg-[#fff8e7] hover:bg-[#f2e2bf] border-[2.5px] border-[#2A1E1A] font-bold text-lg shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer" title="Zoomer">+</button>
+                    <button id="btn-custom-zoom-out" type="button" class="font-cartoon w-10 h-10 rounded-xl bg-[#fff8e7] hover:bg-[#f2e2bf] border-[2.5px] border-[#2A1E1A] font-bold text-lg shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer" title="Dézoomer">−</button>
                 </div>
             </div>
 
@@ -6011,6 +6013,8 @@
             let heroStyle = Object.assign({}, DEFAULT_HERO_STYLE);
             let isCustomizing = false;
             let customPreviewYaw = 0;
+            let customPreviewPitch = 0.08;
+            let customPreviewDist = window.innerWidth >= 640 ? 4.3 : 4.8;
 
             function loadHeroStyle() {
                 try {
@@ -6131,13 +6135,19 @@
             const customPlayBtn = document.getElementById('btn-custom-play');
             const customRotL = document.getElementById('btn-custom-rot-l');
             const customRotR = document.getElementById('btn-custom-rot-r');
+            const customZoomIn = document.getElementById('btn-custom-zoom-in');
+            const customZoomOut = document.getElementById('btn-custom-zoom-out');
 
             function setCustomizeOpen(open) {
                 isCustomizing = open;
                 if (customizePanel) customizePanel.classList.toggle('hidden', !open);
                 const so = document.getElementById('start-overlay');
                 if (so && !gameStarted) so.classList.toggle('hidden-overlay', open);
-                if (open) customPreviewYaw = 0;
+                if (open) {
+                    customPreviewYaw = 0;
+                    customPreviewPitch = 0.08;
+                    customPreviewDist = window.innerWidth >= 640 ? 4.3 : 4.8;
+                }
             }
             if (customizeBtn) customizeBtn.addEventListener('click', e => { e.stopPropagation(); setCustomizeOpen(true); });
             if (customCloseBtn) customCloseBtn.addEventListener('click', e => { e.stopPropagation(); setCustomizeOpen(false); });
@@ -6155,6 +6165,68 @@
             });
             if (customRotL) customRotL.addEventListener('click', e => { e.stopPropagation(); customPreviewYaw -= Math.PI / 4; });
             if (customRotR) customRotR.addEventListener('click', e => { e.stopPropagation(); customPreviewYaw += Math.PI / 4; });
+            if (customZoomIn) customZoomIn.addEventListener('click', e => {
+                e.stopPropagation();
+                customPreviewDist = Math.max(2.1, customPreviewDist - 0.65);
+            });
+            if (customZoomOut) customZoomOut.addEventListener('click', e => {
+                e.stopPropagation();
+                customPreviewDist = Math.min(7.5, customPreviewDist + 0.65);
+            });
+
+            // Rotation libre (glisser souris/doigt) et zoom (molette / pincement) sur l'aperçu 3D
+            let customDragging = false;
+            let customLastX = 0, customLastY = 0;
+            let customPinchDist = null;
+            const customCard = customizePanel ? customizePanel.firstElementChild : null;
+            const isOutsideCustomCard = (target) => !customCard || !customCard.contains(target);
+
+            window.addEventListener('pointerdown', e => {
+                if (!isCustomizing || !isOutsideCustomCard(e.target)) return;
+                customDragging = true;
+                customLastX = e.clientX;
+                customLastY = e.clientY;
+            });
+            window.addEventListener('pointermove', e => {
+                if (!isCustomizing || !customDragging) return;
+                const dx = e.clientX - customLastX;
+                const dy = e.clientY - customLastY;
+                customLastX = e.clientX;
+                customLastY = e.clientY;
+                customPreviewYaw -= dx * 0.011;
+                customPreviewPitch = Math.max(-0.18, Math.min(0.55, customPreviewPitch + dy * 0.006));
+            });
+            window.addEventListener('pointerup', () => { customDragging = false; });
+            window.addEventListener('pointercancel', () => { customDragging = false; });
+            window.addEventListener('wheel', e => {
+                if (!isCustomizing || !isOutsideCustomCard(e.target)) return;
+                e.preventDefault();
+                customPreviewDist = Math.max(2.1, Math.min(7.5, customPreviewDist + Math.sign(e.deltaY) * 0.45));
+            }, { passive: false });
+            window.addEventListener('touchstart', e => {
+                if (!isCustomizing || !isOutsideCustomCard(e.target)) return;
+                if (e.touches.length === 2) {
+                    customDragging = false;
+                    customPinchDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                }
+            }, { passive: true });
+            window.addEventListener('touchmove', e => {
+                if (!isCustomizing || !isOutsideCustomCard(e.target)) return;
+                if (e.touches.length === 2 && customPinchDist) {
+                    const nd = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    customPreviewDist = Math.max(2.1, Math.min(7.5, customPreviewDist - (nd - customPinchDist) * 0.015));
+                    customPinchDist = nd;
+                }
+            }, { passive: true });
+            window.addEventListener('touchend', e => {
+                if (e.touches.length < 2) customPinchDist = null;
+            }, { passive: true });
 
             const customNameInput = document.getElementById('custom-name-input');
             if (customNameInput) {
@@ -10686,12 +10758,16 @@
                 if (!gameStarted) {
                     if (isCustomizing) {
                         const previewYaw = customPreviewYaw;
-                        const dist = window.innerWidth >= 640 ? 4.3 : 4.8;
-                        const targetY = window.innerWidth >= 640 ? (player.y + 1.55) : (player.y + 0.95);
-                        const camX = player.x + Math.sin(previewYaw) * dist;
-                        const camZ = player.z + Math.cos(previewYaw) * dist;
-                        const targetPos = new THREE.Vector3(camX, player.y + 1.95, camZ);
-                        camera.position.lerp(targetPos, Math.min(1, dt * 7));
+                        const dist = customPreviewDist;
+                        const cosP = Math.cos(customPreviewPitch);
+                        const zoomT = Math.max(0, Math.min(1, (4.8 - dist) / 2.7));
+                        const baseTargetY = window.innerWidth >= 640 ? (player.y + 1.55) : (player.y + 0.95);
+                        const targetY = baseTargetY + zoomT * 0.28;
+                        const camX = player.x + Math.sin(previewYaw) * cosP * dist;
+                        const camZ = player.z + Math.cos(previewYaw) * cosP * dist;
+                        const camY = Math.max(getRenderedGroundY(camX, camZ) + 0.55, targetY + 0.35 + Math.sin(customPreviewPitch) * dist);
+                        const targetPos = new THREE.Vector3(camX, camY, camZ);
+                        camera.position.lerp(targetPos, Math.min(1, dt * 10));
                         camera.lookAt(player.x, targetY, player.z);
                         return;
                     }
