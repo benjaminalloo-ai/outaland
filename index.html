@@ -248,54 +248,55 @@
                 font-size: 1.45rem;
             }
             #craft-panel {
-                padding: 6px 10px !important;
-                gap: 6px !important;
-                border-radius: 16px !important;
+                padding: 8px 14px !important;
+                gap: 8px !important;
+                border-radius: 20px !important;
                 max-width: calc(100vw - 260px) !important;
-                max-height: calc(100vh - 24px) !important;
+                max-height: calc(100vh - 20px) !important;
                 overflow-y: auto !important;
             }
             #craft-panel [role="tablist"] {
                 gap: 6px !important;
             }
             #craft-panel [role="tab"] {
-                padding: 4px 12px !important;
-                font-size: 0.92rem !important;
+                padding: 3px 12px !important;
+                font-size: 0.95rem !important;
                 border-width: 2px !important;
                 box-shadow: 0 2px 0 #2A1E1A !important;
             }
             #craft-close {
-                width: 30px !important;
-                height: 30px !important;
-                font-size: 0.95rem !important;
+                width: 28px !important;
+                height: 28px !important;
+                font-size: 0.9rem !important;
                 border-width: 2px !important;
                 box-shadow: 0 2px 0 #2A1E1A !important;
             }
             #craft-section-objects,
             #craft-section-houses {
-                gap: 6px !important;
+                gap: 12px !important;
             }
             #craft-section-objects > button,
             #craft-section-houses > button {
-                padding: 5px 8px !important;
-                gap: 3px !important;
+                flex-direction: row !important;
+                padding: 4px 8px !important;
+                gap: 6px !important;
                 border-radius: 12px !important;
                 border-width: 2px !important;
             }
             #craft-section-objects > button > svg,
             #craft-section-houses > button > svg {
-                width: 32px !important;
-                height: 32px !important;
+                width: 30px !important;
+                height: 30px !important;
             }
             #craft-section-objects > button > div,
             #craft-section-houses > button > div {
-                font-size: 0.9rem !important;
-                gap: 5px !important;
+                font-size: 1.45rem !important;
+                gap: 6px !important;
             }
             #craft-section-objects > button > div svg,
             #craft-section-houses > button > div svg {
-                width: 14px !important;
-                height: 14px !important;
+                width: 18px !important;
+                height: 18px !important;
             }
             #btn-tool-swap {
                 width: clamp(50px, 14vh, 66px) !important;
@@ -439,46 +440,44 @@
             }
             #craft-panel {
                 position: fixed !important;
-                left: max(12px, env(safe-area-inset-left)) !important;
-                right: max(12px, env(safe-area-inset-right)) !important;
-                top: max(12px, env(safe-area-inset-top)) !important;
+                left: max(20px, env(safe-area-inset-left)) !important;
+                right: max(20px, env(safe-area-inset-right)) !important;
+                top: max(20px, env(safe-area-inset-top)) !important;
                 width: auto !important;
                 max-width: none !important;
-                max-height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+                max-height: calc(100vh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
                 overflow-y: auto !important;
                 z-index: 60 !important;
-                padding: 14px !important;
-                gap: 12px !important;
-                border-radius: 24px !important;
-                box-shadow: 0 18px 42px rgba(20, 12, 8, 0.55) !important;
+                padding: 16px 20px !important;
+                gap: 14px !important;
+                border-radius: 2rem !important;
             }
-            #craft-section-objects:not(.hidden) {
-                display: grid !important;
-                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-                gap: 10px !important;
-            }
+            #craft-section-objects:not(.hidden),
             #craft-section-houses:not(.hidden) {
-                display: grid !important;
-                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-                gap: 10px !important;
+                display: flex !important;
+                flex-direction: row !important;
+                flex-wrap: wrap !important;
+                align-items: center !important;
+                gap: 14px 18px !important;
             }
             #craft-section-objects > button,
             #craft-section-houses > button {
-                width: 100% !important;
-                padding: 10px 6px !important;
-                gap: 6px !important;
+                flex-direction: row !important;
+                align-items: center !important;
+                padding: 8px 12px !important;
+                gap: 10px !important;
+                border-radius: 16px !important;
             }
             #craft-section-objects > button > svg,
             #craft-section-houses > button > svg {
-                width: 48px !important;
-                height: 48px !important;
+                width: 46px !important;
+                height: 46px !important;
+                flex-shrink: 0 !important;
             }
             #craft-section-objects > button > div,
             #craft-section-houses > button > div {
-                font-size: 1.15rem !important;
-                gap: 6px !important;
-                flex-wrap: wrap !important;
-                justify-content: center !important;
+                font-size: 1.5rem !important;
+                gap: 8px !important;
             }
         }
     </style>
@@ -781,7 +780,7 @@
             </button>
 
             <!-- Panneau Fabriquer (séparé en deux onglets : Objets & Maisons) -->
-            <div id="craft-panel" class="hidden hud-pill rounded-[2rem] px-5 py-4 sm:px-7 sm:py-5 flex flex-col gap-4 max-w-[calc(100vw-240px)]">
+            <div id="craft-panel" class="hidden hud-pill rounded-[2rem] px-6 py-5 sm:px-9 sm:py-6 flex flex-col gap-5 max-w-[calc(100vw-160px)] sm:max-w-[calc(100vw-276px)]">
                 <!-- Onglets Objets / Maisons -->
                 <div class="flex items-center gap-2" role="tablist" aria-label="Catégories de fabrication">
                     <button id="craft-tab-objects" type="button" role="tab" aria-selected="true" class="font-cartoon px-5 py-2 rounded-full bg-[#F4C44E] text-[#2A1E1A] border-[3px] border-[#2A1E1A] font-bold text-xl sm:text-2xl shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 transition cursor-pointer">

@@ -1,5 +1,5 @@
 {
-  "version": "3.1.3",
-  "updatedAt": "2027-01-01T06:49:00Z",
-  "notes": "Le sol/plancher des cabanes est désormais solide : le personnage et les bûcherons ne passent plus à travers même sans escalier."
+  "version": "3.1.4",
+  "updatedAt": "2027-01-01T06:50:00Z",
+  "notes": "Affichage du panneau Fabriquer aligné sur celui de l'Inventaire (même format, mêmes espacements, mêmes proportions d'icônes et de chiffres), tout en recouvrant les autres boutons en mode portrait."
 }
