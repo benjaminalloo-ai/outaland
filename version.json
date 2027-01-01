@@ -1,5 +1,5 @@
 {
-  "version": "3.12.0",
-  "updatedAt": "2027-01-01T12:35:00Z",
-  "notes": "Mode hors ligne complet avec synchronisation automatique au retour du réseau : pré-cache Three.js et coque PWA, bascule rapide hors ligne en cas de réseau lent, file d'attente locale des sauvegardes et constructions, badge d'état discret et vérification automatique des mises à jour à la reconnexion."
+  "version": "3.13.0",
+  "updatedAt": "2027-01-01T21:58:00Z",
+  "notes": "Ajout du bouton engrenage (paramètres) : réglage manuel de la résolution d'affichage (Auto / 0.75× / 1.0× / 1.25× / 1.5× / 2.0×), choix de la qualité graphique (Auto / Bas / Moyen / Haut) et bouton pour revenir à l'écran d'accueil avec sauvegarde automatique."
 }

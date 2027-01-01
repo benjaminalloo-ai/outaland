@@ -324,7 +324,7 @@
                 flex-direction: row !important;
                 gap: 8px !important;
             }
-            #btn-cam-zoom-in, #btn-cam-zoom-out, #btn-save, #btn-mp-hud {
+            #btn-cam-zoom-in, #btn-cam-zoom-out, #btn-save, #btn-mp-hud, #btn-settings {
                 width: clamp(46px, 14vh, 62px) !important;
                 height: clamp(46px, 14vh, 62px) !important;
                 font-size: clamp(22px, 6.5vh, 32px) !important;
@@ -658,6 +658,61 @@
                     <button id="btn-mp-resume" type="button" class="font-cartoon flex-1 py-3 rounded-2xl bg-[#5b9e47] hover:bg-[#6eb358] text-white border-[3px] border-[#2A1E1A] shadow-[0_4px_0_#2A1E1A] text-lg font-bold cursor-pointer">Jouer</button>
                     <button id="btn-mp-leave" type="button" class="font-cartoon px-4 py-3 rounded-2xl bg-[#c9534b] hover:bg-[#d9645c] text-white border-[3px] border-[#2A1E1A] shadow-[0_4px_0_#2A1E1A] text-lg font-bold cursor-pointer">Quitter</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panneau Paramètres (engrenage) -->
+    <div id="settings-panel" class="hidden fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm pointer-events-auto">
+        <div class="w-full max-w-md rounded-3xl bg-[#fff7e6] text-[#2A1E1A] border-[5px] border-[#2A1E1A] shadow-[0_10px_0_#2A1E1A] p-5 sm:p-6 flex flex-col gap-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h2 class="font-cartoon text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
+                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    <span>Paramètres</span>
+                </h2>
+                <button id="settings-close" type="button" class="w-10 h-10 rounded-xl bg-[#f2e2bf] hover:bg-[#e5cf9d] border-[3px] border-[#2A1E1A] font-bold text-xl flex items-center justify-center cursor-pointer" aria-label="Fermer">✕</button>
+            </div>
+
+            <div id="settings-live-info" class="rounded-2xl px-3.5 py-2 bg-[#f2e2bf] border-[3px] border-[#2A1E1A] text-sm font-semibold text-center tabular-nums">
+                Résolution : Auto · — FPS
+            </div>
+
+            <!-- Qualité graphique -->
+            <div class="flex flex-col gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-[#2A1E1A]/70">Qualité graphique</span>
+                <div id="settings-quality-btns" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button type="button" data-quality-mode="auto" class="font-cartoon py-2.5 px-2 rounded-xl border-[3px] border-[#2A1E1A] text-sm font-bold cursor-pointer bg-white">Auto</button>
+                    <button type="button" data-quality-mode="LOW" class="font-cartoon py-2.5 px-2 rounded-xl border-[3px] border-[#2A1E1A] text-sm font-bold cursor-pointer bg-white">Bas</button>
+                    <button type="button" data-quality-mode="MEDIUM" class="font-cartoon py-2.5 px-2 rounded-xl border-[3px] border-[#2A1E1A] text-sm font-bold cursor-pointer bg-white">Moyen</button>
+                    <button type="button" data-quality-mode="HIGH" class="font-cartoon py-2.5 px-2 rounded-xl border-[3px] border-[#2A1E1A] text-sm font-bold cursor-pointer bg-white">Haut</button>
+                </div>
+            </div>
+
+            <!-- Résolution d'affichage (pixel ratio) -->
+            <div class="flex flex-col gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-[#2A1E1A]/70">Résolution d'affichage</span>
+                <div id="settings-res-btns" class="grid grid-cols-3 gap-2">
+                    <button type="button" data-res-mode="auto" class="font-cartoon py-2.5 px-2 rounded-xl border-[3px] border-[#2A1E1A] text-sm font-bold cursor-pointer bg-white">Auto</button>
+                    <button type="button" data-res-mode="0.75" class="font-cartoon py-2.5 px-2 rounded-xl border-[3px] border-[#2A1E1A] text-sm font-bold cursor-pointer bg-white">0.75×</button>
+                    <button type="button" data-res-mode="1.0" class="font-cartoon py-2.5 px-2 rounded-xl border-[3px] border-[#2A1E1A] text-sm font-bold cursor-pointer bg-white">1.0×</button>
+                    <button type="button" data-res-mode="1.25" class="font-cartoon py-2.5 px-2 rounded-xl border-[3px] border-[#2A1E1A] text-sm font-bold cursor-pointer bg-white">1.25×</button>
+                    <button type="button" data-res-mode="1.5" class="font-cartoon py-2.5 px-2 rounded-xl border-[3px] border-[#2A1E1A] text-sm font-bold cursor-pointer bg-white">1.5×</button>
+                    <button type="button" data-res-mode="2.0" class="font-cartoon py-2.5 px-2 rounded-xl border-[3px] border-[#2A1E1A] text-sm font-bold cursor-pointer bg-white">2.0×</button>
+                </div>
+            </div>
+
+            <div class="h-[2px] bg-[#2A1E1A]/15 my-0.5"></div>
+
+            <div class="flex flex-col gap-2.5">
+                <button id="btn-settings-save" type="button" class="font-cartoon w-full py-3 rounded-2xl bg-[#5b9e47] hover:bg-[#6eb358] text-white border-[3.5px] border-[#2A1E1A] shadow-[0_4px_0_#2A1E1A] active:translate-y-0.5 text-lg font-bold cursor-pointer">
+                    Sauvegarder la partie
+                </button>
+                <button id="btn-back-home" type="button" class="font-cartoon w-full py-3 rounded-2xl bg-[#c9534b] hover:bg-[#d9645c] text-white border-[3.5px] border-[#2A1E1A] shadow-[0_4px_0_#2A1E1A] active:translate-y-0.5 text-lg font-bold cursor-pointer">
+                    Revenir à l'écran d'accueil
+                </button>
             </div>
         </div>
     </div>
@@ -1112,8 +1167,14 @@
             </svg>
         </button>
 
-        <!-- Boutons multijoueur, sauvegarde +/− horizontaux à gauche de la carte (aucun chevauchement mobile/paysage) -->
+        <!-- Boutons paramètres, multijoueur, sauvegarde +/− horizontaux à gauche de la carte (aucun chevauchement mobile/paysage) -->
         <div id="cam-zoom-controls" class="fixed top-5 right-[calc(clamp(86px,13vw,132px)+2rem)] z-30 flex flex-row gap-2.5 pointer-events-auto">
+            <button id="btn-settings" type="button" class="action-btn font-cartoon w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center cursor-pointer" style="border-width: 4px;" aria-label="Paramètres" title="Paramètres">
+                <svg class="w-[54%] h-[54%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </button>
             <button id="btn-mp-hud" type="button" class="action-btn font-cartoon relative w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center cursor-pointer" style="border-width: 4px;" aria-label="Multijoueur" title="Multijoueur">
                 <svg class="w-[56%] h-[56%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
@@ -11463,12 +11524,14 @@
             if (btnLoadSave) {
                 let loadHandled = false;
                 const handleLoadSave = (e) => {
-                    if (loadHandled || gameStarted) return;
+                    if (gameStarted) return;
                     if (e && e.type === 'touchend') e.preventDefault();
                     if (e) e.stopPropagation();
-                    loadHandled = true;
                     startGame(e);
-                    loadSavedGame();
+                    if (!loadHandled) {
+                        loadHandled = true;
+                        loadSavedGame();
+                    }
                 };
                 btnLoadSave.addEventListener('click', handleLoadSave);
                 btnLoadSave.addEventListener('pointerup', handleLoadSave);
@@ -12767,6 +12830,22 @@
             const qualityDotEl = document.getElementById('quality-dot');
             const qualityFpsEl = document.getElementById('quality-fps');
 
+            const RES_STORAGE_KEY = 'outaland_res_override_v1';
+            let resMode = 'auto';
+            try {
+                const rm = localStorage.getItem(RES_STORAGE_KEY);
+                if (rm === 'auto' || ['0.75', '1.0', '1.25', '1.5', '2.0'].includes(rm)) resMode = rm;
+            } catch (_) {}
+
+            const btnSettings = document.getElementById('btn-settings');
+            const settingsPanel = document.getElementById('settings-panel');
+            const settingsClose = document.getElementById('settings-close');
+            const settingsLiveInfo = document.getElementById('settings-live-info');
+            const settingsQualityBtns = document.getElementById('settings-quality-btns');
+            const settingsResBtns = document.getElementById('settings-res-btns');
+            const btnSettingsSave = document.getElementById('btn-settings-save');
+            const btnBackHome = document.getElementById('btn-back-home');
+
             function refreshQualityUI() {
                 const cfg = QUALITY_TIERS[currentQualityTier] || QUALITY_TIERS.MEDIUM;
                 if (qualityLabelEl) {
@@ -12774,11 +12853,27 @@
                 }
                 if (qualityDotEl) qualityDotEl.style.background = cfg.color;
                 if (qualityFpsEl) qualityFpsEl.textContent = Math.round(smoothedFps) + ' FPS';
+                if (settingsLiveInfo) {
+                    const resTxt = resMode === 'auto' ? ('Auto (' + lastAppliedPR.toFixed(2) + '×)') : (resMode + '×');
+                    settingsLiveInfo.textContent = 'Qualité : ' + cfg.label + ' · Rés. : ' + resTxt + ' · ' + Math.round(smoothedFps) + ' FPS';
+                }
                 if (qualityMenu) {
                     qualityMenu.querySelectorAll('button[data-quality-mode]').forEach(btn => {
                         const active = btn.dataset.qualityMode === qualityMode;
                         btn.style.background = active ? '#F4C44E' : 'transparent';
                         btn.style.borderColor = active ? '#2A1E1A' : 'transparent';
+                    });
+                }
+                if (settingsQualityBtns) {
+                    settingsQualityBtns.querySelectorAll('button[data-quality-mode]').forEach(btn => {
+                        const active = btn.dataset.qualityMode === qualityMode;
+                        btn.style.background = active ? '#F4C44E' : '#ffffff';
+                    });
+                }
+                if (settingsResBtns) {
+                    settingsResBtns.querySelectorAll('button[data-res-mode]').forEach(btn => {
+                        const active = btn.dataset.resMode === resMode;
+                        btn.style.background = active ? '#F4C44E' : '#ffffff';
                     });
                 }
             }
@@ -12789,10 +12884,13 @@
                 perfScale = cfg.perfScale;
                 lastAppliedPerfScale = cfg.perfScale;
 
-                // Résolution (devicePixelRatio plafonné)
-                if (Math.abs(cfg.dpr - lastAppliedPR) > 0.01) {
-                    lastAppliedPR = cfg.dpr;
-                    renderer.setPixelRatio(cfg.dpr);
+                // Résolution (priorité au réglage manuel si choisi, sinon palier Auto-Quality)
+                const desiredDpr = resMode === 'auto'
+                    ? cfg.dpr
+                    : Math.max(0.5, Math.min(2.0, parseFloat(resMode) || cfg.dpr));
+                if (Math.abs(desiredDpr - lastAppliedPR) > 0.01) {
+                    lastAppliedPR = desiredDpr;
+                    renderer.setPixelRatio(desiredDpr);
                     renderer.setSize(window.innerWidth, window.innerHeight, true);
                     renderer.domElement.style.width = '100%';
                     renderer.domElement.style.height = '100%';
@@ -12837,6 +12935,45 @@
                 }
             }
 
+            function selectQualityMode(mode) {
+                qualityMode = mode;
+                try { localStorage.setItem(QUALITY_STORAGE_KEY, mode); } catch (_) {}
+                lowFpsTimer = 0;
+                highFpsTimer = 0;
+                qualityCooldown = 8.0;
+                const targetTier = mode === 'auto' ? hwProfile.detectedTier : mode;
+                applyQualityTier(targetTier, true);
+            }
+
+            function selectResMode(mode) {
+                resMode = mode;
+                try { localStorage.setItem(RES_STORAGE_KEY, mode); } catch (_) {}
+                applyQualityTier(currentQualityTier, false);
+                if (typeof showToast === 'function') {
+                    showToast('Résolution : ' + (mode === 'auto' ? 'Auto' : (mode + '×')));
+                }
+            }
+
+            function returnToHomeScreen() {
+                if (typeof saveGame === 'function') saveGame(true);
+                if (typeof refreshLoadSaveButton === 'function') refreshLoadSaveButton();
+                // Ferme tous les panneaux ouverts
+                ['settings-panel', 'mp-panel', 'map-overlay', 'inventory-panel', 'craft-panel'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add('hidden');
+                });
+                const hudEl = document.getElementById('hud');
+                if (hudEl) {
+                    hudEl.classList.remove('craft-open');
+                    hudEl.classList.add('opacity-0');
+                }
+                const startOverlayEl = document.getElementById('start-overlay');
+                if (startOverlayEl) startOverlayEl.classList.remove('hidden-overlay');
+                if (qualityMenu) qualityMenu.classList.add('hidden');
+                gameStarted = false;
+                if (typeof showToast === 'function') showToast('Partie sauvegardée — retour à l’accueil');
+            }
+
             if (btnQualityToggle && qualityMenu) {
                 btnQualityToggle.addEventListener('pointerdown', e => e.stopPropagation());
                 btnQualityToggle.addEventListener('click', (e) => {
@@ -12848,14 +12985,7 @@
                     btn.addEventListener('pointerdown', e => e.stopPropagation());
                     btn.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        const mode = btn.dataset.qualityMode;
-                        qualityMode = mode;
-                        try { localStorage.setItem(QUALITY_STORAGE_KEY, mode); } catch (_) {}
-                        lowFpsTimer = 0;
-                        highFpsTimer = 0;
-                        qualityCooldown = 8.0;
-                        const targetTier = mode === 'auto' ? hwProfile.detectedTier : mode;
-                        applyQualityTier(targetTier, true);
+                        selectQualityMode(btn.dataset.qualityMode);
                         qualityMenu.classList.add('hidden');
                         btnQualityToggle.setAttribute('aria-expanded', 'false');
                     });
@@ -12865,6 +12995,54 @@
                         qualityMenu.classList.add('hidden');
                         btnQualityToggle.setAttribute('aria-expanded', 'false');
                     }
+                });
+            }
+
+            if (btnSettings && settingsPanel) {
+                btnSettings.addEventListener('pointerdown', e => e.stopPropagation());
+                btnSettings.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    settingsPanel.classList.remove('hidden');
+                    refreshQualityUI();
+                });
+            }
+            if (settingsClose && settingsPanel) {
+                settingsClose.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    settingsPanel.classList.add('hidden');
+                });
+            }
+            if (settingsPanel) {
+                settingsPanel.addEventListener('click', (e) => {
+                    if (e.target === settingsPanel) settingsPanel.classList.add('hidden');
+                });
+            }
+            if (settingsQualityBtns) {
+                settingsQualityBtns.querySelectorAll('button[data-quality-mode]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        selectQualityMode(btn.dataset.qualityMode);
+                    });
+                });
+            }
+            if (settingsResBtns) {
+                settingsResBtns.querySelectorAll('button[data-res-mode]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        selectResMode(btn.dataset.resMode);
+                    });
+                });
+            }
+            if (btnSettingsSave) {
+                btnSettingsSave.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (typeof saveGame === 'function') saveGame(false);
+                });
+            }
+            if (btnBackHome) {
+                btnBackHome.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    returnToHomeScreen();
                 });
             }
 
@@ -12880,6 +13058,9 @@
                     fpsSampleAccum = 0;
                     fpsSampleFrames = 0;
                     if (qualityFpsEl) qualityFpsEl.textContent = Math.round(smoothedFps) + ' FPS';
+                    if (settingsPanel && !settingsPanel.classList.contains('hidden')) {
+                        refreshQualityUI();
+                    }
                 }
 
                 if (qualityMode !== 'auto') return;
