@@ -331,6 +331,10 @@
                 border-width: 3px !important;
                 border-radius: 14px !important;
             }
+            #quality-wrap {
+                top: calc(max(10px, env(safe-area-inset-top)) + clamp(58px, 17vh, 76px) + 6px) !important;
+                right: max(12px, env(safe-area-inset-right)) !important;
+            }
             #map-card {
                 padding: 8px 12px !important;
                 width: 96vw !important;
@@ -1130,6 +1134,21 @@
             <button id="btn-cam-zoom-out" type="button" class="action-btn font-cartoon w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center text-[clamp(28px,4.5vw,44px)] font-bold leading-none cursor-pointer" style="border-width: 4px;" aria-label="Dézoomer du personnage" title="Dézoomer (−)">−</button>
         </div>
 
+        <!-- Indicateur & sélecteur discret de qualité graphique (Auto / Bas / Moyen / Haut) -->
+        <div id="quality-wrap" class="fixed right-5 top-[calc(clamp(86px,13vw,132px)+1.9rem)] z-30 flex flex-col items-end gap-1.5 pointer-events-auto">
+            <button id="btn-quality-toggle" type="button" class="font-cartoon px-2.5 py-1 rounded-full bg-[#2A1E1A]/80 hover:bg-[#2A1E1A] text-[#fff7e6] border-[2.5px] border-[#DFC48C]/80 text-[11px] sm:text-xs font-semibold leading-none tracking-wide flex items-center gap-1.5 shadow-md cursor-pointer backdrop-blur-sm" aria-expanded="false" title="Qualité graphique adaptative">
+                <span id="quality-dot" style="width:7px;height:7px;border-radius:50%;background:#6eb358;flex-shrink:0;"></span>
+                <span id="quality-label">Auto · MOY</span>
+                <span id="quality-fps" class="opacity-80 tabular-nums">— FPS</span>
+            </button>
+            <div id="quality-menu" class="hidden rounded-2xl bg-[#fff7e6]/95 border-[3px] border-[#2A1E1A] shadow-[0_6px_0_#2A1E1A] p-1.5 flex flex-col gap-1 min-w-[116px]">
+                <button type="button" data-quality-mode="auto" class="font-cartoon px-3 py-1.5 rounded-xl text-xs font-bold text-left border-[2px] border-transparent cursor-pointer">Auto (adaptatif)</button>
+                <button type="button" data-quality-mode="LOW" class="font-cartoon px-3 py-1.5 rounded-xl text-xs font-bold text-left border-[2px] border-transparent cursor-pointer">Bas (fluide)</button>
+                <button type="button" data-quality-mode="MEDIUM" class="font-cartoon px-3 py-1.5 rounded-xl text-xs font-bold text-left border-[2px] border-transparent cursor-pointer">Moyen</button>
+                <button type="button" data-quality-mode="HIGH" class="font-cartoon px-3 py-1.5 rounded-xl text-xs font-bold text-left border-[2px] border-transparent cursor-pointer">Haut (beauté)</button>
+            </div>
+        </div>
+
         <!-- Chat multijoueur (visible uniquement en salon) -->
         <div id="mp-chat-panel" class="hidden fixed left-4 bottom-[218px] z-30 w-[min(320px,78vw)] pointer-events-auto">
             <div id="mp-chat-log" class="mb-2 flex flex-col gap-1 max-h-36 overflow-y-auto px-1"></div>
@@ -1379,13 +1398,14 @@
             const scene = new THREE.Scene();
             scene.fog = new THREE.FogExp2(0xc2e2f5, 0.00082);
 
-            // Détection automatique de la puissance matérielle (GPU, RAM, CPU, résolution écran)
+            // Détection automatique de la puissance matérielle (GPU, RAM, CPU, écran) + plafond DPR
+            const QUALITY_STORAGE_KEY = 'outaland_quality_mode_v1';
             let adaptiveGrassMesh = null;
             let adaptiveGrassMax = 0;
             const hwProfile = (() => {
-                const dpr = Math.min(window.devicePixelRatio || 1, 3);
-                const pxArea = (window.screen.width || window.innerWidth) * (window.screen.height || window.innerHeight) * dpr * dpr;
+                const rawDpr = Math.max(1, window.devicePixelRatio || 1);
                 const isMobile = /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && window.innerWidth <= 1400);
+                const maxAllowedDpr = isMobile ? Math.min(rawDpr, 1.5) : Math.min(rawDpr, 2.0);
                 const mem = navigator.deviceMemory || 0;
                 const cores = navigator.hardwareConcurrency || 0;
                 let gpuStr = '';
@@ -1399,30 +1419,49 @@
                 } catch (_) {}
                 const lowGpu = /Mali-G5|Mali-G61|Mali-T|Mali-4|Adreno\s*\(TM\)\s*(5|61|62|70)|PowerVR|SwiftShader|llvmpipe|VideoCore|Helio/i.test(gpuStr);
                 const midGpu = /Mali-G6|Mali-G71|Mali-G72|Mali-G76|Mali-G77|Adreno\s*\(TM\)\s*(63|64|65|66)|Intel.*(UHD|HD|Iris)/i.test(gpuStr);
-                let tier = 'high';
-                if (lowGpu || (isMobile && (mem > 0 && mem <= 4)) || (isMobile && pxArea > 2600000 && !/Apple|Adreno\s*\(TM\)\s*(7[3-9]|8)/i.test(gpuStr))) {
-                    tier = 'low';
+                let detectedTier = 'HIGH';
+                if (lowGpu || (isMobile && mem > 0 && mem <= 4)) {
+                    detectedTier = 'MEDIUM';
                 } else if (midGpu || isMobile || (cores > 0 && cores <= 4) || (mem > 0 && mem <= 6)) {
-                    tier = 'mid';
+                    detectedTier = 'MEDIUM';
                 }
-                const startPerfScale = tier === 'low' ? 0.50 : (tier === 'mid' ? 0.72 : 0.90);
-                const maxPR = tier === 'low' ? 1.0 : (tier === 'mid' ? 1.12 : 1.25);
-                const minPR = tier === 'low' ? 0.85 : 0.88;
-                const startPR = Math.max(minPR, Math.min(dpr, maxPR));
-                // Toujours garder des ombres douces 1024px (zéro acné triangulaire ni crénelage)
-                const shadowSize = 1024;
-                const shadowType = THREE.PCFSoftShadowMap;
-                // Toujours garder l'antialiasing pour un rendu net sur grande tablette
-                const useAA = true;
-                return { tier, isMobile, dpr, gpuStr, startPerfScale, startPR, minPR, maxPR, shadowSize, shadowType, useAA };
+                let savedMode = 'auto';
+                try {
+                    const m = localStorage.getItem(QUALITY_STORAGE_KEY);
+                    if (m === 'LOW' || m === 'MEDIUM' || m === 'HIGH' || m === 'auto') savedMode = m;
+                } catch (_) {}
+                const startTier = savedMode === 'auto' ? detectedTier : savedMode;
+                const tierDpr = startTier === 'LOW' ? 0.80 : (startTier === 'MEDIUM' ? Math.min(rawDpr, 1.0) : maxAllowedDpr);
+                const startPerfScale = startTier === 'LOW' ? 0.34 : (startTier === 'MEDIUM' ? 0.65 : 1.0);
+                const startShadowSize = startTier === 'HIGH' ? 1024 : 512;
+                const startShadows = startTier !== 'LOW';
+                return {
+                    isMobile,
+                    rawDpr,
+                    maxAllowedDpr,
+                    gpuStr,
+                    detectedTier,
+                    savedMode,
+                    startTier,
+                    startPR: tierDpr,
+                    minPR: 0.80,
+                    maxPR: maxAllowedDpr,
+                    startPerfScale,
+                    shadowSize: startShadowSize,
+                    shadowType: THREE.PCFSoftShadowMap,
+                    useAA: true,
+                    startShadows
+                };
             })();
 
             const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 7500);
             const renderer = new THREE.WebGLRenderer({ antialias: hwProfile.useAA, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(hwProfile.startPR);
+            renderer.domElement.style.width = '100%';
+            renderer.domElement.style.height = '100%';
             renderer.setClearColor(0x7dc4ed, 1);
-            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.enabled = hwProfile.startShadows;
             renderer.shadowMap.autoUpdate = true;
             renderer.shadowMap.type = hwProfile.shadowType;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1436,7 +1475,7 @@
             const sunOffset = baseSunOffset.clone();
             const sunLight = new THREE.DirectionalLight(0xfff4df, 0.82);
             sunLight.position.copy(sunOffset);
-            sunLight.castShadow = true;
+            sunLight.castShadow = hwProfile.startShadows;
             sunLight.shadow.mapSize.set(hwProfile.shadowSize, hwProfile.shadowSize);
             sunLight.shadow.camera.near = 1;
             sunLight.shadow.camera.far = 160;
@@ -1445,9 +1484,9 @@
             sunLight.shadow.camera.right = shadowExtent;
             sunLight.shadow.camera.top = shadowExtent;
             sunLight.shadow.camera.bottom = -shadowExtent;
-            sunLight.shadow.bias = -0.0012;
-            sunLight.shadow.normalBias = 0.05;
-            sunLight.shadow.radius = 3.5;
+            sunLight.shadow.bias = hwProfile.startTier === 'HIGH' ? -0.0012 : -0.0018;
+            sunLight.shadow.normalBias = hwProfile.startTier === 'HIGH' ? 0.05 : 0.08;
+            sunLight.shadow.radius = hwProfile.startTier === 'HIGH' ? 3.5 : 2.8;
             scene.add(sunLight);
             scene.add(sunLight.target);
 
@@ -12534,6 +12573,209 @@
             initTreeCullingCache();
             updateTreeCulling(true);
 
+            // =================================================================
+            // SYSTÈME AUTO-QUALITY (3 paliers : LOW / MEDIUM / HIGH + Cooldown)
+            // =================================================================
+            const QUALITY_TIERS = {
+                LOW: {
+                    label: 'BAS',
+                    color: '#e07a5f',
+                    dpr: 0.80,
+                    shadows: false,
+                    shadowSize: 512,
+                    cameraFar: 3600,
+                    fogDensity: 0.00142,
+                    rainRatio: 0.25,
+                    grassRatio: 0.30,
+                    perfScale: 0.34
+                },
+                MEDIUM: {
+                    label: 'MOY',
+                    color: '#F4C44E',
+                    dpr: Math.min(hwProfile.rawDpr, 1.0),
+                    shadows: true,
+                    shadowSize: 512,
+                    cameraFar: 5200,
+                    fogDensity: 0.00105,
+                    rainRatio: 0.50,
+                    grassRatio: 0.65,
+                    perfScale: 0.65
+                },
+                HIGH: {
+                    label: 'HAUT',
+                    color: '#6eb358',
+                    dpr: hwProfile.maxAllowedDpr,
+                    shadows: true,
+                    shadowSize: 1024,
+                    cameraFar: 7500,
+                    fogDensity: 0.00082,
+                    rainRatio: 1.0,
+                    grassRatio: 1.0,
+                    perfScale: 1.0
+                }
+            };
+            const TIER_ORDER = ['LOW', 'MEDIUM', 'HIGH'];
+            let qualityMode = hwProfile.savedMode; // 'auto' | 'LOW' | 'MEDIUM' | 'HIGH'
+            let currentQualityTier = hwProfile.startTier;
+            let fpsSampleAccum = 0;
+            let fpsSampleFrames = 0;
+            let smoothedFps = 60;
+            let lowFpsTimer = 0;
+            let highFpsTimer = 0;
+            let qualityCooldown = 4.0; // laisse la scène se stabiliser au lancement
+
+            const btnQualityToggle = document.getElementById('btn-quality-toggle');
+            const qualityMenu = document.getElementById('quality-menu');
+            const qualityLabelEl = document.getElementById('quality-label');
+            const qualityDotEl = document.getElementById('quality-dot');
+            const qualityFpsEl = document.getElementById('quality-fps');
+
+            function refreshQualityUI() {
+                const cfg = QUALITY_TIERS[currentQualityTier] || QUALITY_TIERS.MEDIUM;
+                if (qualityLabelEl) {
+                    qualityLabelEl.textContent = (qualityMode === 'auto' ? 'Auto · ' : '') + cfg.label;
+                }
+                if (qualityDotEl) qualityDotEl.style.background = cfg.color;
+                if (qualityFpsEl) qualityFpsEl.textContent = Math.round(smoothedFps) + ' FPS';
+                if (qualityMenu) {
+                    qualityMenu.querySelectorAll('button[data-quality-mode]').forEach(btn => {
+                        const active = btn.dataset.qualityMode === qualityMode;
+                        btn.style.background = active ? '#F4C44E' : 'transparent';
+                        btn.style.borderColor = active ? '#2A1E1A' : 'transparent';
+                    });
+                }
+            }
+
+            function applyQualityTier(tierKey, notify) {
+                const cfg = QUALITY_TIERS[tierKey] || QUALITY_TIERS.MEDIUM;
+                currentQualityTier = tierKey;
+                perfScale = cfg.perfScale;
+                lastAppliedPerfScale = cfg.perfScale;
+
+                // Résolution (devicePixelRatio plafonné)
+                if (Math.abs(cfg.dpr - lastAppliedPR) > 0.01) {
+                    lastAppliedPR = cfg.dpr;
+                    renderer.setPixelRatio(cfg.dpr);
+                    renderer.setSize(window.innerWidth, window.innerHeight, true);
+                    renderer.domElement.style.width = '100%';
+                    renderer.domElement.style.height = '100%';
+                }
+
+                // Ombres (désactivées en LOW, 512px douces en MEDIUM, 1024px douces en HIGH)
+                if (renderer.shadowMap.enabled !== cfg.shadows) {
+                    renderer.shadowMap.enabled = cfg.shadows;
+                    sunLight.castShadow = cfg.shadows;
+                    renderer.shadowMap.needsUpdate = true;
+                }
+                if (cfg.shadows && (sunLight.shadow.mapSize.x !== cfg.shadowSize || sunLight.shadow.mapSize.y !== cfg.shadowSize)) {
+                    sunLight.shadow.mapSize.set(cfg.shadowSize, cfg.shadowSize);
+                    if (sunLight.shadow.map) {
+                        sunLight.shadow.map.dispose();
+                        sunLight.shadow.map = null;
+                    }
+                }
+                sunLight.shadow.bias = tierKey === 'HIGH' ? -0.0012 : -0.0018;
+                sunLight.shadow.normalBias = tierKey === 'HIGH' ? 0.05 : 0.08;
+                sunLight.shadow.radius = tierKey === 'HIGH' ? 3.5 : 2.8;
+
+                // Distance d'affichage & brouillard
+                if (camera.far !== cfg.cameraFar) {
+                    camera.far = cfg.cameraFar;
+                    camera.updateProjectionMatrix();
+                }
+                scene.fog.density = cfg.fogDensity;
+
+                // Particules (pluie + herbe instanciée)
+                if (typeof rainGeo !== 'undefined' && typeof rainCount !== 'undefined') {
+                    rainGeo.setDrawRange(0, Math.max(40, Math.floor(rainCount * cfg.rainRatio)));
+                }
+                if (adaptiveGrassMesh && adaptiveGrassMax > 0) {
+                    adaptiveGrassMesh.count = Math.max(450, Math.floor(adaptiveGrassMax * cfg.grassRatio));
+                }
+
+                updateTreeCulling(true);
+                refreshQualityUI();
+                if (notify && typeof showToast === 'function') {
+                    showToast('Qualité : ' + (qualityMode === 'auto' ? 'Auto · ' : '') + cfg.label);
+                }
+            }
+
+            if (btnQualityToggle && qualityMenu) {
+                btnQualityToggle.addEventListener('pointerdown', e => e.stopPropagation());
+                btnQualityToggle.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const open = qualityMenu.classList.toggle('hidden');
+                    btnQualityToggle.setAttribute('aria-expanded', String(!open));
+                });
+                qualityMenu.querySelectorAll('button[data-quality-mode]').forEach(btn => {
+                    btn.addEventListener('pointerdown', e => e.stopPropagation());
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const mode = btn.dataset.qualityMode;
+                        qualityMode = mode;
+                        try { localStorage.setItem(QUALITY_STORAGE_KEY, mode); } catch (_) {}
+                        lowFpsTimer = 0;
+                        highFpsTimer = 0;
+                        qualityCooldown = 8.0;
+                        const targetTier = mode === 'auto' ? hwProfile.detectedTier : mode;
+                        applyQualityTier(targetTier, true);
+                        qualityMenu.classList.add('hidden');
+                        btnQualityToggle.setAttribute('aria-expanded', 'false');
+                    });
+                });
+                document.addEventListener('click', () => {
+                    if (!qualityMenu.classList.contains('hidden')) {
+                        qualityMenu.classList.add('hidden');
+                        btnQualityToggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+
+            // Applique le palier initial au démarrage
+            applyQualityTier(currentQualityTier, false);
+
+            function updateAutoQuality(dt) {
+                fpsSampleAccum += dt;
+                fpsSampleFrames++;
+                if (fpsSampleAccum >= 1.2) {
+                    const instFps = fpsSampleFrames / fpsSampleAccum;
+                    smoothedFps = smoothedFps * 0.55 + Math.min(120, Math.max(5, instFps)) * 0.45;
+                    fpsSampleAccum = 0;
+                    fpsSampleFrames = 0;
+                    if (qualityFpsEl) qualityFpsEl.textContent = Math.round(smoothedFps) + ' FPS';
+                }
+
+                if (qualityMode !== 'auto') return;
+                if (qualityCooldown > 0) {
+                    qualityCooldown -= dt;
+                    lowFpsTimer = 0;
+                    highFpsTimer = 0;
+                    return;
+                }
+
+                const idx = TIER_ORDER.indexOf(currentQualityTier);
+                if (smoothedFps < 45 && idx > 0) {
+                    lowFpsTimer += dt;
+                    highFpsTimer = 0;
+                    if (lowFpsTimer >= 2.0) {
+                        lowFpsTimer = 0;
+                        qualityCooldown = 8.0;
+                        applyQualityTier(TIER_ORDER[idx - 1], false);
+                    }
+                } else if (smoothedFps > 57 && idx < TIER_ORDER.length - 1) {
+                    highFpsTimer += dt;
+                    lowFpsTimer = 0;
+                    if (highFpsTimer >= 5.0) {
+                        highFpsTimer = 0;
+                        qualityCooldown = 8.0;
+                        applyQualityTier(TIER_ORDER[idx + 1], false);
+                    }
+                } else {
+                    lowFpsTimer = Math.max(0, lowFpsTimer - dt * 0.5);
+                    highFpsTimer = Math.max(0, highFpsTimer - dt * 0.5);
+                }
+            }
+
             function animate() {
                 try {
                     requestAnimationFrame(animate);
@@ -12545,32 +12787,8 @@
                     const dt = Math.min(clock.getDelta(), 0.05);
                     const elapsed = clock.elapsedTime;
 
-                    // Régulateur de fluidité adaptatif (toutes les 0.5 s) — qualité nette et ombres douces préservées
-                    perfEvalTimer += dt;
-                    if (perfEvalTimer >= 0.5) {
-                        perfEvalTimer = 0;
-                        if (emaFrameMs > 22.0 && perfScale > 0.28) {
-                            perfScale = Math.max(0.28, perfScale - (emaFrameMs > 32 ? 0.12 : 0.06));
-                        } else if (emaFrameMs < 15.2 && perfScale < 1.0) {
-                            perfScale = Math.min(1.0, perfScale + 0.035);
-                        }
-                        if (Math.abs(perfScale - lastAppliedPerfScale) >= 0.06) {
-                            lastAppliedPerfScale = perfScale;
-                            const targetPR = Math.max(
-                                hwProfile.minPR,
-                                Math.min(hwProfile.maxPR, hwProfile.minPR + (hwProfile.maxPR - hwProfile.minPR) * perfScale)
-                            );
-                            if (Math.abs(targetPR - lastAppliedPR) >= 0.05) {
-                                lastAppliedPR = targetPR;
-                                renderer.setPixelRatio(targetPR);
-                            }
-                            if (adaptiveGrassMesh && adaptiveGrassMax > 0) {
-                                adaptiveGrassMesh.count = Math.max(600, Math.floor(adaptiveGrassMax * (0.35 + 0.65 * perfScale)));
-                            }
-                            scene.fog.density = 0.00082 + (1.0 - perfScale) * 0.00046;
-                            updateTreeCulling(true);
-                        }
-                    }
+                    // Moniteur de FPS & Auto-Quality (LOW / MEDIUM / HIGH avec cooldown anti-yoyo)
+                    updateAutoQuality(dt);
 
                     treeCullTimer += dt;
                     if (treeCullTimer >= 0.30) {

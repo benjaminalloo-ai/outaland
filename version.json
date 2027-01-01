@@ -1,5 +1,5 @@
 {
-  "version": "3.10.1",
-  "updatedAt": "2027-01-01T09:35:00Z",
-  "notes": "Correction visuelle sur tablette (Redmi Pad 2) : suppression de l'acné d'ombre et des ombres crénelées (PCFSoftShadowMap 1024px + bias corrigé + shadowExtent 30), antialiasing et résolution nette conservés (>= 0.85). La fluidité est optimisée par le LOD d'horizon, le tri des détails lointains et l'herbe instanciée."
+  "version": "3.11.0",
+  "updatedAt": "2027-01-01T10:25:00Z",
+  "notes": "Système de qualité graphique adaptative automatique (LOW / MEDIUM / HIGH) avec moniteur de FPS lissé, hystérésis (<45 FPS pendant 2 s baisse, >57 FPS pendant 5 s remonte), cooldown anti-yoyo de 8 s, plafond DPR mobile/PC, ombres/particules/distance modulables et sélecteur discret Auto / Bas / Moyen / Haut."
 }
