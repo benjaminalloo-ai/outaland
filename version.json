@@ -1,5 +1,5 @@
 {
-  "version": "3.14.0",
-  "updatedAt": "2027-01-01T22:12:00Z",
-  "notes": "Pentes franchissables presque partout (falaises vraiment verticales uniquement), sortie d'eau et nage débloquées, zoom automatique adouci, points de vie (PV) pour le joueur et les villageois, nouveaux animaux réalistes par biome (gentils + carnivores qui attaquent) et peur du feu (feux de camp, torche et villages éclairés)."
+  "version": "3.15.0",
+  "updatedAt": "2027-01-01T22:22:00Z",
+  "notes": "Faune beaucoup plus abondante partout sur la carte (gentils + carnivores) et nouvelle cabane du tailleur de pierre (12 bois + 10 pierres) avec un nouveau personnage IA autonome équipé d'une pioche, bandeau bleu, blocs de pierre et enseigne dédiée."
 }

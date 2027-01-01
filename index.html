@@ -1115,6 +1115,20 @@
                             <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>4</span>
                         </div>
                     </button>
+                    <!-- Cabane du tailleur de pierre : 12 bois + 10 pierres (recrute un tailleur de pierre IA autonome) -->
+                    <button id="craft-stonecutter" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Fabriquer la cabane du tailleur de pierre">
+                        <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                            <polygon points="10.5,3 2,10.5 19,10.5" fill="#707882" stroke="#2A1E1A" stroke-width="1.6" stroke-linejoin="round"/>
+                            <rect x="4" y="10" width="13" height="9.5" rx="1" fill="#8e949c" stroke="#2A1E1A" stroke-width="1.6"/>
+                            <rect x="8" y="13" width="4.5" height="6.5" rx="0.6" fill="#3e4247" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <path d="M18 19.5L21 11" stroke="#7d4a26" stroke-width="2.2" stroke-linecap="round"/>
+                            <path d="M17.5 11.4C19.5 10.2 21.8 10.5 23 12.2" stroke="#cfd6dc" stroke-width="2.2" stroke-linecap="round"/>
+                        </svg>
+                        <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>12</span>
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>10</span>
+                        </div>
+                    </button>
                 </div>
             </div>
         </div>
@@ -4632,33 +4646,40 @@
             // Quelques animaux proches du départ pour donner vie immédiatement à la clairière
             spawnAnimal('rabbit', 8, 5);
             spawnAnimal('rabbit', -6, 14);
+            spawnAnimal('rabbit', 15, -12);
+            spawnAnimal('deer', -22, 18);
+            spawnAnimal('deer', 28, 22);
             spawnAnimal('crab', POND_X + 7.5, POND_Z + 1.5);
+            spawnAnimal('crab', POND_X - 6.8, POND_Z + 3.2);
 
-            // Génération procédurale de la faune (gentils + carnivores) adaptée à chaque biome
+            // Génération procédurale abondante de la faune (gentils + carnivores) dans tous les biomes
             const faunaTargets = [
-                { type: 'rabbit', biome: 'plains', count: 12 },
-                { type: 'deer', biome: 'plains', count: 8 },
-                { type: 'wolf', biome: 'plains', count: 6 },
-                { type: 'crab', biome: 'beach', count: 10 },
-                { type: 'camel', biome: 'desert', count: 8 },
-                { type: 'hyena', biome: 'desert', count: 5 },
-                { type: 'giraffe', biome: 'savanna', count: 8 },
-                { type: 'elephant', biome: 'savanna', count: 6 },
-                { type: 'lion', biome: 'savanna', count: 6 },
-                { type: 'parrot', biome: 'jungle', count: 10 },
-                { type: 'tiger', biome: 'jungle', count: 5 },
-                { type: 'deer', biome: 'mountain', count: 8 },
-                { type: 'bear', biome: 'mountain', count: 5 },
-                { type: 'fox', biome: 'tundra', count: 7 },
-                { type: 'wolf', biome: 'tundra', count: 5 },
-                { type: 'penguin', biome: 'arctic', count: 9 },
-                { type: 'polarbear', biome: 'arctic', count: 5 },
-                { type: 'croc', biome: 'swamp', count: 8 },
-                { type: 'dolphin', biome: 'ocean', count: 9 }
+                { type: 'rabbit', biome: 'plains', count: 34 },
+                { type: 'deer', biome: 'plains', count: 24 },
+                { type: 'fox', biome: 'plains', count: 14 },
+                { type: 'wolf', biome: 'plains', count: 14 },
+                { type: 'bear', biome: 'plains', count: 8 },
+                { type: 'crab', biome: 'beach', count: 28 },
+                { type: 'camel', biome: 'desert', count: 22 },
+                { type: 'hyena', biome: 'desert', count: 14 },
+                { type: 'giraffe', biome: 'savanna', count: 22 },
+                { type: 'elephant', biome: 'savanna', count: 16 },
+                { type: 'lion', biome: 'savanna', count: 14 },
+                { type: 'parrot', biome: 'jungle', count: 28 },
+                { type: 'tiger', biome: 'jungle', count: 14 },
+                { type: 'deer', biome: 'mountain', count: 22 },
+                { type: 'bear', biome: 'mountain', count: 14 },
+                { type: 'wolf', biome: 'mountain', count: 12 },
+                { type: 'fox', biome: 'tundra', count: 20 },
+                { type: 'wolf', biome: 'tundra', count: 14 },
+                { type: 'penguin', biome: 'arctic', count: 26 },
+                { type: 'polarbear', biome: 'arctic', count: 14 },
+                { type: 'croc', biome: 'swamp', count: 20 },
+                { type: 'dolphin', biome: 'ocean', count: 22 }
             ];
             faunaTargets.forEach(ft => {
                 let placed = 0, ftries = 0;
-                while (placed < ft.count && ftries < 900) {
+                while (placed < ft.count && ftries < 1800) {
                     ftries++;
                     const a = Math.random() * Math.PI * 2;
                     const r = ft.biome === 'ocean' ? (2150 + Math.random() * 580) : (60 + Math.random() * 2280);
@@ -6832,6 +6853,7 @@
             const craftCampfireBtn = document.getElementById('craft-campfire');
             const craftCabinBtn = document.getElementById('craft-cabin');
             const craftLumberjackBtn = document.getElementById('craft-lumberjack');
+            const craftStonecutterBtn = document.getElementById('craft-stonecutter');
             const campfires = [];
             const cabins = [];
             const lumberjacks = [];
@@ -6865,15 +6887,45 @@
                 ]
             };
 
-            function buildLumberjackRig() {
+            const STONECUTTER_LINES = {
+                idle: [
+                    'Salut chef ! Besoin de pierre ?',
+                    'Belle journée pour tailler la roche !',
+                    'Je remplis la réserve de cailloux !',
+                    'Ma pioche est prête !'
+                ],
+                walking: [
+                    'En route vers la carrière !',
+                    'J’ai repéré de la bonne roche !',
+                    'Hop, direction la pierre !'
+                ],
+                chopping: [
+                    'Ting ! De la bonne roche !',
+                    'Encore un bloc pour le clan !',
+                    'De la pierre bien solide !',
+                    'Clac ! Un beau morceau de granit !'
+                ],
+                returning: [
+                    'De belles pierres bien lourdes !',
+                    'Je ramène ça au tas de pierre !',
+                    'La carrière donne bien !'
+                ],
+                happy: [
+                    'Belle taille, hein ?',
+                    'Et un bloc de plus pour le clan !'
+                ]
+            };
+
+            function buildLumberjackRig(role) {
+                const isStone = role === 'stonecutter';
                 const root = new THREE.Group();
                 const body = new THREE.Group();
                 root.add(body);
 
-                // Pelage plus clair presque miel (conserve la texture de fourrure si présente)
-                const honeyFurMat = makeToonMat(0xdca74c);
-                const honeyLimbMat = makeToonMat(0xcf963d);
-                const headbandMat = makeToonMat(0x46883f, 'foliage');
+                // Pelage miel (bûcheron) ou gris-brun robuste (tailleur de pierre)
+                const honeyFurMat = makeToonMat(isStone ? 0x9b8f83 : 0xdca74c);
+                const honeyLimbMat = makeToonMat(isStone ? 0x867a6f : 0xcf963d);
+                const headbandMat = makeToonMat(isStone ? 0x3b6ea5 : 0x46883f, 'foliage');
 
                 // Torse poire plus haut et étiré (sans poils ébouriffés sur la tête)
                 const torso = new THREE.Group();
@@ -7020,19 +7072,33 @@
                 const lArm = mkArm(-1);
                 const rArm = mkArm(1);
 
-                // Grande hache de bûcheron tenue solidement dans la main droite
+                // Outil tenu solidement dans la main droite (hache pour bûcheron, pioche pour tailleur de pierre)
                 const axe = new THREE.Group();
                 const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.054, 1.38, 7), makeToonMat(0x8c5530, 'bark'));
                 handle.position.y = 0.36;
                 addOutline(handle, 0.048, true);
                 axe.add(handle);
-                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.48, 0.42), makeToonMat(0xcfd6dc, 'rock'));
-                blade.position.set(0, 0.88, 0.21);
-                addOutline(blade, 0.055, true);
-                axe.add(blade);
-                const edge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.50, 0.09), new THREE.MeshBasicMaterial({ color: 0xf4f7fa }));
-                edge.position.set(0, 0.88, 0.42);
-                axe.add(edge);
+                if (isStone) {
+                    const pickMat = makeToonMat(0xc0c8d0, 'rock');
+                    const pickHead = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 0.96), pickMat);
+                    pickHead.position.set(0, 0.96, 0);
+                    addOutline(pickHead, 0.05, true);
+                    axe.add(pickHead);
+                    [-0.50, 0.50].forEach(pz => {
+                        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.28, 5), pickMat);
+                        tip.rotation.x = pz > 0 ? Math.PI / 2 : -Math.PI / 2;
+                        tip.position.set(0, 0.96, pz + (pz > 0 ? 0.10 : -0.10));
+                        axe.add(tip);
+                    });
+                } else {
+                    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.48, 0.42), makeToonMat(0xcfd6dc, 'rock'));
+                    blade.position.set(0, 0.88, 0.21);
+                    addOutline(blade, 0.055, true);
+                    axe.add(blade);
+                    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.50, 0.09), new THREE.MeshBasicMaterial({ color: 0xf4f7fa }));
+                    edge.position.set(0, 0.88, 0.42);
+                    axe.add(edge);
+                }
                 axe.position.set(0.02, -0.06, 0.12);
                 axe.rotation.set(Math.PI / 2 - 0.18, 0, -0.08);
                 rArm.wrist.add(axe);
@@ -7096,40 +7162,57 @@
                 const lLeg = mkLeg(-1);
                 const rLeg = mkLeg(1);
 
-                // Deux bouts de bois portés devant le torse lors du retour vers la cabane
+                // Deux bouts de bois (bûcheron) ou deux blocs de pierre (tailleur de pierre) portés au retour
                 const carriedLogs = new THREE.Group();
                 carriedLogs.position.set(0, -0.34, 0.50);
-                const logBarkMatA = makeToonMat(0x7c4e2d, 'bark');
-                const logBarkMatB = makeToonMat(0x946039, 'bark');
-                const logEndMat = makeToonMat(0xe6c794, 'ground');
-                const carryGeo = new THREE.CylinderGeometry(0.105, 0.115, 1.08, 8);
-                const capGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.02, 8);
-                [
-                    { y: -0.05, z: 0.0, ry: 0.06, mat: logBarkMatA },
-                    { y: 0.12, z: -0.04, ry: -0.08, mat: logBarkMatB }
-                ].forEach(cfg => {
-                    const lg = new THREE.Group();
-                    lg.position.set(0, cfg.y, cfg.z);
-                    lg.rotation.set(0, cfg.ry, Math.PI / 2);
-                    const cyl = new THREE.Mesh(carryGeo, cfg.mat);
-                    cyl.castShadow = true;
-                    addOutline(cyl, 0.045, true);
-                    lg.add(cyl);
-                    [-0.54, 0.54].forEach(ey => {
-                        const cap = new THREE.Mesh(capGeo, logEndMat);
-                        cap.position.y = ey;
-                        lg.add(cap);
+                if (isStone) {
+                    const stCarryMatA = makeToonMat(0x8e949c, 'rock');
+                    const stCarryMatB = makeToonMat(0x747b84, 'rock');
+                    [
+                        { x: -0.18, y: 0.0, z: 0.02, mat: stCarryMatA, s: 1.0 },
+                        { x: 0.20, y: 0.06, z: -0.02, mat: stCarryMatB, s: 0.92 }
+                    ].forEach(cfg => {
+                        const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24 * cfg.s, 0), cfg.mat);
+                        rk.position.set(cfg.x, cfg.y, cfg.z);
+                        rk.scale.set(1.15, 0.88, 0.95);
+                        rk.castShadow = true;
+                        addOutline(rk, 0.045, true);
+                        carriedLogs.add(rk);
                     });
-                    carriedLogs.add(lg);
-                });
+                } else {
+                    const logBarkMatA = makeToonMat(0x7c4e2d, 'bark');
+                    const logBarkMatB = makeToonMat(0x946039, 'bark');
+                    const logEndMat = makeToonMat(0xe6c794, 'ground');
+                    const carryGeo = new THREE.CylinderGeometry(0.105, 0.115, 1.08, 8);
+                    const capGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.02, 8);
+                    [
+                        { y: -0.05, z: 0.0, ry: 0.06, mat: logBarkMatA },
+                        { y: 0.12, z: -0.04, ry: -0.08, mat: logBarkMatB }
+                    ].forEach(cfg => {
+                        const lg = new THREE.Group();
+                        lg.position.set(0, cfg.y, cfg.z);
+                        lg.rotation.set(0, cfg.ry, Math.PI / 2);
+                        const cyl = new THREE.Mesh(carryGeo, cfg.mat);
+                        cyl.castShadow = true;
+                        addOutline(cyl, 0.045, true);
+                        lg.add(cyl);
+                        [-0.54, 0.54].forEach(ey => {
+                            const cap = new THREE.Mesh(capGeo, logEndMat);
+                            cap.position.y = ey;
+                            lg.add(cap);
+                        });
+                        carriedLogs.add(lg);
+                    });
+                }
                 carriedLogs.visible = false;
                 torso.add(carriedLogs);
 
                 return { root, body, torso, lArm, rArm, lLeg, rLeg, smile, axe, carriedLogs, lids };
             }
 
-            function spawnLumberjack(x, z, homeCabin) {
-                const rig = buildLumberjackRig();
+            function spawnLumberjack(x, z, homeCabin, role) {
+                const npcRole = role === 'stonecutter' ? 'stonecutter' : 'lumberjack';
+                const rig = buildLumberjackRig(npcRole);
                 const y = getRenderedGroundY(x, z) + PLAYER_FOOT_OFFSET;
                 rig.root.position.set(x, y, z);
                 scene.add(rig.root);
@@ -7162,6 +7245,7 @@
                 rig.root.add(hpBarGroup);
 
                 const lj = {
+                    role: npcRole,
                     rig,
                     x, y, z,
                     rotY: homeCabin ? homeCabin.rotY : 0,
@@ -7173,11 +7257,11 @@
                     stateTimer: 1.5,
                     targetTree: null,
                     chopProgress: 0,
-                    woodTimer: 0, // 3 bois / minute => 1 bois toutes les 20 s de coupe
+                    woodTimer: 0, // 3 ressources / minute => +1 toutes les 20 s
                     chopDuration: 20.0,
                     animTime: 0,
                     happyTimer: 1.2,
-                    talkLine: LUMBERJACK_LINES.idle[0],
+                    talkLine: (npcRole === 'stonecutter' ? STONECUTTER_LINES : LUMBERJACK_LINES).idle[0],
                     talkTimer: 0,
                     hp: 100,
                     maxHp: 100,
@@ -7529,14 +7613,27 @@
                             let bestD = 95;
                             const refX = home ? home.x : lj.x;
                             const refZ = home ? home.z : lj.z;
-                            for (let t = 0; t < trees.length; t++) {
-                                const tr = trees[t];
-                                if (tr.chopped) continue;
-                                if (lj.skipTrees && lj.skipTrees.has(tr)) continue;
-                                const d = Math.hypot(tr.x - refX, tr.z - refZ);
-                                if (d < bestD && d > 2.5) {
-                                    bestD = d;
-                                    best = tr;
+                            if (lj.role === 'stonecutter') {
+                                for (let m = 0; m < mines.length; m++) {
+                                    const mn = mines[m];
+                                    if (lj.skipTrees && lj.skipTrees.has(mn)) continue;
+                                    const d = Math.hypot(mn.x - refX, mn.z - refZ);
+                                    const score = mn.type === 'stone' ? d : d + 12;
+                                    if (score < bestD && d > 2.5) {
+                                        bestD = score;
+                                        best = mn;
+                                    }
+                                }
+                            } else {
+                                for (let t = 0; t < trees.length; t++) {
+                                    const tr = trees[t];
+                                    if (tr.chopped) continue;
+                                    if (lj.skipTrees && lj.skipTrees.has(tr)) continue;
+                                    const d = Math.hypot(tr.x - refX, tr.z - refZ);
+                                    if (d < bestD && d > 2.5) {
+                                        bestD = d;
+                                        best = tr;
+                                    }
                                 }
                             }
                             if (best) {
@@ -7548,7 +7645,7 @@
                             }
                         }
                     } else if (lj.state === 'walking') {
-                        if (!lj.targetTree || lj.targetTree.chopped) {
+                        if (!lj.targetTree || (lj.role !== 'stonecutter' && lj.targetTree.chopped)) {
                             lj.targetTree = null;
                             lj.state = 'idle';
                             lj.stateTimer = 1.0;
@@ -7566,7 +7663,7 @@
                         }
                     } else if (lj.state === 'chopping') {
                         const tr = lj.targetTree;
-                        if (!tr || tr.chopped) {
+                        if (!tr || (lj.role !== 'stonecutter' && tr.chopped)) {
                             lj.targetTree = null;
                             lj.state = 'idle';
                             lj.stateTimer = 1.0;
@@ -7580,7 +7677,11 @@
                             lj.animTime += dt * 7.8;
                             const swing = Math.sin(lj.animTime);
                             if (prevSwingLj < 0 && swing >= 0 && pd < 24) {
-                                playWoodChopSound(Math.max(0.08, (1 - pd / 24) * 0.65));
+                                if (lj.role === 'stonecutter' && typeof playMineSound === 'function') {
+                                    playMineSound(Math.max(0.08, (1 - pd / 24) * 0.65));
+                                } else {
+                                    playWoodChopSound(Math.max(0.08, (1 - pd / 24) * 0.65));
+                                }
                             }
                             r.rArm.shoulder.rotation.x = -1.45;
                             r.lArm.shoulder.rotation.x = -1.45;
@@ -7589,17 +7690,18 @@
                             r.rArm.elbow.rotation.x = -0.35;
                             r.lArm.elbow.rotation.x = -0.4;
                             r.torso.rotation.y = swing * 0.35;
-                            // Secoue légèrement l'arbre sans jamais le faire disparaître
-                            tr.group.rotation.z = Math.sin(lj.animTime * 2) * 0.028;
+                            // Secoue légèrement l'arbre ou le rocher sans jamais le faire disparaître
+                            if (tr.group) tr.group.rotation.z = Math.sin(lj.animTime * 2) * (lj.role === 'stonecutter' ? 0.016 : 0.028);
 
-                            // 3 bois par minute => +1 bois toutes les 20 secondes de coupe
+                            // 3 ressources par minute => +1 toutes les 20 secondes de travail
                             if (lj.woodTimer >= 20.0) {
                                 lj.woodTimer -= 20.0;
                                 if (!DEV_UNLIMITED_RESOURCES) {
-                                    woodCount += 1;
+                                    if (lj.role === 'stonecutter') stoneCount += 1;
+                                    else woodCount += 1;
                                     updateInventoryUI();
                                 }
-                                tr.group.rotation.z = 0;
+                                if (tr.group) tr.group.rotation.z = 0;
                                 spawnDust(tr.x, getHeight(tr.x, tr.z) + 0.5, tr.z, 1.15);
                                 lj.happyTimer = 1.8;
                                 lj.state = 'returning';
@@ -7690,7 +7792,8 @@
                     lj.talkTimer -= dt;
                     if (lj.talkTimer <= 0) {
                         lj.talkTimer = 4.2 + Math.random() * 2.0;
-                        const pool = lj.happyTimer > 0 ? LUMBERJACK_LINES.happy : (LUMBERJACK_LINES[lj.state] || LUMBERJACK_LINES.idle);
+                        const roleLines = lj.role === 'stonecutter' ? STONECUTTER_LINES : LUMBERJACK_LINES;
+                        const pool = lj.happyTimer > 0 ? roleLines.happy : (roleLines[lj.state] || roleLines.idle);
                         lj.talkLine = pool[Math.floor(Math.random() * pool.length)];
                     }
                 }
@@ -7876,7 +7979,7 @@
                 return maxY + 0.34;
             }
 
-            function spawnCabin(x, z, rotY, animateBuild, isLumberjack) {
+            function spawnCabin(x, z, rotY, animateBuild, isLumberjack, isStonecutter) {
                 const rY = rotY || 0;
                 const cy = getCabinFloorY(x, z, rY);
                 const g = new THREE.Group();
@@ -8470,6 +8573,133 @@
                     registerPart(wallParts, signGroup, 1.98, 0.5);
                 }
 
+                // Décor spécifique de la cabane du tailleur de pierre : tas de pierres, bloc taillé et enseigne pioche
+                if (isStonecutter) {
+                    const sampleGround = (lx, lz) => getPlacementGroundY(
+                        x + lx * cosR + lz * sinR,
+                        z - lx * sinR + lz * cosR
+                    );
+
+                    const stoneMatA = makeToonMat(0x8e949c, 'rock');
+                    const stoneMatB = makeToonMat(0x737982, 'rock');
+                    const stoneMatC = makeToonMat(0xa5abb3, 'rock');
+                    const stMats = [stoneMatA, stoneMatB, stoneMatC];
+
+                    // Tas de pierres ancré au sol
+                    const stonePile = new THREE.Group();
+                    const stMinY = Math.min(
+                        sampleGround(-1.65, 3.35),
+                        sampleGround(-2.15, 3.35),
+                        sampleGround(-1.15, 3.35)
+                    );
+                    const stLocalY = (stMinY - 0.02) - cy;
+                    stonePile.position.set(-1.65, stLocalY, 3.35);
+                    [
+                        [-0.30, 0.20, 0.0, 0.28], [0.05, 0.22, 0.08, 0.30], [0.38, 0.18, -0.05, 0.25],
+                        [-0.14, 0.46, 0.02, 0.26], [0.22, 0.44, -0.04, 0.24],
+                        [0.02, 0.68, 0.0, 0.22]
+                    ].forEach((sp, si) => {
+                        const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(sp[3], 0), stMats[si % stMats.length]);
+                        rk.position.set(sp[0], sp[1], sp[2]);
+                        rk.scale.set(1.12, 0.85, 0.96);
+                        addOutline(rk, 0.035, true);
+                        stonePile.add(rk);
+                    });
+                    g.add(stonePile);
+                    registerPart(deckParts, stonePile, stLocalY, -0.4);
+
+                    // Bloc de taille en granit ancré au sol
+                    const blockCenterY = sampleGround(1.85, 3.15);
+                    const blockMinY = Math.min(
+                        blockCenterY,
+                        sampleGround(1.45, 3.15),
+                        sampleGround(2.25, 3.15),
+                        sampleGround(1.85, 2.75),
+                        sampleGround(1.85, 3.55)
+                    );
+                    const blockTopY = blockCenterY + 0.62;
+                    const blockBotY = blockMinY - 0.14;
+                    const blockH = Math.max(0.62, blockTopY - blockBotY);
+                    const blockLocalY = (blockTopY + blockBotY) * 0.5 - cy;
+                    const block = new THREE.Mesh(new THREE.BoxGeometry(0.82, blockH, 0.72), stoneMatB);
+                    block.position.set(1.85, blockLocalY, 3.15);
+                    addOutline(block, 0.035, true);
+                    g.add(block);
+                    registerPart(deckParts, block, blockLocalY, -0.3);
+
+                    // Enseigne suspendue par deux cordes avec une pioche dessinée dessus
+                    const signGroup = new THREE.Group();
+                    signGroup.position.set(-1.58, 1.98, 2.22);
+
+                    const signCanvas = document.createElement('canvas');
+                    signCanvas.width = 512;
+                    signCanvas.height = 320;
+                    const sctx = signCanvas.getContext('2d');
+                    sctx.fillStyle = '#9aa2ab';
+                    sctx.fillRect(0, 0, 512, 320);
+                    sctx.strokeStyle = '#5c636b';
+                    sctx.lineWidth = 4;
+                    for (let i = 0; i < 6; i++) {
+                        sctx.beginPath();
+                        sctx.moveTo(0, 48 + i * 48);
+                        sctx.lineTo(512, 48 + i * 48);
+                        sctx.stroke();
+                    }
+                    sctx.strokeStyle = '#2A1E1A';
+                    sctx.lineWidth = 22;
+                    sctx.strokeRect(11, 11, 490, 298);
+
+                    // Dessin de la pioche
+                    sctx.save();
+                    sctx.translate(256, 175);
+                    sctx.rotate(-0.42);
+                    // Manche
+                    sctx.fillStyle = '#7d4a26';
+                    sctx.strokeStyle = '#2A1E1A';
+                    sctx.lineWidth = 11;
+                    sctx.beginPath();
+                    sctx.roundRect(-14, -92, 28, 198, 10);
+                    sctx.fill();
+                    sctx.stroke();
+                    // Tête courbée de pioche
+                    sctx.fillStyle = '#dce3ea';
+                    sctx.beginPath();
+                    sctx.moveTo(-98, -58);
+                    sctx.quadraticCurveTo(0, -118, 98, -58);
+                    sctx.lineTo(86, -34);
+                    sctx.quadraticCurveTo(0, -82, -86, -34);
+                    sctx.closePath();
+                    sctx.fill();
+                    sctx.stroke();
+                    sctx.restore();
+
+                    const signTex = new THREE.CanvasTexture(signCanvas);
+                    signTex.needsUpdate = true;
+                    const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+                    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.56, 0.06), [
+                        stoneMatB, stoneMatB, stoneMatB, stoneMatB, signMat, signMat
+                    ]);
+                    addOutline(signBoard, 0.04, true);
+                    signGroup.add(signBoard);
+
+                    const signRopeMat = makeToonMat(0xd1b16d, 'ground');
+                    const ropeGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.62, 6);
+                    const knotGeo = new THREE.SphereGeometry(0.04, 7, 6);
+                    [-0.31, 0.31].forEach(rx => {
+                        const rope = new THREE.Mesh(ropeGeo, signRopeMat);
+                        rope.position.set(rx, 0.50, 0.0);
+                        addOutline(rope, 0.06, false);
+                        signGroup.add(rope);
+                        const knot = new THREE.Mesh(knotGeo, signRopeMat);
+                        knot.position.set(rx, 0.22, 0.042);
+                        addOutline(knot, 0.06, false);
+                        signGroup.add(knot);
+                    });
+
+                    g.add(signGroup);
+                    registerPart(wallParts, signGroup, 1.98, 0.5);
+                }
+
                 scene.add(g);
                 cabins.push({
                     group: g,
@@ -8491,6 +8721,7 @@
                     torchGroundGlow,
                     phase: Math.random() * 10,
                     isLumberjack: !!isLumberjack,
+                    isStonecutter: !!isStonecutter,
                     spawnedNpc: !animateBuild,
                     buildProgress: animateBuild ? 0 : 1,
                     buildDuration: 4.0,
@@ -8501,7 +8732,7 @@
             function enterPlacementMode(kind) {
                 if (placementActive) return;
                 placementKind = kind || 'campfire';
-                const isCabinKind = placementKind === 'cabin' || placementKind === 'lumberjack';
+                const isCabinKind = placementKind === 'cabin' || placementKind === 'lumberjack' || placementKind === 'stonecutter';
 
                 if (!DEV_UNLIMITED_RESOURCES) {
                     if (placementKind === 'campfire') {
@@ -8512,6 +8743,9 @@
                     } else if (placementKind === 'lumberjack') {
                         woodCount -= 14;
                         stoneCount -= 4;
+                    } else if (placementKind === 'stonecutter') {
+                        woodCount -= 12;
+                        stoneCount -= 10;
                     }
                     updateInventoryUI();
                 }
@@ -8575,9 +8809,11 @@
                 placementActive = true;
                 updatePlacementFeedback();
                 showToast(
-                    placementKind === 'lumberjack'
-                        ? 'Place la cabane du bûcheron'
-                        : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp')
+                    placementKind === 'stonecutter'
+                        ? 'Place la cabane du tailleur de pierre'
+                        : (placementKind === 'lumberjack'
+                            ? 'Place la cabane du bûcheron'
+                            : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp'))
                 );
             }
 
@@ -8678,13 +8914,18 @@
                 }
 
                 if (confirmed) {
-                    if (kind === 'lumberjack') {
-                        spawnCabin(placementPos.x, placementPos.z, placementRotY, true, true);
+                    if (kind === 'stonecutter') {
+                        spawnCabin(placementPos.x, placementPos.z, placementRotY, true, false, true);
+                        if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('stonecutter', placementPos.x, placementPos.z, placementRotY);
+                        happyTimer = 1.4;
+                        showToast('Construction de la cabane du tailleur de pierre…');
+                    } else if (kind === 'lumberjack') {
+                        spawnCabin(placementPos.x, placementPos.z, placementRotY, true, true, false);
                         if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('lumberjack', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 1.4;
                         showToast('Construction de la cabane du bûcheron…');
                     } else if (kind === 'cabin') {
-                        spawnCabin(placementPos.x, placementPos.z, placementRotY, true, false);
+                        spawnCabin(placementPos.x, placementPos.z, placementRotY, true, false, false);
                         if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('cabin', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 1.4;
                         showToast('Construction de la cabane…');
@@ -8695,7 +8936,10 @@
                         showToast('Construction du feu de camp…');
                     }
                 } else if (!skipRefund && !DEV_UNLIMITED_RESOURCES) {
-                    if (kind === 'lumberjack') {
+                    if (kind === 'stonecutter') {
+                        woodCount += 12;
+                        stoneCount += 10;
+                    } else if (kind === 'lumberjack') {
                         woodCount += 14;
                         stoneCount += 4;
                     } else if (kind === 'cabin') {
@@ -9035,6 +9279,7 @@
                 const canCampfire = DEV_UNLIMITED_RESOURCES || (woodCount >= 4 && stoneCount >= 6);
                 const canCabin = DEV_UNLIMITED_RESOURCES || woodCount >= 12;
                 const canLumberjack = DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 4);
+                const canStonecutter = DEV_UNLIMITED_RESOURCES || (woodCount >= 12 && stoneCount >= 10);
                 const applyState = (btn, can, owned) => {
                     if (!btn) return;
                     btn.disabled = !can;
@@ -9050,6 +9295,7 @@
                 applyState(craftCampfireBtn, canCampfire, false);
                 applyState(craftCabinBtn, canCabin, false);
                 applyState(craftLumberjackBtn, canLumberjack, false);
+                applyState(craftStonecutterBtn, canStonecutter, false);
             }
 
             function updateInventoryUI() {
@@ -9164,6 +9410,9 @@
                 } else if (kind === 'lumberjack' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 4))) {
                     enterPlacementMode('lumberjack');
                     return;
+                } else if (kind === 'stonecutter' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 12 && stoneCount >= 10))) {
+                    enterPlacementMode('stonecutter');
+                    return;
                 } else {
                     return;
                 }
@@ -9179,6 +9428,7 @@
             if (craftCampfireBtn) craftCampfireBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('campfire'); });
             if (craftCabinBtn) craftCabinBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('cabin'); });
             if (craftLumberjackBtn) craftLumberjackBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('lumberjack'); });
+            if (craftStonecutterBtn) craftStonecutterBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('stonecutter'); });
             updateInventoryUI();
 
             document.getElementById('btn-continue').addEventListener('click', () => {
@@ -10379,7 +10629,7 @@
                     }
                     placementGhost.position.set(
                         placementPos.x,
-                        (placementKind === 'cabin' || placementKind === 'lumberjack')
+                        (placementKind === 'cabin' || placementKind === 'lumberjack' || placementKind === 'stonecutter')
                             ? getCabinFloorY(placementPos.x, placementPos.z, placementRotY)
                             : getPlacementGroundY(placementPos.x, placementPos.z),
                         placementPos.z
@@ -11525,7 +11775,8 @@
                             x: Number(cb.x.toFixed(2)),
                             z: Number(cb.z.toFixed(2)),
                             rotY: Number((cb.rotY || 0).toFixed(3)),
-                            isLumberjack: !!cb.isLumberjack
+                            isLumberjack: !!cb.isLumberjack,
+                            isStonecutter: !!cb.isStonecutter
                         }))
                     };
                     localStorage.setItem(SAVE_GAME_KEY, JSON.stringify(payload));
@@ -11603,11 +11854,12 @@
                             const cbData = data.cabins[i];
                             if (cbData && Number.isFinite(cbData.x) && Number.isFinite(cbData.z)) {
                                 const isLj = !!cbData.isLumberjack;
-                                spawnCabin(cbData.x, cbData.z, Number.isFinite(cbData.rotY) ? cbData.rotY : 0, false, isLj);
-                                if (isLj && cabins.length > 0) {
+                                const isSc = !!cbData.isStonecutter;
+                                spawnCabin(cbData.x, cbData.z, Number.isFinite(cbData.rotY) ? cbData.rotY : 0, false, isLj, isSc);
+                                if ((isLj || isSc) && cabins.length > 0) {
                                     const cb = cabins[cabins.length - 1];
                                     const npcPos = cabinLocalToWorld(cb, 0, 3.85);
-                                    spawnLumberjack(npcPos.x, npcPos.z, cb);
+                                    spawnLumberjack(npcPos.x, npcPos.z, cb, isSc ? 'stonecutter' : 'lumberjack');
                                 }
                             }
                         }
@@ -12027,10 +12279,12 @@
             function mpApplyBuild(msg) {
                 if (!msg || !msg.bid || mpState.seenBuilds.has(msg.bid)) return;
                 mpState.seenBuilds.add(msg.bid);
-                if (msg.kind === 'lumberjack') {
-                    spawnCabin(msg.x, msg.z, msg.rotY || 0, true, true);
+                if (msg.kind === 'stonecutter') {
+                    spawnCabin(msg.x, msg.z, msg.rotY || 0, true, false, true);
+                } else if (msg.kind === 'lumberjack') {
+                    spawnCabin(msg.x, msg.z, msg.rotY || 0, true, true, false);
                 } else if (msg.kind === 'cabin') {
-                    spawnCabin(msg.x, msg.z, msg.rotY || 0, true, false);
+                    spawnCabin(msg.x, msg.z, msg.rotY || 0, true, false, false);
                 } else if (msg.kind === 'campfire') {
                     spawnCampfire(msg.x, msg.z, msg.rotY || 0, true);
                 }
@@ -12115,11 +12369,12 @@
                         msg.cabins.forEach(cbData => {
                             if (cbData && Number.isFinite(cbData.x) && Number.isFinite(cbData.z)) {
                                 const isLj = !!cbData.isLumberjack;
-                                spawnCabin(cbData.x, cbData.z, cbData.rotY || 0, false, isLj);
-                                if (isLj && cabins.length > 0) {
+                                const isSc = !!cbData.isStonecutter;
+                                spawnCabin(cbData.x, cbData.z, cbData.rotY || 0, false, isLj, isSc);
+                                if ((isLj || isSc) && cabins.length > 0) {
                                     const cb = cabins[cabins.length - 1];
                                     const npcPos = cabinLocalToWorld(cb, 0, 3.85);
-                                    spawnLumberjack(npcPos.x, npcPos.z, cb);
+                                    spawnLumberjack(npcPos.x, npcPos.z, cb, isSc ? 'stonecutter' : 'lumberjack');
                                 }
                             }
                         });
@@ -12321,7 +12576,7 @@
                                 type: 'world_sync',
                                 dayTime,
                                 campfires: campfires.map(cf => ({ x: cf.x, z: cf.z, rotY: cf.rotY || 0 })),
-                                cabins: cabins.map(cb => ({ x: cb.x, z: cb.z, rotY: cb.rotY || 0, isLumberjack: !!cb.isLumberjack }))
+                                cabins: cabins.map(cb => ({ x: cb.x, z: cb.z, rotY: cb.rotY || 0, isLumberjack: !!cb.isLumberjack, isStonecutter: !!cb.isStonecutter }))
                             });
                         } catch (_) {}
                         mpSendMyState();
@@ -13768,10 +14023,15 @@
                             if (cb.torchGroundGlow) cb.torchGroundGlow.material.opacity = 0.30 * bedEase;
                             if (cb.buildProgress >= 1 && !cb.buildNotified) {
                                 cb.buildNotified = true;
-                                if (cb.isLumberjack && !cb.spawnedNpc) {
+                                if (cb.isStonecutter && !cb.spawnedNpc) {
                                     cb.spawnedNpc = true;
                                     const npcPos = cabinLocalToWorld(cb, 0, 3.85);
-                                    spawnLumberjack(npcPos.x, npcPos.z, cb);
+                                    spawnLumberjack(npcPos.x, npcPos.z, cb, 'stonecutter');
+                                    showToast('Un tailleur de pierre rejoint le clan !');
+                                } else if (cb.isLumberjack && !cb.spawnedNpc) {
+                                    cb.spawnedNpc = true;
+                                    const npcPos = cabinLocalToWorld(cb, 0, 3.85);
+                                    spawnLumberjack(npcPos.x, npcPos.z, cb, 'lumberjack');
                                     showToast('Un bûcheron rejoint le clan !');
                                 } else {
                                     showToast('Cabane construite ! Approche-toi pour entrer.');
