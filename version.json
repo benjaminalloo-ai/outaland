@@ -1,5 +1,5 @@
 {
-  "version": "3.1.0",
-  "updatedAt": "2027-01-01T06:44:00Z",
-  "notes": "Panneau Fabriquer séparé en deux onglets distincts : Objets (outils, armes, flambeau, feu de camp) et Maisons (cabane en bois, cabane du bûcheron)."
+  "version": "3.1.1",
+  "updatedAt": "2027-01-01T06:46:00Z",
+  "notes": "Les marches des cabanes (joueur et bûcheron) sont désormais solides : le personnage et les bûcherons montent et descendent dessus sans passer à travers."
 }
