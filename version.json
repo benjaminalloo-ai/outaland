@@ -1,5 +1,5 @@
 {
-  "version": "3.1.1",
-  "updatedAt": "2027-01-01T06:46:00Z",
-  "notes": "Les marches des cabanes (joueur et bûcheron) sont désormais solides : le personnage et les bûcherons montent et descendent dessus sans passer à travers."
+  "version": "3.1.2",
+  "updatedAt": "2027-01-01T06:48:00Z",
+  "notes": "Panneau Fabriquer plus compact en mode paysage et affiché par-dessus les autres boutons en mode portrait (avec bouton de fermeture)."
 }

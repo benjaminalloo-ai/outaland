@@ -248,28 +248,54 @@
                 font-size: 1.45rem;
             }
             #craft-panel {
-                padding: 8px 10px !important;
-                gap: 8px !important;
-                border-radius: 20px !important;
-                max-width: calc(100vw - 270px) !important;
-            }
-            #craft-panel > button {
                 padding: 6px 10px !important;
-                gap: 4px !important;
-                border-radius: 14px !important;
-                border-width: 2.5px !important;
+                gap: 6px !important;
+                border-radius: 16px !important;
+                max-width: calc(100vw - 260px) !important;
+                max-height: calc(100vh - 24px) !important;
+                overflow-y: auto !important;
             }
-            #craft-panel > button > svg {
-                width: 36px !important;
-                height: 36px !important;
-            }
-            #craft-panel > button > div {
-                font-size: 1rem !important;
+            #craft-panel [role="tablist"] {
                 gap: 6px !important;
             }
-            #craft-panel > button > div svg {
-                width: 16px !important;
-                height: 16px !important;
+            #craft-panel [role="tab"] {
+                padding: 4px 12px !important;
+                font-size: 0.92rem !important;
+                border-width: 2px !important;
+                box-shadow: 0 2px 0 #2A1E1A !important;
+            }
+            #craft-close {
+                width: 30px !important;
+                height: 30px !important;
+                font-size: 0.95rem !important;
+                border-width: 2px !important;
+                box-shadow: 0 2px 0 #2A1E1A !important;
+            }
+            #craft-section-objects,
+            #craft-section-houses {
+                gap: 6px !important;
+            }
+            #craft-section-objects > button,
+            #craft-section-houses > button {
+                padding: 5px 8px !important;
+                gap: 3px !important;
+                border-radius: 12px !important;
+                border-width: 2px !important;
+            }
+            #craft-section-objects > button > svg,
+            #craft-section-houses > button > svg {
+                width: 32px !important;
+                height: 32px !important;
+            }
+            #craft-section-objects > button > div,
+            #craft-section-houses > button > div {
+                font-size: 0.9rem !important;
+                gap: 5px !important;
+            }
+            #craft-section-objects > button > div svg,
+            #craft-section-houses > button > div svg {
+                width: 14px !important;
+                height: 14px !important;
             }
             #btn-tool-swap {
                 width: clamp(50px, 14vh, 66px) !important;
@@ -402,6 +428,57 @@
             }
             #error-text {
                 font-size: 0.8rem;
+            }
+        }
+
+        /* Mode portrait : la fenêtre Fabriquer passe par-dessus les autres boutons */
+        @media (orientation: portrait) {
+            #inventory-wrap.craft-open,
+            #inventory-wrap:has(#craft-panel:not(.hidden)) {
+                z-index: 60 !important;
+            }
+            #craft-panel {
+                position: fixed !important;
+                left: max(12px, env(safe-area-inset-left)) !important;
+                right: max(12px, env(safe-area-inset-right)) !important;
+                top: max(12px, env(safe-area-inset-top)) !important;
+                width: auto !important;
+                max-width: none !important;
+                max-height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+                overflow-y: auto !important;
+                z-index: 60 !important;
+                padding: 14px !important;
+                gap: 12px !important;
+                border-radius: 24px !important;
+                box-shadow: 0 18px 42px rgba(20, 12, 8, 0.55) !important;
+            }
+            #craft-section-objects:not(.hidden) {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 10px !important;
+            }
+            #craft-section-houses:not(.hidden) {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 10px !important;
+            }
+            #craft-section-objects > button,
+            #craft-section-houses > button {
+                width: 100% !important;
+                padding: 10px 6px !important;
+                gap: 6px !important;
+            }
+            #craft-section-objects > button > svg,
+            #craft-section-houses > button > svg {
+                width: 48px !important;
+                height: 48px !important;
+            }
+            #craft-section-objects > button > div,
+            #craft-section-houses > button > div {
+                font-size: 1.15rem !important;
+                gap: 6px !important;
+                flex-wrap: wrap !important;
+                justify-content: center !important;
             }
         }
     </style>
@@ -712,6 +789,9 @@
                     </button>
                     <button id="craft-tab-houses" type="button" role="tab" aria-selected="false" class="font-cartoon px-5 py-2 rounded-full bg-[#2A1E1A]/60 text-amber-50 border-[3px] border-[#DFC48C] font-bold text-xl sm:text-2xl shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 transition cursor-pointer">
                         Maisons
+                    </button>
+                    <button id="craft-close" type="button" class="ml-auto font-cartoon w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#8c322a]/90 text-amber-50 border-[3px] border-[#f3b5a8] font-bold text-lg sm:text-xl flex items-center justify-center shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 transition cursor-pointer shrink-0" aria-label="Fermer Fabriquer" title="Fermer">
+                        ✕
                     </button>
                 </div>
 
@@ -7014,6 +7094,8 @@
 
                 if (craftPanel) {
                     craftPanel.classList.add('hidden');
+                    const invWrapEl = document.getElementById('inventory-wrap');
+                    if (invWrapEl) invWrapEl.classList.remove('craft-open');
                     if (craftBtn) { craftBtn.classList.remove('active'); craftBtn.setAttribute('aria-expanded', 'false'); }
                 }
 
@@ -7556,6 +7638,8 @@
                 if (fb) fb.textContent = DEV_UNLIMITED_RESOURCES ? '∞' : String(fiberCount);
                 updateCraftUI();
             }
+            const invWrap = document.getElementById('inventory-wrap');
+            const craftCloseBtn = document.getElementById('craft-close');
             if (invBtn && invPanel) {
                 invBtn.addEventListener('pointerdown', e => e.stopPropagation());
                 invPanel.addEventListener('pointerdown', e => e.stopPropagation());
@@ -7566,6 +7650,7 @@
                     invBtn.setAttribute('aria-expanded', String(open));
                     if (open && craftPanel) {
                         craftPanel.classList.add('hidden');
+                        if (invWrap) invWrap.classList.remove('craft-open');
                         if (craftBtn) { craftBtn.classList.remove('active'); craftBtn.setAttribute('aria-expanded', 'false'); }
                     }
                 });
@@ -7576,6 +7661,7 @@
                 craftBtn.addEventListener('click', e => {
                     e.stopPropagation();
                     const open = craftPanel.classList.toggle('hidden') === false;
+                    if (invWrap) invWrap.classList.toggle('craft-open', open);
                     craftBtn.classList.toggle('active', open);
                     craftBtn.setAttribute('aria-expanded', String(open));
                     if (open && invPanel) {
@@ -7583,6 +7669,15 @@
                         if (invBtn) { invBtn.classList.remove('active'); invBtn.setAttribute('aria-expanded', 'false'); }
                     }
                     updateCraftUI();
+                });
+            }
+            if (craftCloseBtn && craftPanel) {
+                craftCloseBtn.addEventListener('pointerdown', e => e.stopPropagation());
+                craftCloseBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    craftPanel.classList.add('hidden');
+                    if (invWrap) invWrap.classList.remove('craft-open');
+                    if (craftBtn) { craftBtn.classList.remove('active'); craftBtn.setAttribute('aria-expanded', 'false'); }
                 });
             }
             const craftTabObjects = document.getElementById('craft-tab-objects');
