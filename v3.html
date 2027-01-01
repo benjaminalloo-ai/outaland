@@ -1119,9 +1119,9 @@
             const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.25, 7500);
             const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
             const QUALITY_PRESETS = {
-                eco:   { dpr: 1.25, aniso: 1, shadowSize: 1024, shadowExtent: 38, shadowRadius: 3.0 },
-                high:  { dpr: 2.0,  aniso: 4, shadowSize: 2048, shadowExtent: 28, shadowRadius: 4.0 },
-                ultra: { dpr: 2.5,  aniso: 8, shadowSize: 4096, shadowExtent: 26, shadowRadius: 4.4 }
+                eco:   { dpr: 1.25, aniso: 1, shadowSize: 1024, shadowExtent: 38, shadowRadius: 3.0, grassCount: 3000 },
+                high:  { dpr: 2.0,  aniso: 4, shadowSize: 2048, shadowExtent: 28, shadowRadius: 4.0, grassCount: 6800 },
+                ultra: { dpr: 2.5,  aniso: 8, shadowSize: 4096, shadowExtent: 26, shadowRadius: 4.4, grassCount: 10000 }
             };
             const QUALITY_KEY = 'outaland_v3_quality';
             let currentQuality = 'high';
@@ -4565,6 +4565,228 @@
                 scene.add(rg);
                 grassTufts.push({ group: rg, phase: Math.random() * Math.PI * 2 });
             }
+
+            // =================================================================
+            // HERBE NATURELLE INSTANCIÉE GPU (JUSQU'À 10 000 BRINS, 1 DRAW CALL)
+            // =================================================================
+            const MAX_GRASS_BLADES = 10000;
+            const GRASS_RING_RADIUS = 50.0;
+            let grassCenterX = 99999, grassCenterZ = 99999;
+
+            const grassGeo = new THREE.InstancedBufferGeometry();
+            // Brin courbé effilé à 3 segments (7 sommets, 5 triangles)
+            const bladePos = new Float32Array([
+                -0.055, 0.00, 0.00,   0.055, 0.00, 0.00,
+                -0.044, 0.34, 0.015,  0.044, 0.34, 0.015,
+                -0.026, 0.70, 0.055,  0.026, 0.70, 0.055,
+                 0.000, 1.00, 0.12
+            ]);
+            const bladeUv = new Float32Array([
+                0, 0,  1, 0,
+                0, 0.34,  1, 0.34,
+                0, 0.70,  1, 0.70,
+                0.5, 1.0
+            ]);
+            const bladeIdx = [
+                0, 1, 2,  1, 3, 2,
+                2, 3, 4,  3, 5, 4,
+                4, 5, 6
+            ];
+            grassGeo.setAttribute('position', new THREE.BufferAttribute(bladePos, 3));
+            grassGeo.setAttribute('uv', new THREE.BufferAttribute(bladeUv, 2));
+            grassGeo.setIndex(bladeIdx);
+
+            const grassOffsets = new Float32Array(MAX_GRASS_BLADES * 3);
+            const grassParams = new Float32Array(MAX_GRASS_BLADES * 4);
+            const grassColors = new Float32Array(MAX_GRASS_BLADES * 3);
+            const grassOffsetAttr = new THREE.InstancedBufferAttribute(grassOffsets, 3);
+            const grassParamAttr = new THREE.InstancedBufferAttribute(grassParams, 4);
+            const grassColorAttr = new THREE.InstancedBufferAttribute(grassColors, 3);
+            grassGeo.setAttribute('aOffset', grassOffsetAttr);
+            grassGeo.setAttribute('aParams', grassParamAttr);
+            grassGeo.setAttribute('aColor', grassColorAttr);
+            grassGeo.instanceCount = activePreset.grassCount || 6800;
+
+            const grassUniforms = {
+                uTime: { value: 0 },
+                uPlayerPos: { value: new THREE.Vector3(0, 0, 0) },
+                uSunDir: { value: sunLight.position.clone().normalize() },
+                uSunColor: { value: new THREE.Color(0xffe8c2) },
+                uFogColor: { value: scene.fog.color.clone() },
+                uFogDensity: { value: scene.fog.density },
+                uFadeStart: { value: GRASS_RING_RADIUS * 0.62 },
+                uFadeEnd: { value: GRASS_RING_RADIUS * 0.96 }
+            };
+
+            const instancedGrassMat = new THREE.ShaderMaterial({
+                uniforms: grassUniforms,
+                side: THREE.DoubleSide,
+                vertexShader: `
+                    attribute vec3 aOffset;
+                    attribute vec4 aParams; // height, width, yaw, phase
+                    attribute vec3 aColor;
+                    uniform float uTime;
+                    uniform vec3 uPlayerPos;
+                    uniform float uFadeStart;
+                    uniform float uFadeEnd;
+                    varying float vHeight;
+                    varying vec3 vColor;
+                    varying float vFogDepth;
+                    varying vec3 vWorldPos;
+                    void main() {
+                        float h = aParams.x;
+                        float w = aParams.y;
+                        float yaw = aParams.z;
+                        float phase = aParams.w;
+
+                        // Fondu progressif en hauteur au bord du cercle autour du joueur
+                        float distPlayer = length(aOffset.xz - uPlayerPos.xz);
+                        float edgeFade = 1.0 - smoothstep(uFadeStart, uFadeEnd, distPlayer);
+
+                        vec3 p = position;
+                        p.x *= w;
+                        p.y *= h * edgeFade;
+                        p.z *= w * 1.4;
+
+                        // Rotation aléatoire autour de Y
+                        float cy = cos(yaw);
+                        float sy = sin(yaw);
+                        vec3 rp = vec3(p.x * cy - p.z * sy, p.y, p.x * sy + p.z * cy);
+
+                        // Vent organique par vagues (100% GPU)
+                        float bend = uv.y * uv.y;
+                        float gust = sin(uTime * 1.35 + aOffset.x * 0.16 + aOffset.z * 0.11 + phase * 0.4);
+                        float flutter = sin(uTime * 3.1 + aOffset.x * 0.7 - aOffset.z * 0.55 + phase) * 0.35;
+                        float windAmt = (gust * 0.65 + flutter + 0.22) * 0.22 * bend * edgeFade;
+                        rp.x += windAmt;
+                        rp.z += windAmt * 0.55;
+
+                        // Écartement subtil quand Outa marche dans l'herbe
+                        vec2 toBlade = aOffset.xz - uPlayerPos.xz;
+                        float pDist = length(toBlade);
+                        if (pDist < 1.35 && pDist > 0.001) {
+                            float push = (1.0 - pDist / 1.35) * 0.45 * bend * edgeFade;
+                            vec2 dir = toBlade / pDist;
+                            rp.x += dir.x * push;
+                            rp.z += dir.y * push;
+                            rp.y -= push * 0.25;
+                        }
+
+                        vec4 worldPos = vec4(aOffset + rp, 1.0);
+                        vWorldPos = worldPos.xyz;
+                        vHeight = uv.y;
+                        vColor = aColor;
+                        vec4 mvPos = viewMatrix * worldPos;
+                        vFogDepth = -mvPos.z;
+                        gl_Position = projectionMatrix * mvPos;
+                    }
+                `,
+                fragmentShader: `
+                    uniform vec3 uSunDir;
+                    uniform vec3 uSunColor;
+                    uniform vec3 uFogColor;
+                    uniform float uFogDensity;
+                    varying float vHeight;
+                    varying vec3 vColor;
+                    varying float vFogDepth;
+                    varying vec3 vWorldPos;
+                    void main() {
+                        // Racines plus sombres (occlusion ambiante) -> pointes lumineuses
+                        float ao = mix(0.36, 1.18, vHeight);
+                        vec3 col = vColor * ao;
+                        // Légère translucidité dorée du soleil sur les pointes
+                        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+                        float sss = max(dot(viewDir, -normalize(uSunDir)), 0.0);
+                        col += uSunColor * (sss * 0.22 + 0.08) * vHeight * vHeight;
+                        // Brouillard atmosphérique aligné sur la scène
+                        float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
+                        col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+                        gl_FragColor = vec4(col, 1.0);
+                    }
+                `
+            });
+
+            const instancedGrassMesh = new THREE.Mesh(grassGeo, instancedGrassMat);
+            instancedGrassMesh.frustumCulled = false;
+            scene.add(instancedGrassMesh);
+
+            // Générateur pseudo-aléatoire déterministe par cellule (évite le clignotement en bougeant)
+            function grassHash(ix, iz, salt) {
+                const n = Math.sin(ix * 127.1 + iz * 311.7 + salt * 74.7) * 43758.5453;
+                return n - Math.floor(n);
+            }
+
+            function populateGrassField(cx, cz) {
+                grassCenterX = cx;
+                grassCenterZ = cz;
+                const cell = 1.0;
+                const gx0 = Math.floor(cx / cell);
+                const gz0 = Math.floor(cz / cell);
+                const tmpC = new THREE.Color();
+                let placed = 0;
+
+                // Spirale pseudo-aléatoire de cellules autour du joueur
+                for (let tries = 0; tries < MAX_GRASS_BLADES * 2.4 && placed < MAX_GRASS_BLADES; tries++) {
+                    const ang = tries * 2.3999632297; // angle d'or
+                    const rad = Math.sqrt(tries / (MAX_GRASS_BLADES * 2.4)) * GRASS_RING_RADIUS;
+                    const wx = Math.round((cx + Math.cos(ang) * rad) * 2) * 0.5;
+                    const wz = Math.round((cz + Math.sin(ang) * rad) * 2) * 0.5;
+                    const ix = Math.floor(wx * 2);
+                    const iz = Math.floor(wz * 2);
+                    const jx = wx + (grassHash(ix, iz, 1) - 0.5) * 0.85;
+                    const jz = wz + (grassHash(ix, iz, 2) - 0.5) * 0.85;
+
+                    const gy = getRenderedGroundY(jx, jz);
+                    if (gy < WATER_LEVEL + 0.55) continue;
+                    const biome = getBiome(jx, jz, gy);
+                    if (biome === 'ocean' || biome === 'beach' || biome === 'desert' || biome === 'arctic' || biome === 'volcano') continue;
+                    if (getTerrainSlope(jx, jz) > 0.52) continue;
+
+                    const hRnd = grassHash(ix, iz, 3);
+                    const wRnd = grassHash(ix, iz, 4);
+                    const yaw = grassHash(ix, iz, 5) * Math.PI * 2;
+                    const ph = grassHash(ix, iz, 6) * 6.283;
+                    const cRnd = grassHash(ix, iz, 7);
+
+                    let bH = 0.44 + hRnd * 0.46;
+                    if (biome === 'jungle') bH *= 1.25;
+                    else if (biome === 'tundra' || biome === 'mountain') bH *= 0.72;
+
+                    const i3 = placed * 3;
+                    const i4 = placed * 4;
+                    grassOffsets[i3] = jx;
+                    grassOffsets[i3 + 1] = gy - 0.04;
+                    grassOffsets[i3 + 2] = jz;
+                    grassParams[i4] = bH;
+                    grassParams[i4 + 1] = 0.85 + wRnd * 0.75;
+                    grassParams[i4 + 2] = yaw;
+                    grassParams[i4 + 3] = ph;
+
+                    if (biome === 'savanna') {
+                        tmpC.setHSL(0.14 + cRnd * 0.06, 0.52, 0.34 + cRnd * 0.10);
+                    } else if (biome === 'tundra' || biome === 'mountain') {
+                        tmpC.setHSL(0.26 + cRnd * 0.07, 0.36, 0.28 + cRnd * 0.09);
+                    } else if (biome === 'jungle') {
+                        tmpC.setHSL(0.27 + cRnd * 0.06, 0.54, 0.24 + cRnd * 0.10);
+                    } else {
+                        // Plaines verdoyantes avec touches dorées subtiles
+                        tmpC.setHSL(0.22 + cRnd * 0.08, 0.48 + (cRnd > 0.82 ? 0.08 : 0), 0.28 + cRnd * 0.13);
+                    }
+                    grassColors[i3] = tmpC.r;
+                    grassColors[i3 + 1] = tmpC.g;
+                    grassColors[i3 + 2] = tmpC.b;
+                    placed++;
+                }
+
+                // Masque les emplacements inutilisés loin sous terre
+                for (let k = placed; k < MAX_GRASS_BLADES; k++) {
+                    grassOffsets[k * 3 + 1] = -999;
+                }
+                grassOffsetAttr.needsUpdate = true;
+                grassParamAttr.needsUpdate = true;
+                grassColorAttr.needsUpdate = true;
+            }
+            populateGrassField(0, 0);
 
             // Nuages bouffants répartis sur toute la carte (sauf au-dessus du désert)
             const cloudMat = new THREE.MeshBasicMaterial({ color: 0xfffdf8 });
@@ -10777,6 +10999,9 @@
                 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, p.dpr));
                 renderer.setSize(window.innerWidth, window.innerHeight);
                 applyTextureAnisotropy(p.aniso);
+                if (typeof grassGeo !== 'undefined' && p.grassCount) {
+                    grassGeo.instanceCount = p.grassCount;
+                }
                 sunLight.shadow.camera.left = -p.shadowExtent;
                 sunLight.shadow.camera.right = p.shadowExtent;
                 sunLight.shadow.camera.top = p.shadowExtent;

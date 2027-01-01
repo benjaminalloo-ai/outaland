@@ -1,5 +1,5 @@
 {
-  "version": "2.26.0",
-  "updatedAt": "2027-01-01T06:32:00Z",
-  "notes": "V3 Haute Résolution : sélecteur de qualité (Éco / Élevée / Ultra), pixelRatio débridé (jusqu’à 2.5×), filtrage anisotropique, textures PBR doublées (1024/512/256 px), terrain 320×320 segments et ombres affinées (2048 px resserrées / 4096 px en Ultra)."
+  "version": "2.27.0",
+  "updatedAt": "2027-01-01T06:35:00Z",
+  "notes": "V3 : herbe naturelle instanciée GPU (3 000 / 6 800 / 10 000 brins courbés selon la qualité) en 1 seul draw call, vent fluide par vagues, écartement au passage d’Outa, couleurs par biome et fondu progressif au bord."
 }
