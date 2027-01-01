@@ -5390,15 +5390,23 @@
             const heroLashesGroup = new THREE.Group();
             const lashMat = new THREE.MeshBasicMaterial({ color: 0x1a100c });
             [-1, 1].forEach(side => {
-                // 3 cils placés directement au bord inférieur de la paupière (sans trait noir sur l'œil)
-                const rimAngles = [0.28, 0.56, 0.86];
+                // 3 cils ancrés par leur base exactement sur le bord externe de la paupière
+                const rimAngles = [0.62, 0.90, 1.18];
+                const rx = 0.08;
+                const cosRx = Math.cos(rx), sinRx = Math.sin(rx);
+                const rRim = 0.156 * Math.sin(Math.PI * 0.42);
+                const pyLocal = 0.156 * Math.cos(Math.PI * 0.42) * 1.32;
                 rimAngles.forEach((alpha, l) => {
-                    const lash = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.105 + l * 0.012, 5), lashMat);
-                    const lx = side * 0.14 + side * Math.sin(alpha) * 0.148;
-                    const ly = 0.373 - l * 0.008;
-                    const lz = faceZ + 0.012 + Math.cos(alpha) * 0.092;
-                    lash.position.set(lx, ly + 0.022, lz + 0.018);
-                    lash.rotation.set(0.38, 0, side * -(0.38 + l * 0.30));
+                    const lashLen = 0.095 + l * 0.012;
+                    const lashGeo = new THREE.ConeGeometry(0.016, lashLen, 5);
+                    lashGeo.translate(0, lashLen * 0.5, 0);
+                    const lash = new THREE.Mesh(lashGeo, lashMat);
+                    const px = side * Math.sin(alpha) * rRim * 0.95;
+                    const pz = Math.cos(alpha) * rRim * 0.59;
+                    const wy = 0.315 + (pyLocal * cosRx - pz * sinRx);
+                    const wz = faceZ + 0.012 + (pyLocal * sinRx + pz * cosRx);
+                    lash.position.set(side * 0.14 + px, wy, wz);
+                    lash.rotation.set(0.12, 0, side * -(0.72 + l * 0.24));
                     heroLashesGroup.add(lash);
                 });
             });

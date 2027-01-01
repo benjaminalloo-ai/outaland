@@ -1,5 +1,5 @@
 {
-  "version": "3.7.0",
-  "updatedAt": "2027-01-01T07:59:00Z",
-  "notes": "Ajout des options de regard (Classique, Neutre, Fâché) pour filles et garçons ; pour les filles, cils placés directement au bord de la paupière et retrait du trait noir sur l'œil."
+  "version": "3.7.1",
+  "updatedAt": "2027-01-01T08:05:00Z",
+  "notes": "Cils des filles ancrés par leur base exactement sur le bord externe de la paupière et orientés vers l'extérieur, sans passer devant l'œil."
 }
