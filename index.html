@@ -655,6 +655,16 @@
                 </div>
             </div>
 
+            <!-- Regard / Sourcils -->
+            <div class="flex flex-col gap-1.5">
+                <span class="font-cartoon text-sm font-bold">Regard</span>
+                <div id="custom-gaze-options" class="grid grid-cols-3 gap-2">
+                    <button type="button" data-gaze="classic" class="font-cartoon py-1.5 px-2 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Classique</button>
+                    <button type="button" data-gaze="neutral" class="font-cartoon py-1.5 px-2 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Neutre</button>
+                    <button type="button" data-gaze="angry" class="font-cartoon py-1.5 px-2 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-sm cursor-pointer shadow-[0_2px_0_#2A1E1A]">Fâché</button>
+                </div>
+            </div>
+
             <!-- Couleur du nez -->
             <div class="flex flex-col gap-1.5">
                 <span class="font-cartoon text-sm font-bold">Couleur du nez</span>
@@ -5380,17 +5390,17 @@
             const heroLashesGroup = new THREE.Group();
             const lashMat = new THREE.MeshBasicMaterial({ color: 0x1a100c });
             [-1, 1].forEach(side => {
-                // Trait d'eye-liner fin en haut de l'œil + 3 cils courbés bien visibles
-                const liner = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.017, 6, 16, Math.PI * 0.85), lashMat);
-                liner.position.set(side * 0.14, 0.34, faceZ + 0.072);
-                liner.rotation.z = side === 1 ? 0.15 : 0.32;
-                heroLashesGroup.add(liner);
-                for (let l = 0; l < 3; l++) {
-                    const lash = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.135, 5), lashMat);
-                    lash.position.set(side * (0.215 + l * 0.026), 0.43 - l * 0.036, faceZ + 0.078);
-                    lash.rotation.z = side * -(0.52 + l * 0.36);
+                // 3 cils placés directement au bord inférieur de la paupière (sans trait noir sur l'œil)
+                const rimAngles = [0.28, 0.56, 0.86];
+                rimAngles.forEach((alpha, l) => {
+                    const lash = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.105 + l * 0.012, 5), lashMat);
+                    const lx = side * 0.14 + side * Math.sin(alpha) * 0.148;
+                    const ly = 0.373 - l * 0.008;
+                    const lz = faceZ + 0.012 + Math.cos(alpha) * 0.092;
+                    lash.position.set(lx, ly + 0.022, lz + 0.018);
+                    lash.rotation.set(0.38, 0, side * -(0.38 + l * 0.30));
                     heroLashesGroup.add(lash);
-                }
+                });
             });
             heroLashesGroup.visible = false;
             torsoPivot.add(heroLashesGroup);
@@ -6140,6 +6150,7 @@
             const DEFAULT_HERO_STYLE = {
                 name: 'Outa',
                 gender: 'boy',
+                gaze: 'classic',
                 fur: '#9a5d34',
                 skin: '#e2a889',
                 eye: '#3a2318',
@@ -6155,6 +6166,18 @@
                 small: [0.84, 0.72, 0.84],
                 long: [0.96, 0.76, 1.52]
             };
+            function getBaseBrowPose(s) {
+                const isGirl = (s && s.gender === 'girl');
+                const gaze = (s && s.gaze) || 'classic';
+                if (gaze === 'neutral') {
+                    return { y: isGirl ? 0.525 : 0.495, rotL: Math.PI / 2, rotR: -Math.PI / 2 };
+                }
+                if (gaze === 'angry') {
+                    return { y: isGirl ? 0.48 : 0.45, rotL: 1.16, rotR: -1.16 };
+                }
+                // 'classic' : sourcils inclinés interrogatifs
+                return { y: isGirl ? 0.525 : 0.49, rotL: isGirl ? 1.48 : 1.38, rotR: isGirl ? -1.48 : -1.38 };
+            }
             let heroStyle = Object.assign({}, DEFAULT_HERO_STYLE);
             let isCustomizing = false;
             let customPreviewYaw = 0;
@@ -6171,6 +6194,7 @@
                             if (heroStyle.fur === '#8e5530') heroStyle.fur = '#9a5d34';
                             if (typeof heroStyle.name !== 'string' || !heroStyle.name.trim()) heroStyle.name = 'Outa';
                             if (heroStyle.gender !== 'girl') heroStyle.gender = 'boy';
+                            if (heroStyle.gaze !== 'neutral' && heroStyle.gaze !== 'angry') heroStyle.gaze = 'classic';
                             if (!parsed.hair && parsed.crest !== undefined) {
                                 heroStyle.hair = parsed.crest ? 'spiky' : 'smooth';
                             }
@@ -6186,6 +6210,7 @@
                 const nm = (s.name || 'Outa').trim();
                 return (nm === '' || nm === 'Outa') &&
                        (s.gender || 'boy') === 'boy' &&
+                       (s.gaze || 'classic') === 'classic' &&
                        (s.fur === DEFAULT_HERO_STYLE.fur || s.fur === '#8e5530') &&
                        s.skin === DEFAULT_HERO_STYLE.skin &&
                        (s.eye || DEFAULT_HERO_STYLE.eye) === DEFAULT_HERO_STYLE.eye &&
@@ -6196,6 +6221,7 @@
             }
             function applyHeroStyle(s) {
                 const isGirl = (s.gender || 'boy') === 'girl';
+                const browPose = getBaseBrowPose(s);
                 heroGirlEyelidsGroup.visible = isGirl;
                 heroLashesGroup.visible = isGirl;
                 heroBlushGroup.visible = isGirl;
@@ -6204,8 +6230,8 @@
                 browMat.color.set(isGirl ? 0x4d3020 : 0x1c120e);
                 browMeshes.forEach((br, idx) => {
                     br.scale.set(isGirl ? 0.56 : 1.0, isGirl ? 0.78 : 1.0, 1.0);
-                    br.position.y = isGirl ? 0.525 : 0.49;
-                    br.rotation.z = idx === 0 ? (isGirl ? 1.48 : 1.38) : (isGirl ? -1.48 : -1.38);
+                    br.position.y = browPose.y;
+                    br.rotation.z = idx === 0 ? browPose.rotL : browPose.rotR;
                 });
                 eyeMeshes.forEach(em => {
                     em.scale.set(isGirl ? 0.92 : 0.86, isGirl ? 1.32 : 1.24, isGirl ? 0.56 : 0.52);
@@ -6275,6 +6301,10 @@
                     const sel = b.dataset.eye === (s.eye || DEFAULT_HERO_STYLE.eye);
                     b.style.outline = sel ? '3.5px solid #F4C44E' : 'none';
                     b.style.transform = sel ? 'scale(1.12)' : 'scale(1)';
+                });
+                document.querySelectorAll('#custom-gaze-options button').forEach(b => {
+                    const sel = b.dataset.gaze === (s.gaze || 'classic');
+                    b.style.background = sel ? '#F4C44E' : '#fff8e7';
                 });
                 document.querySelectorAll('#custom-nose-options button').forEach(b => {
                     const sel = b.dataset.nose === s.nose;
@@ -6423,6 +6453,9 @@
             }));
             document.querySelectorAll('#custom-eye-options button').forEach(b => b.addEventListener('click', e => {
                 e.stopPropagation(); heroStyle.eye = b.dataset.eye; applyHeroStyle(heroStyle); saveHeroStyle();
+            }));
+            document.querySelectorAll('#custom-gaze-options button').forEach(b => b.addEventListener('click', e => {
+                e.stopPropagation(); heroStyle.gaze = b.dataset.gaze; applyHeroStyle(heroStyle); saveHeroStyle();
             }));
             document.querySelectorAll('#custom-nose-options button').forEach(b => b.addEventListener('click', e => {
                 e.stopPropagation(); heroStyle.nose = b.dataset.nose; applyHeroStyle(heroStyle); saveHeroStyle();
@@ -10827,37 +10860,40 @@
                     if (sleepBubbleEl) sleepBubbleEl.classList.add('hidden');
                 }
 
-                // Expressions faciales dynamiques
+                // Expressions faciales dynamiques (respectant le regard choisi et le genre)
+                const baseBrow = getBaseBrowPose(heroStyle);
+                const girlEyeBoost = heroStyle.gender === 'girl' ? 1.07 : 1.0;
                 if (sleepProgress > 0.25) {
                     // Visage paisible endormi, léger sourire serein
                     browMeshes[0].position.y = 0.51; browMeshes[1].position.y = 0.51;
                     browMeshes[0].rotation.z = 1.44; browMeshes[1].rotation.z = -1.44;
-                    eyeMeshes.forEach(e => e.scale.set(0.92, 1.18, 0.52));
+                    eyeMeshes.forEach(e => e.scale.set(0.92 * girlEyeBoost, 1.18 * girlEyeBoost, 0.52));
                     mouthGroup.scale.set(1.02, 0.20, 1.0);
                     upperTeeth.visible = false; lowerTeeth.visible = false;
                 } else if (happyTimer > 0 || sitProgress > 0.25) {
                     if (happyTimer > 0) happyTimer -= dt;
-                    browMeshes[0].position.y = 0.55; browMeshes[1].position.y = 0.55;
-                    browMeshes[0].rotation.z = 1.48; browMeshes[1].rotation.z = -1.48;
-                    eyeMeshes.forEach(e => e.scale.set(0.95, 1.32, 0.52));
+                    browMeshes[0].position.y = baseBrow.y + 0.055; browMeshes[1].position.y = baseBrow.y + 0.055;
+                    browMeshes[0].rotation.z = baseBrow.rotL; browMeshes[1].rotation.z = baseBrow.rotR;
+                    eyeMeshes.forEach(e => e.scale.set(0.95 * girlEyeBoost, 1.32 * girlEyeBoost, 0.52));
                     mouthGroup.scale.set(1.18, 0.92, 1.0);
                     upperTeeth.visible = true; lowerTeeth.visible = true;
                 } else if (!player.grounded) {
-                    browMeshes[0].position.y = 0.57; browMeshes[1].position.y = 0.57;
-                    eyeMeshes.forEach(e => e.scale.set(1.0, 1.38, 0.52));
+                    browMeshes[0].position.y = baseBrow.y + 0.08; browMeshes[1].position.y = baseBrow.y + 0.08;
+                    browMeshes[0].rotation.z = baseBrow.rotL; browMeshes[1].rotation.z = baseBrow.rotR;
+                    eyeMeshes.forEach(e => e.scale.set(1.0 * girlEyeBoost, 1.38 * girlEyeBoost, 0.52));
                     mouthGroup.scale.set(0.55, 0.88, 1.0);
                     upperTeeth.visible = false; lowerTeeth.visible = false;
                 } else if (isRunning) {
-                    browMeshes[0].position.y = 0.44; browMeshes[1].position.y = 0.44;
-                    browMeshes[0].rotation.z = 1.18; browMeshes[1].rotation.z = -1.18;
-                    eyeMeshes.forEach(e => e.scale.set(0.86, 1.20, 0.52));
+                    browMeshes[0].position.y = baseBrow.y - 0.04; browMeshes[1].position.y = baseBrow.y - 0.04;
+                    browMeshes[0].rotation.z = baseBrow.rotL - 0.14; browMeshes[1].rotation.z = baseBrow.rotR + 0.14;
+                    eyeMeshes.forEach(e => e.scale.set(0.86 * girlEyeBoost, 1.20 * girlEyeBoost, 0.52));
                     mouthGroup.scale.set(1.05, 0.62 + Math.abs(Math.sin(player.animTime)) * 0.28, 1.0);
                     upperTeeth.visible = true; lowerTeeth.visible = true;
                 } else {
-                    // Repos ou marche lente : BOUCHE FERMÉE
-                    browMeshes[0].position.y = 0.49; browMeshes[1].position.y = 0.49;
-                    browMeshes[0].rotation.z = 1.38; browMeshes[1].rotation.z = -1.38;
-                    eyeMeshes.forEach(e => e.scale.set(0.86, 1.24, 0.52));
+                    // Repos ou marche lente : BOUCHE FERMÉE + regard personnalisé
+                    browMeshes[0].position.y = baseBrow.y; browMeshes[1].position.y = baseBrow.y;
+                    browMeshes[0].rotation.z = baseBrow.rotL; browMeshes[1].rotation.z = baseBrow.rotR;
+                    eyeMeshes.forEach(e => e.scale.set(0.86 * girlEyeBoost, 1.24 * girlEyeBoost, heroStyle.gender === 'girl' ? 0.56 : 0.52));
                     mouthGroup.scale.set(0.95, 0.14, 1.0);
                     upperTeeth.visible = false; lowerTeeth.visible = false;
                 }
