@@ -1,5 +1,5 @@
 {
-  "version": "2.27.0",
-  "updatedAt": "2027-01-01T06:35:00Z",
-  "notes": "V3 : herbe naturelle instanciée GPU (3 000 / 6 800 / 10 000 brins courbés selon la qualité) en 1 seul draw call, vent fluide par vagues, écartement au passage d’Outa, couleurs par biome et fondu progressif au bord."
+  "version": "3.0.0",
+  "updatedAt": "2027-01-01T06:39:00Z",
+  "notes": "Suppression de la V2 et de la V3 : la V1 (cartoon cel-shaded avec toutes les fonctionnalités) devient la seule version principale du jeu."
 }

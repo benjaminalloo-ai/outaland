@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Écho Sauvage v2 — Textures Réalistes</title>
+    <title>Écho Sauvage — Outaland</title>
     <link rel="manifest" href="./manifest.webmanifest">
     <meta name="theme-color" content="#2A1E1A">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -459,13 +459,11 @@
 
     <!-- Page de démarrage du jeu -->
     <div id="start-overlay" class="fixed inset-0 z-40 flex flex-col items-center justify-between py-6 sm:py-10 px-4 sm:px-6 text-center overflow-y-auto">
-        <!-- En-tête : sélecteur de version -->
+        <!-- En-tête -->
         <div class="flex flex-col items-center gap-3 mt-1">
-            <div class="hud-pill rounded-full p-1.5 flex items-center gap-1.5 text-sm sm:text-lg font-cartoon font-bold">
-                <a href="./v3.html" class="px-4 py-1.5 rounded-full text-amber-50 hover:bg-white/15 transition">V3 Photoréaliste</a>
-                <span class="px-4 py-1.5 rounded-full bg-[#F4C44E] text-[#2A1E1A] border-2 border-[#2A1E1A] shadow-[0_2px_0_#2A1E1A]">V2 Réaliste</span>
-                <a href="./v1.html" class="px-4 py-1.5 rounded-full text-amber-50 hover:bg-white/15 transition">V1 Cartoon</a>
-            </div>
+            <span class="hud-pill px-4 py-1 rounded-full text-xs sm:text-sm font-cartoon font-bold uppercase tracking-[0.18em] text-[#F4C44E]">
+                Aventure Cartoon Cel-Shaded
+            </span>
         </div>
 
         <!-- Centre : titre et sous-titre -->
@@ -531,7 +529,7 @@
             <div class="flex flex-col gap-1.5">
                 <span class="font-cartoon text-sm font-bold">Pelage</span>
                 <div id="custom-fur-options" class="flex flex-wrap gap-2">
-                    <button type="button" data-fur="#8e5530" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#8e5530" title="Outa brun"></button>
+                    <button type="button" data-fur="#9a5d34" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#9a5d34" title="Outa brun"></button>
                     <button type="button" data-fur="#dca74c" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#dca74c" title="Miel doré"></button>
                     <button type="button" data-fur="#b84a2a" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#b84a2a" title="Roux ardent"></button>
                     <button type="button" data-fur="#4f301e" class="w-9 h-9 rounded-full border-[3px] border-[#2A1E1A] cursor-pointer shadow-[0_2px_0_#2A1E1A]" style="background:#4f301e" title="Chocolat"></button>
@@ -1311,57 +1309,22 @@
                 metal: makePBRTexture(128, 'metal', 1, 1)
             };
 
-            // Conserve le nom makeToonMat pour compatibilité, mais génère des matériaux PBR réalistes
+            // Rendu Cartoon Cel-Shaded 3 paliers propre à la V1
+            const gradData = new Uint8Array([
+                90, 90, 90,
+                178, 178, 178,
+                255, 255, 255
+            ]);
+            const gradientMap = new THREE.DataTexture(gradData, 3, 1, THREE.RGBFormat);
+            gradientMap.minFilter = THREE.NearestFilter;
+            gradientMap.magFilter = THREE.NearestFilter;
+            gradientMap.generateMipmaps = false;
+            gradientMap.needsUpdate = true;
+
             function makeToonMat(color) {
-                const col = new THREE.Color(color);
-                const hsl = {};
-                col.getHSL(hsl);
-                let map = null, bumpMap = null, bumpScale = 0.05, roughness = 0.86, metalness = 0.02;
-
-                if (col.r > 0.85 && col.g > 0.85 && col.b > 0.85) {
-                    // Neige / glace / blanc lumineux
-                    map = pbrTextures.snow;
-                    bumpMap = pbrTextures.snow;
-                    bumpScale = 0.03;
-                    roughness = 0.72;
-                } else if (hsl.s > 0.16 && hsl.h >= 0.19 && hsl.h <= 0.45) {
-                    // Feuillages, herbes, mousses, lianes
-                    map = pbrTextures.foliage;
-                    bumpMap = pbrTextures.foliage;
-                    bumpScale = 0.075;
-                    roughness = 0.88;
-                } else if (hsl.s >= 0.18 && hsl.h >= 0.02 && hsl.h <= 0.11 && hsl.l < 0.48) {
-                    // Écorces, troncs, bois, cuir
-                    map = pbrTextures.bark;
-                    bumpMap = pbrTextures.bark;
-                    bumpScale = 0.11;
-                    roughness = 0.92;
-                } else if (hsl.s < 0.16 && hsl.l >= 0.18 && hsl.l <= 0.78) {
-                    // Rochers, pierre, basalte, falaises, fer
-                    map = pbrTextures.rock;
-                    bumpMap = pbrTextures.rock;
-                    bumpScale = 0.12;
-                    roughness = 0.86;
-                    if (hsl.l < 0.34) metalness = 0.15;
-                } else if (color === 0xcfd8dc || color === 0xb0bec5 || color === 0xffffff) {
-                    map = pbrTextures.metal;
-                    bumpMap = pbrTextures.metal;
-                    bumpScale = 0.03;
-                    roughness = 0.35;
-                    metalness = 0.72;
-                } else {
-                    // Matières organiques (pelage, fruits, sable chaud, peau)
-                    roughness = 0.78;
-                    metalness = 0.03;
-                }
-
-                return new THREE.MeshStandardMaterial({
+                return new THREE.MeshToonMaterial({
                     color: color,
-                    map: map,
-                    bumpMap: bumpMap,
-                    bumpScale: bumpScale,
-                    roughness: roughness,
-                    metalness: metalness
+                    gradientMap: gradientMap
                 });
             }
 
@@ -1913,13 +1876,9 @@
                 }
             }
             gColAttr.needsUpdate = true;
-            const groundMat = new THREE.MeshStandardMaterial({
+            const groundMat = new THREE.MeshToonMaterial({
                 vertexColors: true,
-                map: pbrTextures.ground,
-                bumpMap: pbrTextures.ground,
-                bumpScale: 0.16,
-                roughness: 0.94,
-                metalness: 0.02
+                gradientMap: gradientMap
             });
             const groundMesh = new THREE.Mesh(groundGeo, groundMat);
             groundMesh.receiveShadow = true;
@@ -4537,13 +4496,7 @@
             }
 
             const furTexture = createFurTexture();
-            const furTexturedMat = new THREE.MeshStandardMaterial({
-                map: furTexture,
-                bumpMap: furTexture,
-                bumpScale: 0.09,
-                roughness: 0.88,
-                metalness: 0.02
-            });
+            const furTexturedMat = makeToonMat(0x9a5d34);
             // Texture peau réaliste avec poils fins pour les avant-bras
             function createForearmHairTexture() {
                 const c = document.createElement('canvas');
@@ -4586,13 +4539,7 @@
                 return tex;
             }
             const forearmTex = createForearmHairTexture();
-            const forearmHairMat = new THREE.MeshStandardMaterial({
-                map: forearmTex,
-                bumpMap: forearmTex,
-                bumpScale: 0.035,
-                roughness: 0.72,
-                metalness: 0.02
-            });
+            const forearmHairMat = makeToonMat(0x9a5d34);
             const furMat = makeToonMat(0x9a5d34);
             const furDarkMat = makeToonMat(0x784522);
             const furLightMat = makeToonMat(0xb87648);
@@ -5057,10 +5004,32 @@
             equippedSpear.visible = false;
             rightArm.wrist.add(equippedSpear);
 
-            // Flambeau portatif (manche bois, lien en fibres, flammes animées et lumière chaude)
+            // Texture radiale douce partagée pour les halos de flammes (sans disque dur toon)
+            let flameGlowTexture = null;
+            function getFlameGlowTexture() {
+                if (flameGlowTexture) return flameGlowTexture;
+                const c = document.createElement('canvas');
+                c.width = 128;
+                c.height = 128;
+                const ctx = c.getContext('2d');
+                const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+                grad.addColorStop(0.0, 'rgba(255, 224, 150, 0.85)');
+                grad.addColorStop(0.22, 'rgba(255, 168, 72, 0.52)');
+                grad.addColorStop(0.48, 'rgba(255, 122, 38, 0.22)');
+                grad.addColorStop(0.74, 'rgba(255, 96, 26, 0.06)');
+                grad.addColorStop(1.0, 'rgba(255, 80, 18, 0.0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 128, 128);
+                flameGlowTexture = new THREE.CanvasTexture(c);
+                flameGlowTexture.needsUpdate = true;
+                return flameGlowTexture;
+            }
+
+            // Flambeau portatif (manche bois, lien en fibres, flammes animées et halo lumineux doux)
             let equippedTorchOuterFlame = null;
             let equippedTorchInnerFlame = null;
             let equippedTorchLight = null;
+            let equippedTorchGlow = null;
             function buildTorchMesh() {
                 const g = new THREE.Group();
                 const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.056, 1.05, 8), makeToonMat(0x8a5230, 'bark'));
@@ -5086,9 +5055,21 @@
                 );
                 equippedTorchInnerFlame.position.y = 0.96;
                 g.add(equippedTorchInnerFlame);
-                equippedTorchLight = new THREE.PointLight(0xff9d42, 0, 18, 1.5);
-                equippedTorchLight.position.set(0, 1.15, 0);
+                equippedTorchLight = new THREE.PointLight(0xffaa55, 0, 18, 2.0);
+                equippedTorchLight.position.set(0, 1.45, 0);
                 g.add(equippedTorchLight);
+                const glowMat = new THREE.SpriteMaterial({
+                    map: getFlameGlowTexture(),
+                    color: 0xffa64d,
+                    transparent: true,
+                    opacity: 0.0,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                equippedTorchGlow = new THREE.Sprite(glowMat);
+                equippedTorchGlow.position.set(0, 1.02, 0);
+                equippedTorchGlow.scale.set(2.9, 2.9, 1);
+                g.add(equippedTorchGlow);
                 return g;
             }
             const equippedTorch = buildTorchMesh();
@@ -5352,7 +5333,7 @@
             // =================================================================
             const HERO_STYLE_KEY = 'outaland_hero_style_v1';
             const DEFAULT_HERO_STYLE = {
-                fur: '#8e5530',
+                fur: '#9a5d34',
                 skin: '#e2a889',
                 nose: '#d97362',
                 crest: true,
@@ -5369,6 +5350,7 @@
                         const parsed = JSON.parse(raw);
                         if (parsed && typeof parsed === 'object') {
                             heroStyle = Object.assign({}, DEFAULT_HERO_STYLE, parsed);
+                            if (heroStyle.fur === '#8e5530') heroStyle.fur = '#9a5d34';
                         }
                     }
                 } catch (_) {}
@@ -5377,81 +5359,21 @@
                 try { localStorage.setItem(HERO_STYLE_KEY, JSON.stringify(heroStyle)); } catch (_) {}
             }
             function isOutaDefault(s) {
-                return s.fur === DEFAULT_HERO_STYLE.fur &&
+                return (s.fur === DEFAULT_HERO_STYLE.fur || s.fur === '#8e5530') &&
                        s.skin === DEFAULT_HERO_STYLE.skin &&
                        s.nose === DEFAULT_HERO_STYLE.nose &&
                        Boolean(s.crest) === DEFAULT_HERO_STYLE.crest &&
                        s.band === DEFAULT_HERO_STYLE.band;
             }
-            function rebuildFurTextureForHex(baseHex) {
-                const base = new THREE.Color(baseHex);
-                const dark = base.clone().multiplyScalar(0.72);
-                const midD = base.clone().multiplyScalar(0.88);
-                const light = base.clone().lerp(new THREE.Color(0xffffff), 0.18);
-                const light2 = base.clone().lerp(new THREE.Color(0xffffff), 0.30);
-                const deep = base.clone().multiplyScalar(0.56);
-                const c = document.createElement('canvas');
-                c.width = 512; c.height = 512;
-                const ctx = c.getContext('2d');
-                ctx.fillStyle = '#' + base.getHexString();
-                ctx.fillRect(0, 0, 512, 512);
-                const shades = ['#' + dark.getHexString(), '#' + midD.getHexString(), '#' + base.getHexString(), '#' + light.getHexString(), '#' + deep.getHexString(), '#' + light2.getHexString()];
-                ctx.lineCap = 'round';
-                for (let i = 0; i < 950; i++) {
-                    const x = Math.random() * 512, y = Math.random() * 512;
-                    const len = 18 + Math.random() * 44;
-                    const curve = (Math.random() - 0.5) * 8;
-                    ctx.strokeStyle = shades[i % shades.length];
-                    ctx.globalAlpha = 0.35 + Math.random() * 0.45;
-                    ctx.lineWidth = 1.1 + Math.random() * 2.2;
-                    ctx.beginPath();
-                    ctx.moveTo(x, y);
-                    ctx.quadraticCurveTo(x + curve, y + len * 0.5, x + curve * 0.3, y + len);
-                    ctx.stroke();
-                }
-                ctx.globalAlpha = 1;
-                const tex = new THREE.CanvasTexture(c);
-                tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 1); tex.needsUpdate = true;
-                return tex;
-            }
-            function rebuildForearmTextureForHex(skinHex) {
-                const base = new THREE.Color(skinHex);
-                const c = document.createElement('canvas');
-                c.width = 256; c.height = 256;
-                const ctx = c.getContext('2d');
-                ctx.fillStyle = '#' + base.getHexString();
-                ctx.fillRect(0, 0, 256, 256);
-                for (let i = 0; i < 420; i++) {
-                    const x = Math.random() * 256, y = Math.random() * 256, r = 1 + Math.random() * 4;
-                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,220,196,0.16)' : 'rgba(110,72,52,0.14)';
-                    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-                }
-                ctx.strokeStyle = 'rgba(72,44,28,0.42)';
-                ctx.lineCap = 'round';
-                for (let i = 0; i < 120; i++) {
-                    const x = Math.random() * 230, y = 8 + Math.random() * 240, len = 10 + Math.random() * 18, curve = (Math.random() - 0.5) * 4;
-                    ctx.lineWidth = 0.8 + Math.random() * 1.1;
-                    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + len * 0.5, y + curve, x + len, y + curve * 0.4); ctx.stroke();
-                }
-                const tex = new THREE.CanvasTexture(c);
-                tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.needsUpdate = true;
-                return tex;
-            }
             function applyHeroStyle(s) {
                 const furBase = new THREE.Color(s.fur);
-                const fTex = rebuildFurTextureForHex(s.fur);
-                furTexturedMat.map = fTex;
-                furTexturedMat.bumpMap = fTex;
-                furTexturedMat.needsUpdate = true;
+                furTexturedMat.color.copy(furBase);
+                forearmHairMat.color.copy(furBase);
                 furMat.color.copy(furBase);
                 furDarkMat.color.copy(furBase).multiplyScalar(0.76);
                 furLightMat.color.copy(furBase).lerp(new THREE.Color(0xffffff), 0.18);
 
                 const skBase = new THREE.Color(s.skin);
-                const skTex = rebuildForearmTextureForHex(s.skin);
-                forearmHairMat.map = skTex;
-                forearmHairMat.bumpMap = skTex;
-                forearmHairMat.needsUpdate = true;
                 skinMat.color.copy(skBase);
                 footMat.color.copy(skBase).multiplyScalar(0.84);
                 eyelidMat.color.copy(skBase).lerp(new THREE.Color(0xffffff), 0.12);
@@ -6786,9 +6708,35 @@
                 torchInnerFlame.position.y = 1.36;
                 torchGroup.add(torchInnerFlame);
 
-                const lanternLight = new THREE.PointLight(0xff9d42, animateBuild ? 0 : 2.1, 15, 1.4);
-                lanternLight.position.set(0, 1.52, 0);
+                const lanternLight = new THREE.PointLight(0xffaa55, animateBuild ? 0 : 0.72, 18, 2.0);
+                lanternLight.position.set(0, 2.15, 0);
                 torchGroup.add(lanternLight);
+
+                const torchGlowMat = new THREE.SpriteMaterial({
+                    map: getFlameGlowTexture(),
+                    color: 0xffa64d,
+                    transparent: true,
+                    opacity: animateBuild ? 0 : 0.48,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const torchGlow = new THREE.Sprite(torchGlowMat);
+                torchGlow.position.set(0, 1.44, 0);
+                torchGlow.scale.set(2.9, 2.9, 1);
+                torchGroup.add(torchGlow);
+
+                const torchGroundGlowMat = new THREE.MeshBasicMaterial({
+                    map: getFlameGlowTexture(),
+                    color: 0xff9a3c,
+                    transparent: true,
+                    opacity: animateBuild ? 0 : 0.30,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const torchGroundGlow = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), torchGroundGlowMat);
+                torchGroundGlow.rotation.x = -Math.PI / 2;
+                torchGroundGlow.position.set(0, 0.02, 0);
+                torchGroup.add(torchGroundGlow);
 
                 if (animateBuild) torchGroup.scale.setScalar(0.001);
                 g.add(torchGroup);
@@ -6992,6 +6940,8 @@
                     torchZ,
                     smokePuffs: cabinSmokePuffs,
                     lanternLight,
+                    torchGlow,
+                    torchGroundGlow,
                     phase: Math.random() * 10,
                     isLumberjack: !!isLumberjack,
                     spawnedNpc: !animateBuild,
@@ -7437,10 +7387,36 @@
                 if (animateBuild) innerFlame.scale.set(0.001, 0.001, 0.001);
                 g.add(innerFlame);
 
-                // Lumière chaude éclairant la nuit et les grottes
-                const fireLight = new THREE.PointLight(0xff8c3a, animateBuild ? 0 : 1.85, 22, 1.5);
-                fireLight.position.set(0, 1.05, 0);
+                // Lumière chaude douce (évite le disque dur en cel-shading) + halo dégradé progressif
+                const fireLight = new THREE.PointLight(0xff9c4a, animateBuild ? 0 : 0.75, 24, 2.0);
+                fireLight.position.set(0, 2.65, 0);
                 g.add(fireLight);
+
+                const fireGlowMat = new THREE.SpriteMaterial({
+                    map: getFlameGlowTexture(),
+                    color: 0xff9e44,
+                    transparent: true,
+                    opacity: animateBuild ? 0 : 0.52,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const fireGlow = new THREE.Sprite(fireGlowMat);
+                fireGlow.position.set(0, 0.72, 0);
+                fireGlow.scale.set(4.6, 4.6, 1);
+                g.add(fireGlow);
+
+                const fireGroundGlowMat = new THREE.MeshBasicMaterial({
+                    map: getFlameGlowTexture(),
+                    color: 0xff9338,
+                    transparent: true,
+                    opacity: animateBuild ? 0 : 0.34,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const fireGroundGlow = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 9.6), fireGroundGlowMat);
+                fireGroundGlow.rotation.x = -Math.PI / 2;
+                fireGroundGlow.position.set(0, 0.05, 0);
+                g.add(fireGroundGlow);
 
                 // Petits panaches de fumée montante
                 const smokePuffs = [];
@@ -7462,6 +7438,8 @@
                     outerFlame,
                     innerFlame,
                     fireLight,
+                    fireGlow,
+                    fireGroundGlow,
                     smokePuffs,
                     phase: Math.random() * 10,
                     buildProgress: animateBuild ? 0 : 1,
@@ -7563,10 +7541,6 @@
                     if (!DEV_UNLIMITED_RESOURCES) { woodCount -= 3; stoneCount -= 3; fiberCount -= 2; }
                     hasSpear = true; equippedTool = 'spear';
                     showToast('Lance à silex fabriquée !');
-                } else if (kind === 'torch' && !hasTorch && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1))) {
-                    if (!DEV_UNLIMITED_RESOURCES) { woodCount -= 2; fiberCount -= 1; }
-                    hasTorch = true; equippedTool = 'torch';
-                    showToast('Flambeau fabriqué !');
                 } else if (kind === 'campfire' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 4 && stoneCount >= 6))) {
                     enterPlacementMode('campfire');
                     return;
@@ -7588,7 +7562,6 @@
             if (craftPickaxeBtn) craftPickaxeBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('pickaxe'); });
             if (craftStaffBtn) craftStaffBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('staff'); });
             if (craftSpearBtn) craftSpearBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('spear'); });
-            if (craftTorchBtn) craftTorchBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('torch'); });
             if (craftCampfireBtn) craftCampfireBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('campfire'); });
             if (craftCabinBtn) craftCabinBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('cabin'); });
             if (craftLumberjackBtn) craftLumberjackBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('lumberjack'); });
@@ -8211,7 +8184,10 @@
                 equippedStaff.visible = showTool && equippedTool === 'staff';
                 equippedSpear.visible = showTool && equippedTool === 'spear';
                 equippedTorch.visible = showTool && equippedTool === 'torch';
-                if (equippedTorchLight && !equippedTorch.visible) equippedTorchLight.intensity = 0;
+                if (!equippedTorch.visible) {
+                    if (equippedTorchLight) equippedTorchLight.intensity = 0;
+                    if (equippedTorchGlow) equippedTorchGlow.material.opacity = 0;
+                }
                 updateItemButton();
             }
 
@@ -8514,7 +8490,6 @@
                 const sprintBoost = isSprint ? 1.45 : 1.0;
 
                 const triggerOne = (t, volScale) => {
-                    // Impact sourd du talon
                     const osc = audioCtx.createOscillator();
                     const og = audioCtx.createGain();
                     osc.type = 'sine';
@@ -8553,7 +8528,6 @@
                         osc.start(t); osc.stop(t + 0.095);
                         playNoiseBurst(t, 0.15, 'bandpass', 1800 * rnd, 950, 1.0, 0.075 * sprintBoost * volScale);
                     } else {
-                        // Herbe / terre naturelle
                         osc.frequency.setValueAtTime(102 * rnd, t);
                         osc.frequency.exponentialRampToValueAtTime(44, t + 0.065);
                         og.gain.setValueAtTime(0.075 * sprintBoost * volScale, t);
@@ -8564,17 +8538,14 @@
                     }
                 };
                 triggerOne(now, 1.0);
-                // Légère réverbération naturelle dans les grottes
                 if (inCaveMode) triggerOne(now + 0.145, 0.28);
             }
 
-            // Coup de hache réaliste dans le bois (claquement + résonance creuse + éclat)
             function playWoodChopSound(volume) {
                 if (!canPlaySfx()) return;
                 const vol = Math.max(0.05, Math.min(1.0, volume !== undefined ? volume : 1.0));
                 const now = audioCtx.currentTime;
                 const rnd = 0.88 + Math.random() * 0.26;
-                // Corps résonant du tronc
                 const osc = audioCtx.createOscillator();
                 const og = audioCtx.createGain();
                 osc.type = 'triangle';
@@ -8584,19 +8555,14 @@
                 og.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
                 osc.connect(og).connect(audioCtx.destination);
                 osc.start(now); osc.stop(now + 0.13);
-                // Attaque sèche du tranchant sur le bois
                 playNoiseBurst(now, 0.065, 'bandpass', 1650 * rnd, 580, 1.6, 0.22 * vol);
-                // Petit craquement de fibre de bois
                 playNoiseBurst(now + 0.018, 0.09, 'bandpass', 2700 * rnd, 1200, 2.2, 0.09 * vol);
             }
 
-            // Chute lourde d'un arbre (craquement + impact sourd au sol + bruissement de feuilles)
             function playTreeFallSound() {
                 if (!canPlaySfx()) return;
                 const now = audioCtx.currentTime;
-                // Craquement initial du tronc
                 playNoiseBurst(now, 0.28, 'bandpass', 920, 420, 2.4, 0.16);
-                // Impact lourd au sol (après début de bascule)
                 const tHit = now + 0.55;
                 const osc = audioCtx.createOscillator();
                 const og = audioCtx.createGain();
@@ -8611,7 +8577,6 @@
                 playNoiseBurst(tHit + 0.04, 0.55, 'bandpass', 1450, 620, 0.8, 0.11);
             }
 
-            // Bruit de bûches / bois ramassé ou posé
             function playWoodPickupSound() {
                 if (!canPlaySfx()) return;
                 const now = audioCtx.currentTime;
@@ -8631,15 +8596,12 @@
                 });
             }
 
-            // Coup de pioche sur la pierre ou le fer
             function playPickaxeSound(isIron, volume) {
                 if (!canPlaySfx()) return;
                 const vol = Math.max(0.05, Math.min(1.0, volume !== undefined ? volume : 1.0));
                 const now = audioCtx.currentTime;
                 const rnd = 0.9 + Math.random() * 0.24;
-                // Éclat sec de pierre
                 playNoiseBurst(now, 0.085, 'highpass', 2100 * rnd, 1200, 1.2, 0.16 * vol);
-                // Résonance métallique (plus aiguë et longue sur un filon de fer)
                 const baseFreq = (isIron ? 2280 : 1480) * rnd;
                 [baseFreq, baseFreq * 1.48].forEach((freq, idx) => {
                     const osc = audioCtx.createOscillator();
@@ -8654,14 +8616,12 @@
                 });
             }
 
-            // Saut léger (souffle d'élan)
             function playJumpSound() {
                 if (!canPlaySfx()) return;
                 const now = audioCtx.currentTime;
                 playNoiseBurst(now, 0.14, 'bandpass', 340, 760, 1.1, 0.065);
             }
 
-            // Brasse dans l'eau (nage)
             function playSwimSplashSound() {
                 if (!canPlaySfx()) return;
                 const now = audioCtx.currentTime;
@@ -8670,7 +8630,6 @@
                 playNoiseBurst(now + 0.05, 0.22, 'lowpass', 580 * rnd, 220, 0.9, 0.075);
             }
 
-            // Cueillette (baies, fruits, fibres, cailloux)
             function playHarvestSound() {
                 if (!canPlaySfx()) return;
                 const now = audioCtx.currentTime;
@@ -8686,7 +8645,6 @@
                 osc.start(now + 0.02); osc.stop(now + 0.14);
             }
 
-            // Fabrication / construction terminée
             function playCraftSound() {
                 if (!canPlaySfx()) return;
                 const now = audioCtx.currentTime;
@@ -8704,7 +8662,6 @@
                 });
             }
 
-            // Crépitement doux du feu de camp / flambeau
             function playFireCrackle(vol) {
                 if (!canPlaySfx()) return;
                 const now = audioCtx.currentTime;
@@ -9225,6 +9182,7 @@
                             showToast('Pioche équipée !');
                         } else if (pickupKind === 'pebble' && pickupPebble && !pickupPebble.collected) {
                             pickupPebble.collected = true;
+                            playHarvestSound();
                             pickupPebble.group.visible = false;
                             stoneCount += 1;
                             updateInventoryUI();
@@ -10149,7 +10107,9 @@
                             const fSc = Math.max(0.001, fireEase);
                             cf.outerFlame.scale.set(fSc, fSc, fSc);
                             cf.innerFlame.scale.set(fSc, fSc, fSc);
-                            cf.fireLight.intensity = 1.85 * fireEase;
+                            cf.fireLight.intensity = 0.75 * fireEase;
+                            if (cf.fireGlow) cf.fireGlow.material.opacity = 0.52 * fireEase;
+                            if (cf.fireGroundGlow) cf.fireGroundGlow.material.opacity = 0.34 * fireEase;
                             for (let s = 0; s < cf.smokePuffs.length; s++) {
                                 cf.smokePuffs[s].mesh.visible = fireT > 0.25;
                             }
@@ -10164,7 +10124,18 @@
                         const fl = 0.88 + Math.sin(elapsed * 11.5 + cf.phase) * 0.14 + Math.cos(elapsed * 17.3 + cf.phase) * 0.08;
                         cf.outerFlame.scale.set(0.95 + (fl - 1) * 0.5, fl, 0.95 + (fl - 1) * 0.5);
                         cf.innerFlame.scale.set(1.0, 0.9 + Math.sin(elapsed * 14 + cf.phase) * 0.18, 1.0);
-                        cf.fireLight.intensity = 1.65 + Math.sin(elapsed * 12 + cf.phase) * 0.35;
+                        const fPulse = 0.88 + Math.sin(elapsed * 12 + cf.phase) * 0.12;
+                        cf.fireLight.intensity = 0.72 * fPulse;
+                        if (cf.fireGlow) {
+                            cf.fireGlow.material.opacity = 0.48 * fPulse;
+                            const gs = 4.45 + Math.sin(elapsed * 9.5 + cf.phase) * 0.28;
+                            cf.fireGlow.scale.set(gs, gs, 1);
+                        }
+                        if (cf.fireGroundGlow) {
+                            cf.fireGroundGlow.material.opacity = 0.32 * fPulse;
+                            const ggs = 0.97 + Math.sin(elapsed * 8.2 + cf.phase) * 0.05;
+                            cf.fireGroundGlow.scale.set(ggs, ggs, 1);
+                        }
                         for (let s = 0; s < cf.smokePuffs.length; s++) {
                             const sp = cf.smokePuffs[s];
                             const cyc = (elapsed * 0.42 + sp.phase) % 1;
@@ -10200,7 +10171,9 @@
                                     cb.smokePuffs[s].mesh.visible = bedT > 0.45;
                                 }
                             }
-                            cb.lanternLight.intensity = 2.1 * bedEase;
+                            cb.lanternLight.intensity = 0.72 * bedEase;
+                            if (cb.torchGlow) cb.torchGlow.material.opacity = 0.48 * bedEase;
+                            if (cb.torchGroundGlow) cb.torchGroundGlow.material.opacity = 0.30 * bedEase;
                             if (cb.buildProgress >= 1 && !cb.buildNotified) {
                                 cb.buildNotified = true;
                                 if (cb.isLumberjack && !cb.spawnedNpc) {
@@ -10218,7 +10191,16 @@
                         const tFl = 0.88 + Math.sin(elapsed * 12.5 + (cb.phase || 0)) * 0.14 + Math.cos(elapsed * 19 + (cb.phase || 0)) * 0.08;
                         if (cb.torchOuterFlame) cb.torchOuterFlame.scale.set(0.95 + (tFl - 1) * 0.4, tFl, 0.95 + (tFl - 1) * 0.4);
                         if (cb.torchInnerFlame) cb.torchInnerFlame.scale.set(1.0, 0.9 + Math.sin(elapsed * 15 + (cb.phase || 0)) * 0.18, 1.0);
-                        cb.lanternLight.intensity = 1.95 + Math.sin(elapsed * 11 + (cb.phase || 0)) * 0.25;
+                        const tPulse = 0.90 + Math.sin(elapsed * 11 + (cb.phase || 0)) * 0.10;
+                        cb.lanternLight.intensity = 0.68 * tPulse;
+                        if (cb.torchGlow) {
+                            cb.torchGlow.material.opacity = 0.45 * tPulse;
+                            const ts = 2.8 + Math.sin(elapsed * 9.2 + (cb.phase || 0)) * 0.18;
+                            cb.torchGlow.scale.set(ts, ts, 1);
+                        }
+                        if (cb.torchGroundGlow) {
+                            cb.torchGroundGlow.material.opacity = 0.28 * tPulse;
+                        }
                         if (cb.smokePuffs) {
                             for (let s = 0; s < cb.smokePuffs.length; s++) {
                                 const sp = cb.smokePuffs[s];
@@ -10236,9 +10218,16 @@
                         const htFl = 0.88 + Math.sin(elapsed * 12.8) * 0.14 + Math.cos(elapsed * 19.2) * 0.08;
                         if (equippedTorchOuterFlame) equippedTorchOuterFlame.scale.set(0.95 + (htFl - 1) * 0.4, htFl, 0.95 + (htFl - 1) * 0.4);
                         if (equippedTorchInnerFlame) equippedTorchInnerFlame.scale.set(1.0, 0.9 + Math.sin(elapsed * 15.5) * 0.18, 1.0);
-                        if (equippedTorchLight) equippedTorchLight.intensity = 1.95 + Math.sin(elapsed * 11.4) * 0.25;
-                    } else if (equippedTorchLight) {
-                        equippedTorchLight.intensity = 0;
+                        const htPulse = 0.90 + Math.sin(elapsed * 11.4) * 0.10;
+                        if (equippedTorchLight) equippedTorchLight.intensity = 0.68 * htPulse;
+                        if (equippedTorchGlow) {
+                            equippedTorchGlow.material.opacity = 0.45 * htPulse;
+                            const gs = 2.8 + Math.sin(elapsed * 9.2) * 0.18;
+                            equippedTorchGlow.scale.set(gs, gs, 1);
+                        }
+                    } else {
+                        if (equippedTorchLight) equippedTorchLight.intensity = 0;
+                        if (equippedTorchGlow) equippedTorchGlow.material.opacity = 0;
                     }
                     updateLumberjacks(dt, elapsed);
                     volcanoSmoke.forEach(s => {
@@ -10706,6 +10695,43 @@
 
                     if (reg.waiting) {
                         waitingWorker = reg.waiting;
+                        showUpdateBanner('Une nouvelle version est prête à être installée.');
+                    }
+
+                    reg.addEventListener('updatefound', () => {
+                        const newWorker = reg.installing;
+                        if (!newWorker) return;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                waitingWorker = newWorker;
+                                updateDismissed = false;
+                                showUpdateBanner('Une nouvelle version est prête à être installée.');
+                            }
+                        });
+                    });
+
+                    checkForRemoteUpdate();
+                    setInterval(checkForRemoteUpdate, 120000);
+                }).catch(() => {});
+
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (!isRefreshing) {
+                        isRefreshing = true;
+                        location.reload();
+                    }
+                });
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') checkForRemoteUpdate();
+            });
+            window.addEventListener('online', checkForRemoteUpdate);
+        }
+    })();
+    </script>
+</body>
+</html>
+tingWorker = reg.waiting;
                         showUpdateBanner('Une nouvelle version est prête à être installée.');
                     }
 
