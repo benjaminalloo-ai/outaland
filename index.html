@@ -1225,8 +1225,7 @@
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
             renderer.setClearColor(0x7dc4ed, 1);
             renderer.shadowMap.enabled = true;
-            renderer.shadowMap.autoUpdate = false;
-            renderer.shadowMap.needsUpdate = true;
+            renderer.shadowMap.autoUpdate = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.04;
@@ -10059,7 +10058,6 @@
             let emaFrameMs = 16.6;
             let lastPerfNow = performance.now();
             let perfEvalTimer = 0;
-            let shadowFrameCount = 0;
             const _sunDirNorm = new THREE.Vector3();
 
             function initTreeCullingCache() {
@@ -10176,14 +10174,6 @@
                             scene.fog.density = 0.0014 + (1.0 - perfScale) * 0.00055;
                             updateTreeCulling(true);
                         }
-                    }
-
-                    // Ombre dynamique rafraîchie à cadence adaptée (2x ou 3x moins de coût GPU)
-                    shadowFrameCount++;
-                    const shadowStep = perfScale >= 0.75 ? 2 : 3;
-                    if (shadowFrameCount >= shadowStep) {
-                        shadowFrameCount = 0;
-                        renderer.shadowMap.needsUpdate = true;
                     }
 
                     treeCullTimer += dt;

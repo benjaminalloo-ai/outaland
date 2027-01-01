@@ -1,5 +1,5 @@
 {
-  "version": "3.2.1",
-  "updatedAt": "2027-01-01T07:02:00Z",
-  "notes": "Système de fluidité adaptatif (régulateur de qualité dynamique) : ajuste automatiquement les distances d'affichage, contours, ombres et résolution pour garder une vitesse de jeu constante sans ralentissement."
+  "version": "3.2.2",
+  "updatedAt": "2027-01-01T07:06:00Z",
+  "notes": "Correction de l'ombre sur et du personnage : les ombres dynamiques sont de nouveau synchronisées à chaque image (tout en conservant le régulateur de fluidité adaptatif)."
 }
