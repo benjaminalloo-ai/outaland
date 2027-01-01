@@ -1,5 +1,5 @@
 {
-  "version": "3.2.4",
-  "updatedAt": "2027-01-01T07:13:00Z",
-  "notes": "Roseaux retirés de la mare d'accueil et répartis dans les lacs et rivières de toute la carte ; poissons ajoutés en abondance dans toutes les rivières, lacs et eaux côtières."
+  "version": "3.2.5",
+  "updatedAt": "2027-01-01T07:15:00Z",
+  "notes": "Les ombres apparaissent désormais progressivement et naturellement (fondu radial doux au sol, texel snapping corrigé à 1024 px et portée d'activation des ombres placée hors du champ visible)."
 }
