@@ -1,5 +1,5 @@
 {
-  "version": "3.4.1",
-  "updatedAt": "2027-01-01T07:25:00Z",
-  "notes": "Gravité de saut renforcée pour une retombée plus franche et réaliste (comme sur Terre), sans effet flottant."
+  "version": "3.4.2",
+  "updatedAt": "2027-01-01T07:28:00Z",
+  "notes": "Les sentiers ne sont plus des rubans/objets 3D posés sur le sol, mais une vraie texture de chemin peinte directement sur le terrain (2048×2048)."
 }
