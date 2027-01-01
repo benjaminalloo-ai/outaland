@@ -5231,18 +5231,18 @@
             const heroHeadbandMat = makeToonMat(0x46883f);
             const heroHeadbandGroup = new THREE.Group();
             heroHeadbandGroup.position.set(0, 0.56, 0);
-            const hbRing = new THREE.Mesh(new THREE.TorusGeometry(0.325, 0.048, 8, 28), heroHeadbandMat);
+            const hbRing = new THREE.Mesh(new THREE.TorusGeometry(0.355, 0.068, 10, 32), heroHeadbandMat);
             hbRing.rotation.x = Math.PI / 2;
-            hbRing.scale.set(1.02, 0.90, 1.0);
+            hbRing.scale.set(1.03, 0.93, 1.48);
             addOutline(hbRing, 0.045, true);
             heroHeadbandGroup.add(hbRing);
-            const hbKnot = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 7), heroHeadbandMat);
-            hbKnot.position.set(0, 0, -0.31);
+            const hbKnot = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 8), heroHeadbandMat);
+            hbKnot.position.set(0, 0, -0.345);
             addOutline(hbKnot, 0.05, true);
             heroHeadbandGroup.add(hbKnot);
-            [-0.045, 0.045].forEach((tx, idx) => {
-                const tail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.24, 0.024), heroHeadbandMat);
-                tail.position.set(tx, -0.10, -0.35);
+            [-0.06, 0.06].forEach((tx, idx) => {
+                const tail = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.28, 0.028), heroHeadbandMat);
+                tail.position.set(tx, -0.11, -0.39);
                 tail.rotation.set(0.28, 0, idx === 0 ? 0.22 : -0.22);
                 addOutline(tail, 0.05, true);
                 heroHeadbandGroup.add(tail);
