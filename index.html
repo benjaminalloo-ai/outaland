@@ -1217,7 +1217,7 @@
             // =================================================================
             const container = document.getElementById('canvas-container');
             const scene = new THREE.Scene();
-            scene.fog = new THREE.FogExp2(0xc2e2f5, 0.00145);
+            scene.fog = new THREE.FogExp2(0xc2e2f5, 0.00082);
 
             const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 7500);
             const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -10319,26 +10319,84 @@
             let perfEvalTimer = 0;
             const _sunDirNorm = new THREE.Vector3();
 
+            // LOD d'horizon ultra-léger (2 draw calls pour afficher toutes les forêts jusqu'à 1 650 m)
+            const HORIZON_LOD_DIST_SQ = 1650 * 1650;
+            let farTrunkInst = null;
+            let farCrownInst = null;
+            const _zeroLodMat4 = new THREE.Matrix4().makeScale(0, 0, 0);
+
             function initTreeCullingCache() {
+                const count = trees.length;
+                if (count > 0 && !farTrunkInst) {
+                    const fTrunkGeo = new THREE.CylinderGeometry(0.18, 0.34, 3.2, 4);
+                    fTrunkGeo.translate(0, 1.55, 0);
+                    const fCrownGeo = new THREE.ConeGeometry(2.15, 4.8, 5);
+                    fCrownGeo.translate(0, 4.45, 0);
+                    const fTrunkMat = new THREE.MeshToonMaterial({ color: 0x755236 });
+                    const fCrownMat = new THREE.MeshToonMaterial({ color: 0xffffff });
+                    farTrunkInst = new THREE.InstancedMesh(fTrunkGeo, fTrunkMat, count);
+                    farCrownInst = new THREE.InstancedMesh(fCrownGeo, fCrownMat, count);
+                    farTrunkInst.frustumCulled = false;
+                    farCrownInst.frustumCulled = false;
+                    farTrunkInst.castShadow = false;
+                    farCrownInst.castShadow = false;
+                    farTrunkInst.receiveShadow = false;
+                    farCrownInst.receiveShadow = false;
+                    scene.add(farTrunkInst);
+                    scene.add(farCrownInst);
+                }
+
+                const tmpMat = new THREE.Matrix4();
+                const tmpPos = new THREE.Vector3();
+                const tmpQuat = new THREE.Quaternion();
+                const tmpScale = new THREE.Vector3();
+                const fallbackCol = new THREE.Color(0x478c3a);
+
                 for (let i = 0; i < trees.length; i++) {
                     const tr = trees[i];
                     if (tr._cached) continue;
                     const outlines = [];
                     const shadowMeshes = [];
+                    let bestCol = null;
+                    let bestY = -999;
                     tr.group.traverse(child => {
                         if (!child.isMesh) return;
                         if (child.userData && child.userData.isOutline) {
                             outlines.push(child);
-                        } else if (child.castShadow) {
-                            shadowMeshes.push(child);
+                        } else {
+                            if (child.castShadow) shadowMeshes.push(child);
+                            if (child.material && child.material.color && child.position.y >= bestY) {
+                                bestY = child.position.y;
+                                bestCol = child.material.color;
+                            }
                         }
                     });
                     tr.outlines = outlines;
                     tr.shadowMeshes = shadowMeshes;
                     tr._vis = true;
+                    tr._far = false;
                     tr._out = true;
                     tr._sh = true;
+                    tr._lodIdx = i;
                     tr._cached = true;
+
+                    if (farTrunkInst && farCrownInst) {
+                        const baseY = tr.group.position.y;
+                        const s = Math.max(0.65, Math.min(2.6, tr.scale || 1));
+                        tmpPos.set(tr.x, baseY, tr.z);
+                        tmpQuat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (i * 1.618) % (Math.PI * 2));
+                        tmpScale.set(s * 0.9, s, s * 0.9);
+                        tmpMat.compose(tmpPos, tmpQuat, tmpScale);
+                        tr._lodMat4 = tmpMat.clone();
+                        farTrunkInst.setMatrixAt(i, _zeroLodMat4);
+                        farCrownInst.setMatrixAt(i, _zeroLodMat4);
+                        farCrownInst.setColorAt(i, bestCol || fallbackCol);
+                    }
+                }
+                if (farTrunkInst && farCrownInst) {
+                    farTrunkInst.instanceMatrix.needsUpdate = true;
+                    farCrownInst.instanceMatrix.needsUpdate = true;
+                    if (farCrownInst.instanceColor) farCrownInst.instanceColor.needsUpdate = true;
                 }
             }
 
@@ -10358,19 +10416,37 @@
                 const outMaxD2 = TREE_OUTLINE_DIST_SQ * (perfScale * perfScale);
                 const shMul = 0.62 + 0.38 * perfScale;
                 const shMaxD2 = Math.max(48 * 48, TREE_SHADOW_DIST_SQ * shMul * shMul);
+                const horizonMaxD2 = HORIZON_LOD_DIST_SQ * (0.72 + 0.28 * perfScale);
+                let lodDirty = false;
 
                 for (let i = 0; i < trees.length; i++) {
                     const tr = trees[i];
-                    if (tr.chopped) continue;
+                    if (tr.chopped) {
+                        if (tr._far && farTrunkInst && farCrownInst) {
+                            tr._far = false;
+                            farTrunkInst.setMatrixAt(tr._lodIdx, _zeroLodMat4);
+                            farCrownInst.setMatrixAt(tr._lodIdx, _zeroLodMat4);
+                            lodDirty = true;
+                        }
+                        continue;
+                    }
                     const dx = tr.x - px;
                     const dz = tr.z - pz;
                     const d2 = dx * dx + dz * dz;
                     const maxD2 = tr.scale >= 1.8 ? seqMaxD2 : treeMaxD2;
 
                     const wantVis = d2 <= maxD2;
+                    const wantFar = !wantVis && d2 <= horizonMaxD2 && !!tr._lodMat4;
                     if (wantVis !== tr._vis) {
                         tr._vis = wantVis;
                         tr.group.visible = wantVis;
+                    }
+                    if (wantFar !== tr._far && farTrunkInst && farCrownInst) {
+                        tr._far = wantFar;
+                        const m = wantFar ? tr._lodMat4 : _zeroLodMat4;
+                        farTrunkInst.setMatrixAt(tr._lodIdx, m);
+                        farCrownInst.setMatrixAt(tr._lodIdx, m);
+                        lodDirty = true;
                     }
                     if (!wantVis) continue;
 
@@ -10387,6 +10463,10 @@
                         const sms = tr.shadowMeshes;
                         for (let k = 0; k < sms.length; k++) sms[k].castShadow = wantSh;
                     }
+                }
+                if (lodDirty && farTrunkInst && farCrownInst) {
+                    farTrunkInst.instanceMatrix.needsUpdate = true;
+                    farCrownInst.instanceMatrix.needsUpdate = true;
                 }
 
                 for (let i = 0; i < detailCullItems.length; i++) {
@@ -10431,7 +10511,7 @@
                                 lastAppliedPR = targetPR;
                                 renderer.setPixelRatio(targetPR);
                             }
-                            scene.fog.density = 0.0014 + (1.0 - perfScale) * 0.00055;
+                            scene.fog.density = 0.00082 + (1.0 - perfScale) * 0.00038;
                             updateTreeCulling(true);
                         }
                     }
