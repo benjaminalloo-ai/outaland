@@ -4353,84 +4353,262 @@
             // =================================================================
             function makeQuadruped(bodyColor, bellyColor, scale, opts) {
                 const g = new THREE.Group();
-                const bMat = makeToonMat(bodyColor);
-                const lMat = makeToonMat(bellyColor || bodyColor);
+                const bodyRoot = new THREE.Group();
+                g.add(bodyRoot);
                 const o = opts || {};
 
-                const body = new THREE.Mesh(new THREE.BoxGeometry(o.bw || 0.9, o.bh || 0.7, o.bl || 1.4), bMat);
-                body.position.y = (o.legH || 0.65) + (o.bh || 0.7) * 0.5;
-                addOutline(body, 0.05);
-                g.add(body);
+                const bMat = makeToonMat(bodyColor, 'fur');
+                const lMat = makeToonMat(bellyColor || bodyColor, 'fur');
+                const darkMat = makeToonMat(new THREE.Color(bodyColor).multiplyScalar(0.55), 'fur');
+                const noseMatA = makeToonMat(o.noseColor !== undefined ? o.noseColor : 0x261d19, 'skin');
+                const hoofMat = makeToonMat(o.hoofColor !== undefined ? o.hoofColor : 0x2d241e, 'rock');
+                const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                const eyeIrisMat = new THREE.MeshBasicMaterial({ color: o.predator ? 0xe5a823 : 0x231a15 });
+                const pupilMatA = new THREE.MeshBasicMaterial({ color: 0x0e0b0a });
+
+                const bw = o.bw || 0.86;
+                const bh = o.bh || 0.66;
+                const bl = o.bl || 1.44;
+                const legH = o.legH || 0.70;
+                const bodyY = legH + bh * 0.46;
+
+                // Torse organique sculpté : poitrail + ventre + croupe
+                const chest = new THREE.Mesh(new THREE.SphereGeometry(bw * 0.54, 12, 10), bMat);
+                chest.position.set(0, bodyY + (o.slopeBack ? 0.08 : 0.02), bl * 0.25);
+                chest.scale.set(1.0, bh / bw * 1.08, 1.12);
+                chest.castShadow = true;
+                addOutline(chest, 0.038, true);
+                bodyRoot.add(chest);
+
+                const midBody = new THREE.Mesh(new THREE.CylinderGeometry(bw * 0.44, bw * 0.48, bl * 0.56, 12), bMat);
+                midBody.rotation.x = Math.PI / 2 + (o.slopeBack ? -0.14 : 0);
+                midBody.position.set(0, bodyY, 0);
+                midBody.scale.set(1.0, 1.0, bh / bw * 1.04);
+                midBody.castShadow = true;
+                bodyRoot.add(midBody);
+
+                const belly = new THREE.Mesh(new THREE.SphereGeometry(bw * 0.43, 10, 8), lMat);
+                belly.position.set(0, bodyY - bh * 0.22, -bl * 0.02);
+                belly.scale.set(0.92, 0.62, (bl / bw) * 0.78);
+                bodyRoot.add(belly);
+
+                const rump = new THREE.Mesh(new THREE.SphereGeometry(bw * 0.50, 12, 10), bMat);
+                rump.position.set(0, bodyY + (o.slopeBack ? -0.07 : 0.01), -bl * 0.28);
+                rump.scale.set(0.98, bh / bw * 1.02, 1.06);
+                rump.castShadow = true;
+                addOutline(rump, 0.038, true);
+                bodyRoot.add(rump);
 
                 if (o.hump) {
-                    const hump = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), bMat);
-                    hump.position.set(0, body.position.y + 0.42, 0);
-                    hump.scale.set(0.85, 1.0, 1.15);
-                    addOutline(hump, 0.05);
-                    g.add(hump);
+                    const hump = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), bMat);
+                    hump.position.set(0, bodyY + bh * 0.66, 0.02);
+                    hump.scale.set(0.82, 1.08, 1.15);
+                    hump.castShadow = true;
+                    addOutline(hump, 0.04, true);
+                    bodyRoot.add(hump);
                 }
 
-                const neckH = o.neckH || 0.45;
-                const head = new THREE.Mesh(new THREE.BoxGeometry(o.hw || 0.52, o.hh || 0.48, o.hl || 0.62), bMat);
-                head.position.set(0, body.position.y + neckH, (o.bl || 1.4) * 0.5 + (o.headF || 0.25));
-                if (o.neckH && o.neckH > 0.9) {
-                    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, neckH + 0.2, 7), bMat);
-                    neck.position.set(0, body.position.y + neckH * 0.5, (o.bl || 1.4) * 0.42);
-                    neck.rotation.x = 0.16;
-                    addOutline(neck, 0.05);
-                    g.add(neck);
-                }
-                addOutline(head, 0.05);
-                g.add(head);
+                // Cou relié au poitrail + tête sculptée
+                const neckH = o.neckH || 0.42;
+                const headF = o.headF !== undefined ? o.headF : 0.28;
+                const hw = o.hw || 0.48;
+                const hh = o.hh || 0.44;
+                const hl = o.hl || 0.54;
 
-                if (o.trunk) {
-                    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.18, 1.15, 7), bMat);
-                    trunk.position.set(0, head.position.y - 0.35, head.position.z + 0.52);
-                    trunk.rotation.x = 0.35;
-                    addOutline(trunk, 0.05);
-                    g.add(trunk);
-                    [-0.48, 0.48].forEach(ex => {
-                        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.38, 7, 5), lMat);
-                        ear.scale.set(0.28, 0.95, 0.8);
-                        ear.position.set(ex, head.position.y + 0.08, head.position.z - 0.08);
-                        addOutline(ear, 0.045);
-                        g.add(ear);
-                    });
+                const headX = 0;
+                const headY = bodyY + (o.slopeBack ? 0.08 : 0) + neckH;
+                const headZ = bl * 0.50 + headF;
+
+                const neckStart = new THREE.Vector3(0, bodyY + bh * 0.16, bl * 0.34);
+                const neckEnd = new THREE.Vector3(headX, headY - hh * 0.10, headZ - hl * 0.20);
+                const neckVec = new THREE.Vector3().subVectors(neckEnd, neckStart);
+                const neckLen = Math.max(0.28, neckVec.length());
+                const neckRTop = hw * (neckH > 1.0 ? 0.34 : 0.46);
+                const neckRBot = bw * (neckH > 1.0 ? 0.28 : 0.36);
+                const neck = new THREE.Mesh(new THREE.CylinderGeometry(neckRTop, neckRBot, neckLen, 10), bMat);
+                neck.position.copy(neckStart).addScaledVector(neckVec, 0.5);
+                neck.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), neckVec.clone().normalize());
+                neck.castShadow = true;
+                addOutline(neck, 0.036, true);
+                bodyRoot.add(neck);
+
+                const headGroup = new THREE.Group();
+                headGroup.position.set(headX, headY, headZ);
+                bodyRoot.add(headGroup);
+
+                const skull = new THREE.Mesh(new THREE.SphereGeometry(hw * 0.58, 12, 10), bMat);
+                skull.scale.set(0.95, hh / hw * 0.96, hl / hw * 0.96);
+                skull.castShadow = true;
+                addOutline(skull, 0.04, true);
+                headGroup.add(skull);
+
+                // Museau profilé + truffe
+                const snoutLen = o.snoutLen !== undefined ? o.snoutLen : hl * 0.52;
+                const snout = new THREE.Mesh(new THREE.SphereGeometry(hw * 0.34, 10, 8), o.darkMuzzle ? darkMat : lMat);
+                snout.position.set(0, -hh * 0.14, hl * 0.42 + snoutLen * 0.22);
+                snout.scale.set(0.95, 0.78, Math.max(0.8, snoutLen / (hw * 0.42)));
+                addOutline(snout, 0.035, true);
+                headGroup.add(snout);
+
+                if (!o.trunk) {
+                    const noseTip = new THREE.Mesh(new THREE.SphereGeometry(hw * 0.13, 8, 6), noseMatA);
+                    noseTip.position.set(0, -hh * 0.06, snout.position.z + snoutLen * 0.42);
+                    noseTip.scale.set(1.22, 0.85, 0.9);
+                    headGroup.add(noseTip);
                 }
 
-                if (o.ears) {
-                    [-0.16, 0.16].forEach(ex => {
-                        const ear = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.12), lMat);
-                        ear.position.set(ex, head.position.y + 0.38, head.position.z - 0.05);
-                        addOutline(ear, 0.05);
-                        g.add(ear);
-                    });
-                }
-
-                if (o.horns) {
-                    [-0.18, 0.18].forEach(hx => {
-                        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.48, 5), makeToonMat(0xd9cdb8));
-                        horn.position.set(hx, head.position.y + 0.38, head.position.z - 0.08);
-                        horn.rotation.z = hx > 0 ? -0.35 : 0.35;
-                        addOutline(horn, 0.05);
-                        g.add(horn);
-                    });
-                }
-
-                const legs = [];
-                const legGeo = new THREE.CylinderGeometry(0.10, 0.09, o.legH || 0.65, 6);
-                const lx = (o.bw || 0.9) * 0.34;
-                const lz = (o.bl || 1.4) * 0.34;
-                [[-lx, lz], [lx, lz], [-lx, -lz], [lx, -lz]].forEach(lp => {
-                    const leg = new THREE.Mesh(legGeo, lMat);
-                    leg.position.set(lp[0], (o.legH || 0.65) * 0.5, lp[1]);
-                    addOutline(leg, 0.05);
-                    g.add(leg);
-                    legs.push(leg);
+                // Yeux expressifs (yeux dorés pour carnivores)
+                const eyeX = hw * 0.38;
+                const eyeY = hh * 0.13;
+                const eyeZ = hl * 0.30;
+                [-eyeX, eyeX].forEach(ex => {
+                    const ew = new THREE.Mesh(new THREE.SphereGeometry(hw * 0.125, 8, 6), eyeWhiteMat);
+                    ew.position.set(ex, eyeY, eyeZ);
+                    headGroup.add(ew);
+                    const iris = new THREE.Mesh(new THREE.SphereGeometry(hw * 0.09, 7, 6), eyeIrisMat);
+                    iris.position.set(ex * 1.04, eyeY, eyeZ + hw * 0.06);
+                    headGroup.add(iris);
+                    const pup = new THREE.Mesh(new THREE.SphereGeometry(hw * 0.052, 6, 5), pupilMatA);
+                    pup.position.set(ex * 1.06, eyeY, eyeZ + hw * 0.11);
+                    headGroup.add(pup);
                 });
 
+                // Trompe courbée articulée + défenses en ivoire + grandes oreilles éventail (éléphant)
+                if (o.trunk) {
+                    const segCount = 4;
+                    let tx = 0, ty = -hh * 0.18, tz = hl * 0.56;
+                    for (let si = 0; si < segCount; si++) {
+                        const rTop = 0.17 - si * 0.024;
+                        const rBot = 0.145 - si * 0.024;
+                        const seg = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, 0.34, 8), bMat);
+                        seg.position.set(tx, ty - si * 0.28, tz + si * 0.10 - (si > 2 ? 0.04 : 0));
+                        seg.rotation.x = 0.36 - si * 0.12;
+                        addOutline(seg, 0.036, true);
+                        headGroup.add(seg);
+                    }
+                    const tuskMat = makeToonMat(0xf4efe1, 'rock');
+                    [-0.22, 0.22].forEach(ux => {
+                        const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.72, 7), tuskMat);
+                        tusk.position.set(ux, -hh * 0.24, hl * 0.62);
+                        tusk.rotation.x = Math.PI * 0.62;
+                        tusk.rotation.z = ux > 0 ? -0.18 : 0.18;
+                        addOutline(tusk, 0.03, false);
+                        headGroup.add(tusk);
+                    });
+                    [-0.50, 0.50].forEach(ex => {
+                        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.46, 9, 7), lMat);
+                        ear.scale.set(0.22, 1.05, 0.85);
+                        ear.position.set(ex, 0.04, -0.06);
+                        ear.rotation.y = ex > 0 ? -0.25 : 0.25;
+                        addOutline(ear, 0.036, true);
+                        headGroup.add(ear);
+                    });
+                }
+
+                // Oreilles anatomiques
+                if (o.ears === 'long') {
+                    // Longues oreilles de lapin (rose pâle dedans)
+                    const innerEarMat = new THREE.MeshBasicMaterial({ color: 0xe6a5ad });
+                    [-hw * 0.26, hw * 0.26].forEach(ex => {
+                        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 7), bMat);
+                        ear.scale.set(0.62, 2.75, 0.42);
+                        ear.position.set(ex, hh * 0.72, -hl * 0.12);
+                        ear.rotation.z = ex > 0 ? -0.16 : 0.16;
+                        ear.rotation.x = -0.18;
+                        addOutline(ear, 0.035, true);
+                        headGroup.add(ear);
+                        const inEar = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 5), innerEarMat);
+                        inEar.scale.set(0.55, 2.3, 0.2);
+                        inEar.position.set(ex, hh * 0.72, -hl * 0.12 + 0.04);
+                        inEar.rotation.copy(ear.rotation);
+                        headGroup.add(inEar);
+                    });
+                } else if (o.ears === 'pointed' || o.ears === true) {
+                    [-hw * 0.34, hw * 0.34].forEach(ex => {
+                        const ear = new THREE.Mesh(new THREE.ConeGeometry(hw * 0.20, hh * 0.56, 6), o.darkEars ? darkMat : bMat);
+                        ear.position.set(ex, hh * 0.52, -hl * 0.08);
+                        ear.rotation.z = ex > 0 ? -0.22 : 0.22;
+                        addOutline(ear, 0.035, true);
+                        headGroup.add(ear);
+                    });
+                } else if (o.ears === 'round') {
+                    [-hw * 0.38, hw * 0.38].forEach(ex => {
+                        const ear = new THREE.Mesh(new THREE.SphereGeometry(hw * 0.18, 8, 6), darkMat);
+                        ear.position.set(ex, hh * 0.42, -hl * 0.10);
+                        ear.scale.set(0.85, 0.92, 0.55);
+                        addOutline(ear, 0.035, true);
+                        headGroup.add(ear);
+                    });
+                }
+
+                // Ramures branchues pour le cerf / ossicônes pour la girafe
+                if (o.horns === 'antlers' || o.horns === true) {
+                    const antlerMat = makeToonMat(0xcbbda4, 'bark');
+                    [-hw * 0.26, hw * 0.26].forEach(hx => {
+                        const s = hx > 0 ? 1 : -1;
+                        const main = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.78, 6), antlerMat);
+                        main.position.set(hx, hh * 0.72, -hl * 0.10);
+                        main.rotation.z = -s * 0.38;
+                        main.rotation.x = -0.22;
+                        headGroup.add(main);
+                        const br1 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.03, 0.42, 5), antlerMat);
+                        br1.position.set(hx + s * 0.20, hh * 0.90, -hl * 0.05);
+                        br1.rotation.z = -s * 0.95;
+                        headGroup.add(br1);
+                        const br2 = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.025, 0.36, 5), antlerMat);
+                        br2.position.set(hx + s * 0.16, hh * 1.12, -hl * 0.20);
+                        br2.rotation.z = -s * 0.15;
+                        br2.rotation.x = 0.55;
+                        headGroup.add(br2);
+                    });
+                } else if (o.horns === 'ossicones') {
+                    const ossMat = makeToonMat(0x7c5024, 'bark');
+                    [-0.12, 0.12].forEach(hx => {
+                        const os = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.038, 0.34, 6), ossMat);
+                        os.position.set(hx, hh * 0.58, -hl * 0.08);
+                        headGroup.add(os);
+                    });
+                }
+
+                // Pattes articulées pivotant exactement à la hanche / épaule avec sabots ou coussinets
+                const legs = [];
+                const hipY = legH + bh * 0.12;
+                const lx = bw * 0.34;
+                const lz = bl * 0.32;
+                const rTop = o.thickLegs ? bw * 0.19 : bw * 0.14;
+                const rMid = o.thickLegs ? bw * 0.15 : bw * 0.095;
+                const rBot = o.thickLegs ? bw * 0.14 : bw * 0.075;
+                [[-lx, lz], [lx, lz], [-lx, -lz], [lx, -lz]].forEach(lp => {
+                    const pivot = new THREE.Group();
+                    pivot.position.set(lp[0], hipY, lp[1]);
+                    const upper = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rMid, hipY * 0.56, 8), bMat);
+                    upper.position.y = -hipY * 0.26;
+                    upper.castShadow = true;
+                    addOutline(upper, 0.035, true);
+                    pivot.add(upper);
+
+                    const lower = new THREE.Mesh(new THREE.CylinderGeometry(rMid * 0.92, rBot, hipY * 0.52, 8), lMat);
+                    lower.position.y = -hipY * 0.72;
+                    lower.castShadow = true;
+                    addOutline(lower, 0.032, true);
+                    pivot.add(lower);
+
+                    const paw = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.38, 8, 6), hoofMat);
+                    paw.position.set(0, -hipY + rBot * 0.45, rBot * 0.42);
+                    paw.scale.set(1.05, 0.58, 1.35);
+                    pivot.add(paw);
+
+                    bodyRoot.add(pivot);
+                    legs.push(pivot);
+                });
+
+                // Point d'attache de la queue animable
+                const tailPivot = new THREE.Group();
+                tailPivot.position.set(0, bodyY + bh * 0.18, -bl * 0.46);
+                bodyRoot.add(tailPivot);
+
                 g.scale.setScalar(scale || 1);
-                return { group: g, legs: legs };
+                return { group: g, bodyRoot, headGroup, neck, tailPivot, legs, bodyY, bh, bl, bw };
             }
 
             function spawnAnimal(type, x, z) {
@@ -4442,155 +4620,301 @@
                 let baseY = y;
 
                 if (type === 'rabbit') {
-                    built = makeQuadruped(0xded7ce, 0xffffff, 0.44, { ears: true, legH: 0.42, bl: 0.95 });
+                    built = makeQuadruped(0xd8d0c6, 0xfaf7f2, 0.46, {
+                        ears: 'long', legH: 0.34, bw: 0.62, bh: 0.56, bl: 0.96, hw: 0.40, hh: 0.38, hl: 0.44, snoutLen: 0.14, noseColor: 0xe38b96
+                    });
+                    const cotTail = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), makeToonMat(0xffffff));
+                    cotTail.position.set(0, 0.04, -0.08);
+                    built.tailPivot.add(cotTail);
                     mode = 'walk'; speed = 1.65; radius = 12 + Math.random() * 10;
                 } else if (type === 'crab') {
                     const g = new THREE.Group();
-                    const cMat = makeToonMat(0xd94c38);
-                    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), cMat);
-                    shell.scale.set(1.25, 0.55, 0.9);
+                    const cMat = makeToonMat(0xd94c38, 'rock');
+                    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 7), cMat);
+                    shell.scale.set(1.25, 0.52, 0.9);
                     shell.position.y = 0.28;
-                    addOutline(shell, 0.06);
+                    addOutline(shell, 0.04, true);
                     g.add(shell);
-                    [-0.45, 0.45].forEach(cx => {
-                        const claw = new THREE.Mesh(new THREE.SphereGeometry(0.20, 6, 5), cMat);
-                        claw.position.set(cx, 0.25, 0.42);
-                        addOutline(claw, 0.06);
+                    [-0.44, 0.44].forEach(cx => {
+                        const claw = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), cMat);
+                        claw.position.set(cx, 0.26, 0.42);
+                        claw.scale.set(0.85, 0.72, 1.35);
+                        addOutline(claw, 0.04, true);
                         g.add(claw);
+                    });
+                    [-0.14, 0.14].forEach(ex => {
+                        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.18, 5), cMat);
+                        stalk.position.set(ex, 0.52, 0.26);
+                        g.add(stalk);
+                        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 5), new THREE.MeshBasicMaterial({ color: 0x1a1412 }));
+                        eye.position.set(ex, 0.62, 0.27);
+                        g.add(eye);
                     });
                     built = { group: g, legs: [] };
                     mode = 'scuttle'; speed = 1.4; radius = 7;
                 } else if (type === 'camel') {
-                    built = makeQuadruped(0xcfa56b, 0xb5894f, 1.35, { hump: true, neckH: 0.72, legH: 1.05, bl: 1.65 });
+                    built = makeQuadruped(0xcfa56b, 0xead0a2, 1.32, {
+                        hump: true, neckH: 0.78, legH: 1.08, bl: 1.68, bw: 0.88, bh: 0.72, hw: 0.44, hh: 0.42, hl: 0.64, snoutLen: 0.34, ears: 'round'
+                    });
+                    const cTail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.028, 0.62, 6), makeToonMat(0xb5894f));
+                    cTail.position.set(0, -0.26, -0.06);
+                    cTail.rotation.x = 0.25;
+                    built.tailPivot.add(cTail);
                     speed = 1.3;
                 } else if (type === 'giraffe') {
-                    built = makeQuadruped(0xe8be5d, 0x8f5b28, 1.25, { neckH: 2.35, legH: 1.65, bl: 1.5, headF: 0.2 });
-                    speed = 1.1;
+                    built = makeQuadruped(0xe8be5d, 0xf6e6b8, 1.24, {
+                        neckH: 2.38, legH: 1.72, bl: 1.54, bw: 0.84, bh: 0.72, hw: 0.40, hh: 0.38, hl: 0.62, headF: 0.22, horns: 'ossicones', ears: 'pointed'
+                    });
+                    const spotMat = makeToonMat(0x8a5324, 'fur');
+                    [
+                        [0.36, 2.24, 0.25], [-0.35, 2.15, -0.18], [0.34, 2.08, -0.35],
+                        [-0.36, 2.28, 0.22], [0.18, 2.40, 0.05], [-0.18, 2.38, -0.42]
+                    ].forEach(sp => {
+                        const patch = new THREE.Mesh(new THREE.SphereGeometry(0.16, 7, 5), spotMat);
+                        patch.position.set(sp[0], sp[1], sp[2]);
+                        patch.scale.set(0.55, 0.9, 1.1);
+                        built.bodyRoot.add(patch);
+                    });
+                    const mane = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.15, 0.14), spotMat);
+                    mane.position.set(0, 3.25, 0.72);
+                    mane.rotation.x = -0.10;
+                    built.bodyRoot.add(mane);
+                    const gTail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.78, 5), makeToonMat(0xd6ad4d));
+                    gTail.position.set(0, -0.34, -0.05);
+                    gTail.rotation.x = 0.22;
+                    built.tailPivot.add(gTail);
+                    speed = 1.15;
                 } else if (type === 'elephant') {
-                    built = makeQuadruped(0x888f96, 0x70777e, 1.85, { trunk: true, bw: 1.15, bh: 0.95, bl: 1.85, legH: 0.85, hw: 0.72, hh: 0.68 });
-                    speed = 0.9;
+                    built = makeQuadruped(0x838a91, 0x9aa2aa, 1.78, {
+                        trunk: true, thickLegs: true, bw: 1.24, bh: 1.04, bl: 1.92, legH: 0.90, hw: 0.76, hh: 0.72, hl: 0.76, hoofColor: 0xc2bcb0
+                    });
+                    const eTail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.025, 0.72, 6), makeToonMat(0x6c737a));
+                    eTail.position.set(0, -0.30, -0.08);
+                    eTail.rotation.x = 0.25;
+                    built.tailPivot.add(eTail);
+                    speed = 0.95;
                 } else if (type === 'parrot') {
                     const g = new THREE.Group();
-                    const pMat = makeToonMat([0xe63946, 0x2ec4b6, 0xffbe0b][Math.floor(Math.random() * 3)]);
-                    const body = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.75, 6), pMat);
-                    body.rotation.x = Math.PI / 2;
-                    addOutline(body, 0.06);
+                    const pColor = [0xe63946, 0x2ec4b6, 0xffbe0b][Math.floor(Math.random() * 3)];
+                    const pMat = makeToonMat(pColor, 'fur');
+                    const body = new THREE.Mesh(new THREE.SphereGeometry(0.24, 9, 7), pMat);
+                    body.scale.set(0.85, 0.95, 1.65);
+                    addOutline(body, 0.04, true);
                     g.add(body);
-                    const lw = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.30), makeToonMat(0xffe066));
-                    lw.position.x = -0.35;
-                    const rw = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.30), makeToonMat(0xffe066));
-                    rw.position.x = 0.35;
+                    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), pMat);
+                    head.position.set(0, 0.14, 0.30);
+                    g.add(head);
+                    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 5), makeToonMat(0x2a2420));
+                    beak.rotation.x = Math.PI * 0.62;
+                    beak.position.set(0, 0.10, 0.48);
+                    g.add(beak);
+                    const tailF = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.65, 5), makeToonMat(0x3a86ff));
+                    tailF.rotation.x = -Math.PI / 2;
+                    tailF.position.set(0, -0.02, -0.58);
+                    g.add(tailF);
+                    const lw = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.05, 0.34), makeToonMat(0xffe066));
+                    lw.position.x = -0.40;
+                    const rw = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.05, 0.34), makeToonMat(0xffe066));
+                    rw.position.x = 0.40;
                     g.add(lw, rw);
-                    built = { group: g, legs: [], lw: lw, rw: rw };
+                    built = { group: g, legs: [], lw, rw };
                     mode = 'fly'; baseY = y + 8 + Math.random() * 8; speed = 2.6; radius = 24;
                 } else if (type === 'deer') {
-                    built = makeQuadruped(0x9e6f43, 0xcab08c, 0.95, { horns: true, neckH: 0.72, legH: 0.95, bl: 1.35 });
-                    speed = 1.8;
+                    built = makeQuadruped(0x9e6f43, 0xe8d9be, 0.96, {
+                        horns: 'antlers', ears: 'pointed', neckH: 0.78, legH: 0.96, bl: 1.42, bw: 0.72, bh: 0.60, hw: 0.40, hh: 0.36, hl: 0.56, snoutLen: 0.26
+                    });
+                    const dTail = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 5), makeToonMat(0xf4efe6));
+                    dTail.scale.set(0.8, 1.15, 0.7);
+                    dTail.position.set(0, 0.02, -0.06);
+                    built.tailPivot.add(dTail);
+                    speed = 1.9;
                 } else if (type === 'fox') {
-                    built = makeQuadruped(0xebf2f7, 0xc9d7e2, 0.75, { ears: true, neckH: 0.35, legH: 0.58, bl: 1.25 });
-                    speed = 2.0;
+                    built = makeQuadruped(0xd96b2c, 0xf7efe4, 0.76, {
+                        ears: 'pointed', darkEars: true, neckH: 0.36, legH: 0.56, bl: 1.28, bw: 0.62, bh: 0.48, hw: 0.42, hh: 0.36, hl: 0.52, snoutLen: 0.28
+                    });
+                    const fTail = new THREE.Mesh(new THREE.SphereGeometry(0.18, 9, 7), makeToonMat(0xd96b2c));
+                    fTail.scale.set(0.85, 0.85, 2.2);
+                    fTail.position.set(0, 0.0, -0.34);
+                    built.tailPivot.add(fTail);
+                    const fTip = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 5), makeToonMat(0xfbf8f3));
+                    fTip.position.set(0, 0.0, -0.66);
+                    built.tailPivot.add(fTip);
+                    speed = 2.05;
                 } else if (type === 'penguin') {
                     const g = new THREE.Group();
-                    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.95, 8), makeToonMat(0x23262e));
-                    body.position.y = 0.52;
-                    addOutline(body, 0.06);
+                    const darkMatP = makeToonMat(0x1f232c, 'fur');
+                    const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), darkMatP);
+                    body.scale.set(0.95, 1.48, 0.88);
+                    body.position.y = 0.56;
+                    addOutline(body, 0.04, true);
                     g.add(body);
-                    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.26, 7, 6), makeToonMat(0xf7fbff));
-                    belly.scale.set(0.95, 1.3, 0.55);
-                    belly.position.set(0, 0.50, 0.22);
+                    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.28, 9, 7), makeToonMat(0xf7fbff));
+                    belly.scale.set(0.95, 1.42, 0.58);
+                    belly.position.set(0, 0.52, 0.16);
                     g.add(belly);
-                    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.24, 5), makeToonMat(0xf49d37));
+                    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 9, 7), darkMatP);
+                    head.position.set(0, 1.06, 0.06);
+                    g.add(head);
+                    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.26, 5), makeToonMat(0xf49d37));
                     beak.rotation.x = Math.PI / 2;
-                    beak.position.set(0, 0.85, 0.34);
+                    beak.position.set(0, 1.02, 0.34);
                     g.add(beak);
+                    [-0.32, 0.32].forEach(fx => {
+                        const wing = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.22), darkMatP);
+                        wing.position.set(fx, 0.60, 0.02);
+                        wing.rotation.z = fx > 0 ? -0.25 : 0.25;
+                        g.add(wing);
+                        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.26), makeToonMat(0xf49d37));
+                        foot.position.set(fx * 0.45, 0.03, 0.10);
+                        g.add(foot);
+                    });
                     built = { group: g, legs: [] };
                     mode = 'waddle'; speed = 1.1; radius = 9;
                 } else if (type === 'polarbear') {
-                    built = makeQuadruped(0xf0f5f9, 0xdbe6ee, 1.48, { bw: 1.08, bh: 0.84, bl: 1.78, legH: 0.74 });
-                    const pTail = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 5), makeToonMat(0xf0f5f9));
-                    pTail.position.set(0, 1.05, -1.0);
-                    built.group.add(pTail);
-                    speed = 1.6;
+                    built = makeQuadruped(0xf0f5f9, 0xdbe6ee, 1.48, {
+                        predator: true, thickLegs: true, ears: 'round', bw: 1.08, bh: 0.84, bl: 1.78, legH: 0.74, hw: 0.58, hh: 0.52, hl: 0.66, snoutLen: 0.32
+                    });
+                    const pTail = new THREE.Mesh(new THREE.SphereGeometry(0.15, 7, 5), makeToonMat(0xf0f5f9));
+                    pTail.position.set(0, 0, -0.08);
+                    built.tailPivot.add(pTail);
+                    speed = 1.65;
                 } else if (type === 'bear') {
-                    built = makeQuadruped(0x5c3c24, 0x3f2818, 1.42, { bw: 1.06, bh: 0.82, bl: 1.72, legH: 0.72 });
-                    const bTail = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 5), makeToonMat(0x4a2f1c));
-                    bTail.position.set(0, 1.02, -0.96);
-                    built.group.add(bTail);
-                    speed = 1.55;
+                    built = makeQuadruped(0x5c3c24, 0x3f2818, 1.42, {
+                        predator: true, thickLegs: true, ears: 'round', bw: 1.06, bh: 0.82, bl: 1.72, legH: 0.72, hw: 0.56, hh: 0.50, hl: 0.64, snoutLen: 0.30
+                    });
+                    const bTail = new THREE.Mesh(new THREE.SphereGeometry(0.14, 7, 5), makeToonMat(0x4a2f1c));
+                    bTail.position.set(0, 0, -0.08);
+                    built.tailPivot.add(bTail);
+                    speed = 1.60;
                 } else if (type === 'wolf') {
-                    built = makeQuadruped(0x6e7378, 0x4b4f54, 0.92, { ears: true, neckH: 0.34, legH: 0.72, bl: 1.45, bw: 0.68, bh: 0.56 });
-                    const wTail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.72, 6), makeToonMat(0x55595e));
-                    wTail.rotation.x = -Math.PI * 0.62;
-                    wTail.position.set(0, 0.86, -0.96);
-                    built.group.add(wTail);
+                    built = makeQuadruped(0x6e7378, 0xbec3c7, 0.94, {
+                        predator: true, ears: 'pointed', darkEars: true, neckH: 0.36, legH: 0.74, bl: 1.48, bw: 0.68, bh: 0.56, hw: 0.44, hh: 0.40, hl: 0.58, snoutLen: 0.34
+                    });
+                    const wTail = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), makeToonMat(0x585d63));
+                    wTail.scale.set(0.75, 0.75, 2.35);
+                    wTail.position.set(0, -0.08, -0.34);
+                    wTail.rotation.x = 0.28;
+                    built.tailPivot.add(wTail);
                     speed = 2.45;
                 } else if (type === 'lion') {
-                    built = makeQuadruped(0xd6a149, 0xa8762c, 1.18, { neckH: 0.42, legH: 0.82, bl: 1.55, bw: 0.84, bh: 0.66 });
-                    const mane = new THREE.Mesh(new THREE.DodecahedronGeometry(0.56, 0), makeToonMat(0x6b3f19));
-                    mane.position.set(0, 1.32, 0.72);
-                    mane.scale.set(1.0, 1.05, 0.78);
-                    addOutline(mane, 0.05);
-                    built.group.add(mane);
-                    const lTail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.035, 0.85, 5), makeToonMat(0xc48f3d));
-                    lTail.rotation.x = -0.75;
-                    lTail.position.set(0, 0.95, -1.02);
-                    built.group.add(lTail);
-                    const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), makeToonMat(0x4a2a10));
-                    tuft.position.set(0, 0.68, -1.32);
-                    built.group.add(tuft);
+                    built = makeQuadruped(0xd6a149, 0xf2d99d, 1.20, {
+                        predator: true, ears: 'round', neckH: 0.44, legH: 0.82, bl: 1.58, bw: 0.86, bh: 0.66, hw: 0.52, hh: 0.48, hl: 0.56, snoutLen: 0.26
+                    });
+                    const maneMat = makeToonMat(0x5e3413, 'fur');
+                    const maneRing = new THREE.Mesh(new THREE.DodecahedronGeometry(0.56, 1), maneMat);
+                    maneRing.position.set(0, 0.02, -0.14);
+                    maneRing.scale.set(1.02, 1.08, 0.76);
+                    addOutline(maneRing, 0.04, true);
+                    built.headGroup.add(maneRing);
+                    const lTail = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.032, 0.88, 6), makeToonMat(0xc48f3d));
+                    lTail.rotation.x = -0.82;
+                    lTail.position.set(0, -0.22, -0.32);
+                    built.tailPivot.add(lTail);
+                    const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.12, 7, 5), maneMat);
+                    tuft.position.set(0, -0.48, -0.62);
+                    built.tailPivot.add(tuft);
                     speed = 2.35;
                 } else if (type === 'tiger') {
-                    built = makeQuadruped(0xe07b2d, 0xb85c18, 1.14, { neckH: 0.36, legH: 0.78, bl: 1.58, bw: 0.80, bh: 0.62 });
-                    const stMat = makeToonMat(0x231d19);
-                    [-0.42, -0.10, 0.22, 0.48].forEach(sz => {
-                        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.46, 0.11), stMat);
-                        stripe.position.set(0, 1.08, sz);
-                        built.group.add(stripe);
+                    built = makeQuadruped(0xe07b2d, 0xf7e6cf, 1.15, {
+                        predator: true, ears: 'round', neckH: 0.36, legH: 0.78, bl: 1.62, bw: 0.82, bh: 0.62, hw: 0.50, hh: 0.46, hl: 0.54, snoutLen: 0.24
                     });
-                    const tTail = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.04, 0.92, 5), makeToonMat(0xd66f22));
-                    tTail.rotation.x = -0.68;
-                    tTail.position.set(0, 0.92, -1.05);
-                    built.group.add(tTail);
+                    const stMat = makeToonMat(0x231d19, 'fur');
+                    [-0.45, -0.12, 0.20, 0.48].forEach(sz => {
+                        const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.055, 6, 12, Math.PI * 1.15), stMat);
+                        stripe.position.set(0, built.bodyY + 0.02, sz);
+                        stripe.rotation.z = -Math.PI * 0.075;
+                        built.bodyRoot.add(stripe);
+                    });
+                    const tTail = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.035, 0.96, 6), makeToonMat(0xd66f22));
+                    tTail.rotation.x = -0.78;
+                    tTail.position.set(0, -0.22, -0.34);
+                    built.tailPivot.add(tTail);
                     speed = 2.50;
                 } else if (type === 'hyena') {
-                    built = makeQuadruped(0xb39468, 0x6e5538, 0.88, { ears: true, neckH: 0.38, legH: 0.66, bl: 1.32, bw: 0.68, bh: 0.56 });
-                    const spotMat = makeToonMat(0x3b2c1d);
-                    [[-0.25, 0.15], [0.22, -0.18], [-0.18, -0.32], [0.24, 0.24]].forEach(sp => {
-                        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 5, 4), spotMat);
-                        dot.position.set(sp[0], 0.98, sp[1]);
-                        built.group.add(dot);
+                    built = makeQuadruped(0xb39468, 0xd8c19e, 0.90, {
+                        predator: true, slopeBack: true, darkMuzzle: true, darkEars: true, ears: 'round', neckH: 0.38, legH: 0.68, bl: 1.36, bw: 0.70, bh: 0.58, hw: 0.46, hh: 0.42, hl: 0.54, snoutLen: 0.28
                     });
+                    const spotMat = makeToonMat(0x3b2c1d, 'fur');
+                    [[-0.28, 0.14], [0.26, -0.16], [-0.22, -0.30], [0.28, 0.24], [0.0, -0.04]].forEach(sp => {
+                        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), spotMat);
+                        dot.position.set(sp[0], built.bodyY + 0.12, sp[1]);
+                        built.bodyRoot.add(dot);
+                    });
+                    const hTail = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5), spotMat);
+                    hTail.scale.set(0.7, 0.7, 1.8);
+                    hTail.position.set(0, -0.08, -0.22);
+                    built.tailPivot.add(hTail);
                     speed = 2.30;
                 } else if (type === 'croc') {
                     const g = new THREE.Group();
-                    const cMat = makeToonMat(0x3f6b32);
-                    const body = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.38, 2.35), cMat);
-                    body.position.y = 0.26;
-                    addOutline(body, 0.06);
+                    const cMat = makeToonMat(0x3f6b32, 'rock');
+                    const bellyC = makeToonMat(0x7c9652, 'rock');
+                    const scuteMat = makeToonMat(0x28471f, 'rock');
+                    const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), cMat);
+                    body.scale.set(0.88, 0.42, 2.25);
+                    body.position.y = 0.30;
+                    addOutline(body, 0.04, true);
                     g.add(body);
-                    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.24, 1.08), cMat);
-                    snout.position.set(0, 0.22, 1.52);
-                    addOutline(snout, 0.06);
+                    const bPlate = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 1.9), bellyC);
+                    bPlate.position.y = 0.16;
+                    g.add(bPlate);
+                    for (let i = -3; i <= 3; i++) {
+                        const sc = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 4), scuteMat);
+                        sc.position.set(0, 0.56, i * 0.26);
+                        g.add(sc);
+                    }
+                    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.20, 1.15), cMat);
+                    snout.position.set(0, 0.26, 1.48);
+                    addOutline(snout, 0.04, true);
                     g.add(snout);
-                    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.55, 5), cMat);
+                    [-0.18, 0.18].forEach(ex => {
+                        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+                        eye.position.set(ex, 0.44, 0.96);
+                        g.add(eye);
+                    });
+                    const tailPivot = new THREE.Group();
+                    tailPivot.position.set(0, 0.24, -1.15);
+                    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.75, 6), cMat);
                     tail.rotation.x = -Math.PI / 2;
-                    tail.position.set(0, 0.22, -1.85);
-                    addOutline(tail, 0.05);
-                    g.add(tail);
-                    built = { group: g, legs: [] };
+                    tail.position.set(0, 0, -0.85);
+                    addOutline(tail, 0.04, true);
+                    tailPivot.add(tail);
+                    g.add(tailPivot);
+                    const legs = [];
+                    [[-0.48, 0.65], [0.48, 0.65], [-0.48, -0.65], [0.48, -0.65]].forEach(lp => {
+                        const pv = new THREE.Group();
+                        pv.position.set(lp[0], 0.22, lp[1]);
+                        const lg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.26), cMat);
+                        lg.position.y = -0.10;
+                        pv.add(lg);
+                        g.add(pv);
+                        legs.push(pv);
+                    });
+                    built = { group: g, bodyRoot: g, tailPivot, legs };
                     speed = 1.65;
                 } else if (type === 'dolphin') {
                     const g = new THREE.Group();
-                    const dMat = makeToonMat(0x5292b8);
-                    const body = new THREE.Mesh(new THREE.SphereGeometry(0.45, 9, 7), dMat);
-                    body.scale.set(0.68, 0.78, 2.25);
-                    addOutline(body, 0.05);
+                    const dMat = makeToonMat(0x5292b8, 'skin');
+                    const dBelly = makeToonMat(0xd6ebf5, 'skin');
+                    const body = new THREE.Mesh(new THREE.SphereGeometry(0.45, 11, 8), dMat);
+                    body.scale.set(0.66, 0.76, 2.35);
+                    addOutline(body, 0.04, true);
                     g.add(body);
-                    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.48, 4), dMat);
+                    const bD = new THREE.Mesh(new THREE.SphereGeometry(0.36, 9, 6), dBelly);
+                    bD.scale.set(0.68, 0.45, 2.0);
+                    bD.position.y = -0.14;
+                    g.add(bD);
+                    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.55, 7), dMat);
+                    beak.rotation.x = Math.PI / 2;
+                    beak.position.set(0, -0.05, 1.15);
+                    g.add(beak);
+                    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.52, 5), dMat);
                     fin.position.set(0, 0.45, -0.1);
-                    fin.rotation.x = -0.35;
-                    addOutline(fin, 0.05);
+                    fin.rotation.x = -0.42;
                     g.add(fin);
+                    const fluke = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.38), dMat);
+                    fluke.position.set(0, 0.02, -1.08);
+                    g.add(fluke);
                     built = { group: g, legs: [] };
                     mode = 'swim'; baseY = WATER_LEVEL - 0.15; speed = 3.2; radius = 28;
                 }
@@ -4621,6 +4945,8 @@
                     alive: true,
                     respawnTimer: 0,
                     group: built.group,
+                    bodyRoot: built.bodyRoot || null,
+                    tailPivot: built.tailPivot || null,
                     legs: built.legs || [],
                     lw: built.lw || null,
                     rw: built.rw || null,
@@ -13976,6 +14302,10 @@
                         } else {
                             an.group.rotation.z = 0;
                             an.group.position.set(an.curX, gy, an.curZ);
+                        }
+                        if (an.tailPivot) {
+                            const wagAmp = an.type === 'croc' ? 0.26 : (an.hostile ? 0.20 : 0.16);
+                            an.tailPivot.rotation.y = Math.sin(elapsed * (2.6 + movingRatio * 3.8) + an.phase) * wagAmp;
                         }
 
                         an.group.rotation.y = an.heading + (an.mode === 'scuttle' ? Math.PI * 0.5 : 0);

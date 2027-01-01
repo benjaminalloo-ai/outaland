@@ -1,5 +1,5 @@
 {
-  "version": "3.16.0",
-  "updatedAt": "2027-01-01T22:26:00Z",
-  "notes": "Départ aléatoire sur la carte à chaque nouvelle partie (en terrain sec et sûr, hors eau/lave/obstacles) avec annonce du biome de départ et caméra centrée sur le personnage. Le bouton Continuer restaure toujours ta position sauvegardée."
+  "version": "3.17.0",
+  "updatedAt": "2027-01-01T22:28:00Z",
+  "notes": "Refonte complète des animaux 3D pour beaucoup plus de réalisme : corps sculptés (poitrail, flancs, croupe, ventre), cou et museau profilés, yeux expressifs (yeux dorés pour les carnivores), truffe, oreilles anatomiques, ramures branchues pour le cerf, crinière en couches pour le lion, rayures de tigre, taches de girafe, défenses et trompe courbée pour l'éléphant, queue animée et pattes articulées à la hanche avec sabots/coussinets."
 }
