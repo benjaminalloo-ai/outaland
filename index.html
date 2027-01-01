@@ -596,6 +596,15 @@
                 <input id="custom-name-input" type="text" maxlength="20" placeholder="Outa" autocomplete="off" class="font-cartoon w-full px-4 py-2.5 rounded-2xl bg-[#fffdf7] border-[3px] border-[#2A1E1A] text-lg font-bold text-[#2A1E1A] placeholder-[#9c7a5c] shadow-[inset_0_2px_0_rgba(42,30,26,0.12)] focus:outline-none focus:ring-4 focus:ring-[#F4C44E]/70" />
             </div>
 
+            <!-- Garçon / Fille -->
+            <div class="flex flex-col gap-1.5">
+                <span class="font-cartoon text-sm font-bold">Genre</span>
+                <div id="custom-gender-options" class="grid grid-cols-2 gap-2">
+                    <button type="button" data-gender="boy" class="font-cartoon py-2 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-base cursor-pointer shadow-[0_2px_0_#2A1E1A]">Garçon</button>
+                    <button type="button" data-gender="girl" class="font-cartoon py-2 px-3 rounded-xl border-[2.5px] border-[#2A1E1A] font-bold text-base cursor-pointer shadow-[0_2px_0_#2A1E1A]">Fille</button>
+                </div>
+            </div>
+
             <!-- Rotation aperçu 3D -->
             <div class="flex items-center justify-between gap-2">
                 <button id="btn-custom-outa" type="button" class="flex-1 font-cartoon px-3 py-2.5 rounded-xl bg-[#DFC48C] hover:bg-[#ebd5a7] border-[2.5px] border-[#2A1E1A] font-bold text-base shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 cursor-pointer">
@@ -5293,6 +5302,51 @@
                 browMeshes.push(brow);
             });
 
+            // Détails optionnels du modèle Fille (masqués par défaut sur Outa)
+            const heroLashesGroup = new THREE.Group();
+            const lashMat = new THREE.MeshBasicMaterial({ color: 0x1a100c });
+            [-1, 1].forEach(side => {
+                for (let l = 0; l < 3; l++) {
+                    const lash = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.085, 0.022), lashMat);
+                    lash.position.set(side * (0.21 + l * 0.022), 0.39 - l * 0.022, faceZ + 0.048);
+                    lash.rotation.z = side * -(0.52 + l * 0.28);
+                    heroLashesGroup.add(lash);
+                }
+            });
+            heroLashesGroup.visible = false;
+            torsoPivot.add(heroLashesGroup);
+
+            const heroBlushGroup = new THREE.Group();
+            const blushMat = new THREE.MeshBasicMaterial({ color: 0xf27d8b, transparent: true, opacity: 0.58 });
+            [-0.27, 0.27].forEach(bx => {
+                const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), blushMat);
+                cheek.position.set(bx, 0.08, faceZ + 0.025);
+                cheek.scale.set(1.25, 0.68, 0.36);
+                heroBlushGroup.add(cheek);
+            });
+            heroBlushGroup.visible = false;
+            torsoPivot.add(heroBlushGroup);
+
+            const heroFlowerClipGroup = new THREE.Group();
+            heroFlowerClipGroup.position.set(0.28, 0.71, 0.14);
+            heroFlowerClipGroup.rotation.set(0.25, 0.45, -0.35);
+            const flPetalMat = makeToonMat(0xff7fa8);
+            const flCenterMat = makeToonMat(0xffd24c);
+            for (let fp = 0; fp < 5; fp++) {
+                const fa = (fp / 5) * Math.PI * 2;
+                const petal = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 8), flPetalMat);
+                petal.position.set(Math.cos(fa) * 0.072, Math.sin(fa) * 0.072, 0);
+                petal.scale.set(1.0, 1.0, 0.55);
+                addOutline(petal, 0.055);
+                heroFlowerClipGroup.add(petal);
+            }
+            const flCenter = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 8), flCenterMat);
+            flCenter.position.z = 0.024;
+            addOutline(flCenter, 0.055);
+            heroFlowerClipGroup.add(flCenter);
+            heroFlowerClipGroup.visible = false;
+            torsoPivot.add(heroFlowerClipGroup);
+
             // Gros nez bulbeux rose-corail avec reflet brillant (plus large)
             const nose = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 18), noseMat);
             nose.position.set(0, 0.08, faceZ + 0.13);
@@ -5995,6 +6049,7 @@
             const HERO_STYLE_KEY = 'outaland_hero_style_v1';
             const DEFAULT_HERO_STYLE = {
                 name: 'Outa',
+                gender: 'boy',
                 fur: '#9a5d34',
                 skin: '#e2a889',
                 eye: '#3a2318',
@@ -6025,6 +6080,7 @@
                             heroStyle = Object.assign({}, DEFAULT_HERO_STYLE, parsed);
                             if (heroStyle.fur === '#8e5530') heroStyle.fur = '#9a5d34';
                             if (typeof heroStyle.name !== 'string' || !heroStyle.name.trim()) heroStyle.name = 'Outa';
+                            if (heroStyle.gender !== 'girl') heroStyle.gender = 'boy';
                             if (!parsed.hair && parsed.crest !== undefined) {
                                 heroStyle.hair = parsed.crest ? 'spiky' : 'smooth';
                             }
@@ -6039,6 +6095,7 @@
             function isOutaDefault(s) {
                 const nm = (s.name || 'Outa').trim();
                 return (nm === '' || nm === 'Outa') &&
+                       (s.gender || 'boy') === 'boy' &&
                        (s.fur === DEFAULT_HERO_STYLE.fur || s.fur === '#8e5530') &&
                        s.skin === DEFAULT_HERO_STYLE.skin &&
                        (s.eye || DEFAULT_HERO_STYLE.eye) === DEFAULT_HERO_STYLE.eye &&
@@ -6048,6 +6105,14 @@
                        s.band === DEFAULT_HERO_STYLE.band;
             }
             function applyHeroStyle(s) {
+                const isGirl = (s.gender || 'boy') === 'girl';
+                heroLashesGroup.visible = isGirl;
+                heroBlushGroup.visible = isGirl;
+                heroFlowerClipGroup.visible = isGirl;
+                browMeshes.forEach(br => {
+                    br.scale.set(isGirl ? 0.72 : 1.0, isGirl ? 0.86 : 1.0, 1.0);
+                });
+
                 const furBase = new THREE.Color(s.fur);
                 furTexturedMat.color.copy(furBase);
                 forearmHairMat.color.copy(furBase);
@@ -6089,6 +6154,11 @@
                 if (startLbl) startLbl.textContent = 'Jouer (' + displayName + ')';
                 const statusEl = document.getElementById('custom-preset-status');
                 if (statusEl) statusEl.textContent = defaultActive ? 'Modèle actuel : Outa (défaut)' : 'Modèle actuel : ' + displayName;
+
+                document.querySelectorAll('#custom-gender-options button').forEach(b => {
+                    const sel = b.dataset.gender === (s.gender || 'boy');
+                    b.style.background = sel ? '#F4C44E' : '#fff8e7';
+                });
 
                 document.querySelectorAll('#custom-fur-options button').forEach(b => {
                     const sel = b.dataset.fur === s.fur;
@@ -6241,6 +6311,9 @@
                 });
             }
 
+            document.querySelectorAll('#custom-gender-options button').forEach(b => b.addEventListener('click', e => {
+                e.stopPropagation(); heroStyle.gender = b.dataset.gender; applyHeroStyle(heroStyle); saveHeroStyle();
+            }));
             document.querySelectorAll('#custom-fur-options button').forEach(b => b.addEventListener('click', e => {
                 e.stopPropagation(); heroStyle.fur = b.dataset.fur; applyHeroStyle(heroStyle); saveHeroStyle();
             }));
