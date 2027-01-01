@@ -1,5 +1,5 @@
 {
-  "version": "3.2.5",
-  "updatedAt": "2027-01-01T07:15:00Z",
-  "notes": "Les ombres apparaissent désormais progressivement et naturellement (fondu radial doux au sol, texel snapping corrigé à 1024 px et portée d'activation des ombres placée hors du champ visible)."
+  "version": "3.2.6",
+  "updatedAt": "2027-01-01T07:16:00Z",
+  "notes": "Navigation anti-blocage des villageois : contournement engagé des obstacles, détection d'immobilisation et changement automatique de cible si un arbre ou chemin est inaccessible."
 }

@@ -6110,6 +6110,23 @@
                 if (toD < 0.001) return false;
                 let ux = toX / toD;
                 let uz = toZ / toD;
+
+                // Maintient un léger contournement latéral engagé pour éviter les oscillations face à un mur/rocher
+                if (lj.avoidTimer > 0) {
+                    lj.avoidTimer -= dt;
+                    const side = lj.avoidSide || 1;
+                    const tx = -uz * side;
+                    const tz = ux * side;
+                    const blend = lj.avoidBoost ? 0.88 : 0.62;
+                    ux = ux * (1 - blend) + tx * blend;
+                    uz = uz * (1 - blend) + tz * blend;
+                    const ul = Math.hypot(ux, uz) || 1;
+                    ux /= ul;
+                    uz /= ul;
+                } else {
+                    lj.avoidBoost = false;
+                }
+
                 const step = Math.min(speed * dt, toD);
                 let nx = lj.x + ux * step;
                 let nz = lj.z + uz * step;
@@ -6133,16 +6150,15 @@
                         const nzN = dz / d;
                         nx = col.x + nxN * minD;
                         nz = col.z + nzN * minD;
-                        // Contournement latéral fluide pour ne pas rester bloqué face à un mur/rocher
+                        // Contournement latéral fluide engagé pour passer proprement autour de l'obstacle
                         const side = lj.avoidSide || 1;
-                        const tx = -nzN * side;
-                        const tz = nxN * side;
-                        nx += tx * speed * dt * 0.72;
-                        nz += tz * speed * dt * 0.72;
+                        nx += (-nzN * side) * speed * dt * 0.78;
+                        nz += (nxN * side) * speed * dt * 0.78;
+                        if (!lj.avoidTimer || lj.avoidTimer < 0.25) lj.avoidTimer = 0.65;
                     }
                 }
 
-                // 2) Empêche aussi de traverser le volume d'une maison (sauf l'entrée devant la porte pour dormir)
+                // 2) Empêche aussi de traverser le volume d'une maison
                 for (let k = 0; k < cabins.length; k++) {
                     const cb = cabins[k];
                     if (!cb || cb.buildProgress < 0.25) continue;
@@ -6161,13 +6177,14 @@
                         let pushLX = lx, pushLZ = lz;
                         if (penX < penZ) {
                             pushLX = lx >= 0 ? halfW : -halfW;
-                            pushLZ += (lj.avoidSide || 1) * speed * dt * 0.65;
+                            pushLZ += (lj.avoidSide || 1) * speed * dt * 0.75;
                         } else {
                             pushLZ = lz >= 0 ? halfD : -halfD;
-                            pushLX += (lj.avoidSide || 1) * speed * dt * 0.65;
+                            pushLX += (lj.avoidSide || 1) * speed * dt * 0.75;
                         }
                         nx = cb.x + pushLX * cc + pushLZ * cs;
                         nz = cb.z - pushLX * cs + pushLZ * cc;
+                        if (!lj.avoidTimer || lj.avoidTimer < 0.45) lj.avoidTimer = 0.85;
                     }
                 }
 
@@ -6193,25 +6210,65 @@
                         nx = altX;
                         nz = altZ;
                         hitObstacle = true;
+                        lj.avoidTimer = 0.75;
                     } else {
                         lj.avoidSide = -side;
+                        lj.avoidTimer = 0.85;
+                        lj.stuckTimer = (lj.stuckTimer || 0) + dt;
                         return false;
+                    }
+                }
+
+                // 5) Détecteur de progression réelle : empêche de rester bloqué ou d'osciller au même endroit
+                if (lj.anchorX === undefined) {
+                    lj.anchorX = lj.x;
+                    lj.anchorZ = lj.z;
+                    lj.noProgressTimer = 0;
+                }
+                if (Math.hypot(nx - lj.anchorX, nz - lj.anchorZ) > 1.35) {
+                    lj.anchorX = nx;
+                    lj.anchorZ = nz;
+                    lj.noProgressTimer = 0;
+                    lj.stuckCount = 0;
+                } else {
+                    lj.noProgressTimer = (lj.noProgressTimer || 0) + dt;
+                    if (lj.noProgressTimer > 2.0) {
+                        lj.noProgressTimer = 0;
+                        lj.stuckCount = (lj.stuckCount || 0) + 1;
+                        lj.avoidSide = -(lj.avoidSide || 1);
+                        lj.avoidTimer = 1.45;
+                        lj.avoidBoost = true;
+                        // Si bloqué à répétition sur un obstacle/arbre inaccessible, change de cible ou débloque proprement
+                        if (lj.stuckCount >= 2) {
+                            lj.stuckCount = 0;
+                            if (lj.state === 'walking' && lj.targetTree) {
+                                if (!lj.skipTrees) lj.skipTrees = new Map();
+                                lj.skipTrees.set(lj.targetTree, 35.0);
+                                if (lj.targetTree.group) lj.targetTree.group.rotation.z = 0;
+                                lj.targetTree = null;
+                                lj.state = 'idle';
+                                lj.stateTimer = 0.35;
+                                return false;
+                            } else if (lj.state === 'going_to_sleep' && lj.homeCabin) {
+                                lj.state = 'sleeping';
+                                return false;
+                            } else if (lj.state === 'returning') {
+                                lj.state = 'idle';
+                                lj.stateTimer = 0.8;
+                                return false;
+                            } else {
+                                // Dernier recours : petit dégagement latéral vers une case libre
+                                const escA = Math.random() * Math.PI * 2;
+                                nx = lj.x + Math.cos(escA) * 1.4;
+                                nz = lj.z + Math.sin(escA) * 1.4;
+                            }
+                        }
                     }
                 }
 
                 const mvX = nx - lj.x;
                 const mvZ = nz - lj.z;
                 const mvD = Math.hypot(mvX, mvZ);
-                if (hitObstacle) {
-                    lj.stuckTimer = (lj.stuckTimer || 0) + dt;
-                    if (lj.stuckTimer > 1.8) {
-                        lj.avoidSide = -(lj.avoidSide || 1);
-                        lj.stuckTimer = 0;
-                    }
-                } else {
-                    lj.stuckTimer = 0;
-                }
-
                 if (mvD > 0.002) {
                     lj.x = nx;
                     lj.z = nz;
@@ -6372,9 +6429,15 @@
                             moving = moveLumberjackWithCollisions(lj, doorPt.x, doorPt.z, 3.8, dt);
                         }
                     } else if (lj.state === 'idle') {
+                        if (lj.skipTrees && lj.skipTrees.size > 0) {
+                            for (const [trKey, ttl] of lj.skipTrees.entries()) {
+                                if (ttl - dt <= 0) lj.skipTrees.delete(trKey);
+                                else lj.skipTrees.set(trKey, ttl - dt);
+                            }
+                        }
                         lj.stateTimer -= dt;
                         if (lj.stateTimer <= 0) {
-                            // Cherche un arbre proche de sa cabane (< 95 m)
+                            // Cherche un arbre accessible proche de sa cabane (< 95 m)
                             let best = null;
                             let bestD = 95;
                             const refX = home ? home.x : lj.x;
@@ -6382,6 +6445,7 @@
                             for (let t = 0; t < trees.length; t++) {
                                 const tr = trees[t];
                                 if (tr.chopped) continue;
+                                if (lj.skipTrees && lj.skipTrees.has(tr)) continue;
                                 const d = Math.hypot(tr.x - refX, tr.z - refZ);
                                 if (d < bestD && d > 2.5) {
                                     bestD = d;
@@ -6392,7 +6456,8 @@
                                 lj.targetTree = best;
                                 lj.state = 'walking';
                             } else {
-                                lj.stateTimer = 3.0;
+                                if (lj.skipTrees) lj.skipTrees.clear();
+                                lj.stateTimer = 2.0;
                             }
                         }
                     } else if (lj.state === 'walking') {
