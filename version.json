@@ -1,5 +1,5 @@
 {
-  "version": "3.22.2",
-  "updatedAt": "2027-01-02T04:49:00Z",
-  "notes": "Suppression des boutons zoom +/− (le zoom caméra se règle désormais avec 2 doigts)."
+  "version": "3.22.3",
+  "updatedAt": "2027-01-02T04:53:30Z",
+  "notes": "Ajustement de la taille du joystick et des trois boutons du bas en mode portrait (téléphone et tablette) pour qu'il n'y ait jamais de chevauchement."
 }
