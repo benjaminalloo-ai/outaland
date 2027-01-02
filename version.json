@@ -1,5 +1,5 @@
 {
-  "version": "3.29.0",
-  "updatedAt": "2027-01-02T06:19:00Z",
-  "notes": "Ajout de l'espace repas dans l'onglet Maisons : abri couvert en feuilles (style stock), sol pavé fin et solide, grande table avec 2 bancs en bois et 4 flambeaux aux angles (allumés la nuit)."
+  "version": "3.30.0",
+  "updatedAt": "2027-01-02T06:24:00Z",
+  "notes": "Ajout du marché aux fruits et légumes (style stock avec 3 étals) et de deux cueilleurs autonomes par marché : un garçon (chapeau + panier en osier) et une fille (queue de cheval + panier en osier)."
 }

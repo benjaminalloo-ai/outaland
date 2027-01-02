@@ -1310,6 +1310,22 @@
                             <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>10</span>
                         </div>
                     </button>
+                    <!-- Marché aux fruits et légumes : 16 bois + 8 pierres (recrute 2 cueilleurs : garçon et fille avec paniers) -->
+                    <button id="craft-market" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Construire un marché aux fruits et légumes">
+                        <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                            <polygon points="12,2.8 1.5,9.5 22.5,9.5" fill="#5e8740" stroke="#2A1E1A" stroke-width="1.6" stroke-linejoin="round"/>
+                            <path d="M3.5 9.5V19.5M20.5 9.5V19.5" stroke="#7d4a26" stroke-width="2.2" stroke-linecap="round"/>
+                            <rect x="4.5" y="14.5" width="15" height="2.2" rx="0.6" fill="#c98b52" stroke="#2A1E1A" stroke-width="1.3"/>
+                            <path d="M6 16.7V19.5M18 16.7V19.5" stroke="#7d4a26" stroke-width="1.8" stroke-linecap="round"/>
+                            <circle cx="8" cy="13" r="1.8" fill="#e63946" stroke="#2A1E1A" stroke-width="1.1"/>
+                            <circle cx="11.8" cy="12.8" r="1.9" fill="#f4a226" stroke="#2A1E1A" stroke-width="1.1"/>
+                            <circle cx="15.8" cy="13" r="1.8" fill="#52b74a" stroke="#2A1E1A" stroke-width="1.1"/>
+                        </svg>
+                        <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>16</span>
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>8</span>
+                        </div>
+                    </button>
                     <!-- Petit flambeau à planter : 2 bois + 1 fibre (s'allume la nuit, éteint le jour) -->
                     <button id="craft-posttorch" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Planter un petit flambeau">
                         <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
@@ -7605,6 +7621,7 @@
             const craftBarracksBtn = document.getElementById('craft-barracks');
             const craftWarehouseBtn = document.getElementById('craft-warehouse');
             const craftDiningBtn = document.getElementById('craft-dining');
+            const craftMarketBtn = document.getElementById('craft-market');
             const craftPostTorchBtn = document.getElementById('craft-posttorch');
             const craftStonePathBtn = document.getElementById('craft-stonepath');
             const craftWallGateBtn = document.getElementById('craft-wallgate');
@@ -7625,6 +7642,18 @@
                 }
                 if (wh.stoneMeshes) {
                     for (let i = 0; i < wh.stoneMeshes.length; i++) wh.stoneMeshes[i].visible = i < sShow;
+                }
+            }
+
+            function updateMarketVisuals(mk) {
+                if (!mk || mk.kind !== 'market') return;
+                const fShow = Math.min(mk.fruitMeshes ? mk.fruitMeshes.length : 0, Math.floor(mk.fruitStored || 0));
+                const vShow = Math.min(mk.vegMeshes ? mk.vegMeshes.length : 0, Math.floor(mk.vegStored || 0));
+                if (mk.fruitMeshes) {
+                    for (let i = 0; i < mk.fruitMeshes.length; i++) mk.fruitMeshes[i].visible = i < fShow;
+                }
+                if (mk.vegMeshes) {
+                    for (let i = 0; i < mk.vegMeshes.length; i++) mk.vegMeshes[i].visible = i < vShow;
                 }
             }
 
@@ -8163,6 +8192,133 @@
                         cornerTorches.push({ outerFl, innerFl, glow, light, phase: ti * 1.65 });
                     });
                     g.userData.cornerTorches = cornerTorches;
+                } else if (kind === 'market') {
+                    // Marché aux fruits et légumes : même style couvert que le stock + 3 étals/tables où les cueilleurs posent leurs récoltes
+                    const ropeMat = makeToonMat(0xd4b16a, 'ground');
+                    const tableTopMat = makeToonMat(0xc0824a, 'bark');
+                    const clothMatA = makeToonMat(0xcf4a3c, 'ground');
+                    const clothMatB = makeToonMat(0x529b4a, 'foliage');
+                    const hw = 4.2;
+                    const hd = 3.8;
+                    const postH = 4.0;
+
+                    // 6 poteaux porteurs
+                    [[-hw, -hd], [0, -hd], [hw, -hd], [-hw, hd], [0, hd], [hw, hd]].forEach(([px, pz]) => {
+                        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.30, postH, 8), darkWoodMat);
+                        post.position.set(px, postH * 0.5, pz);
+                        post.castShadow = true;
+                        post.receiveShadow = true;
+                        addOutline(post, 0.04, true);
+                        g.add(post);
+                    });
+
+                    // Poutres horizontales
+                    [-hd, hd].forEach(pz => {
+                        const beam = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.7, 0.32, 0.34), logMat);
+                        beam.position.set(0, postH, pz);
+                        beam.castShadow = true;
+                        addOutline(beam, 0.04, true);
+                        g.add(beam);
+                    });
+                    [-hw, 0, hw].forEach(px => {
+                        const cross = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.28, hd * 2 + 0.55), darkWoodMat);
+                        cross.position.set(px, postH + 0.04, 0);
+                        cross.castShadow = true;
+                        addOutline(cross, 0.04, true);
+                        g.add(cross);
+                    });
+
+                    // Toit en feuilles style cabane
+                    addCabinStyleRoof({
+                        baseY: postH + 0.02,
+                        ridgeLen: hw * 2 + 1.6,
+                        halfSpan: hd + 0.9,
+                        pitch: 0.45,
+                        rows: 4,
+                        cols: 7,
+                        rafterCount: 7,
+                        scale: 1.5,
+                        axis: 'x'
+                    });
+
+                    // Corde tressée sous le débord
+                    [
+                        [0, postH - 0.12, hd + 0.20, hw * 2 + 0.4, 0.14, 0.14],
+                        [0, postH - 0.12, -hd - 0.20, hw * 2 + 0.4, 0.14, 0.14],
+                        [hw + 0.20, postH - 0.12, 0, 0.14, 0.14, hd * 2 + 0.4],
+                        [-hw - 0.20, postH - 0.12, 0, 0.14, 0.14, hd * 2 + 0.4]
+                    ].forEach(([rx, ry, rz, rw, rh, rd]) => {
+                        const rope = new THREE.Mesh(new THREE.BoxGeometry(rw, rh, rd), ropeMat);
+                        rope.position.set(rx, ry, rz);
+                        g.add(rope);
+                    });
+
+                    // 3 tables/étals en bois sous le toit (fruits à gauche, légumes au centre et à droite)
+                    const stallXs = [-2.35, 0.0, 2.35];
+                    const fruitMeshes = [];
+                    const vegMeshes = [];
+                    const fruitColors = [0xe63946, 0xf4a226, 0xd64580, 0xf5cf3d];
+                    const vegColors = [0x4f9e3f, 0xe87d2e, 0x67b84a, 0x8f5cb8];
+                    const fruitGeo = new THREE.SphereGeometry(0.18, 7, 6);
+                    const vegGeo = new THREE.DodecahedronGeometry(0.19, 0);
+
+                    stallXs.forEach((sx, si) => {
+                        const stallW = 1.95;
+                        const stallD = 3.2;
+                        const topY = 1.08;
+                        const top = new THREE.Mesh(new THREE.BoxGeometry(stallW, 0.15, stallD), tableTopMat);
+                        top.position.set(sx, topY, 0);
+                        top.castShadow = true;
+                        top.receiveShadow = true;
+                        addOutline(top, 0.035, true);
+                        g.add(top);
+
+                        // Bordure en tissu coloré
+                        const trim = new THREE.Mesh(new THREE.BoxGeometry(stallW + 0.06, 0.22, stallD + 0.06), si % 2 === 0 ? clothMatA : clothMatB);
+                        trim.position.set(sx, topY - 0.12, 0);
+                        g.add(trim);
+
+                        [[-0.78, -1.32], [0.78, -1.32], [-0.78, 1.32], [0.78, 1.32]].forEach(([lx, lz]) => {
+                            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.02, 0.16), darkWoodMat);
+                            leg.position.set(sx + lx, 0.51, lz);
+                            leg.castShadow = true;
+                            addOutline(leg, 0.03, true);
+                            g.add(leg);
+                        });
+
+                        // Petits cageots sur l'étal
+                        const crate = new THREE.Mesh(new THREE.BoxGeometry(stallW - 0.28, 0.12, stallD - 0.36), logMat);
+                        crate.position.set(sx, topY + 0.12, 0);
+                        g.add(crate);
+
+                        // Emplacements dynamiques pour fruits (si === 0 et moitié si === 1) et légumes (si === 2 et moitié si === 1)
+                        for (let r = 0; r < 4; r++) {
+                            for (let c = 0; c < 2; c++) {
+                                const px = sx + (c === 0 ? -0.36 : 0.36) + ((r % 2) * 0.08 - 0.04);
+                                const pz = -1.05 + r * 0.70;
+                                const py = topY + 0.30;
+                                const isFruitSlot = (si === 0) || (si === 1 && r < 2);
+                                if (isFruitSlot) {
+                                    const fm = new THREE.Mesh(fruitGeo, makeToonMat(fruitColors[(r * 2 + c + si) % fruitColors.length], 'ground'));
+                                    fm.position.set(px, py, pz);
+                                    fm.visible = false;
+                                    addOutline(fm, 0.03, true);
+                                    g.add(fm);
+                                    fruitMeshes.push(fm);
+                                } else {
+                                    const vm = new THREE.Mesh(vegGeo, makeToonMat(vegColors[(r * 2 + c + si) % vegColors.length], 'foliage'));
+                                    vm.position.set(px, py, pz);
+                                    vm.scale.set(1.0, 0.85, 1.1);
+                                    vm.visible = false;
+                                    addOutline(vm, 0.03, true);
+                                    g.add(vm);
+                                    vegMeshes.push(vm);
+                                }
+                            }
+                        }
+                    });
+                    g.userData.fruitMeshes = fruitMeshes;
+                    g.userData.vegMeshes = vegMeshes;
                 } else if (kind === 'wallgate') {
                     // Porte double de rempart (même largeur WALL_LEN = 4.10 m, 2 vantaux pivotants)
                     const hingeMat = makeToonMat(0xd9a441, 'skin');
@@ -8336,7 +8492,7 @@
                         child.material.opacity = 0.62;
                     }
                 });
-                const ringR = kind === 'warehouse' ? 5.6 : (kind === 'dining' ? 4.8 : (kind === 'barracks' ? 3.2 : (kind === 'posttorch' ? 1.1 : (kind === 'watchtower' ? 2.1 : 2.3))));
+                const ringR = kind === 'warehouse' ? 5.6 : (kind === 'market' ? 5.2 : (kind === 'dining' ? 4.8 : (kind === 'barracks' ? 3.2 : (kind === 'posttorch' ? 1.1 : (kind === 'watchtower' ? 2.1 : 2.3)))));
                 const ringGeo = new THREE.RingGeometry(ringR - 0.16, ringR, 36);
                 ringGeo.rotateX(-Math.PI / 2);
                 const ringMat = new THREE.MeshBasicMaterial({ color: 0xF4C44E, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
@@ -8404,6 +8560,20 @@
                         colliders.push(col);
                         cols.push(col);
                     });
+                } else if (kind === 'market') {
+                    // 6 poteaux + centre des 3 étals (passage fluide entre les tables)
+                    const c = Math.cos(rotY || 0), s = Math.sin(rotY || 0);
+                    [
+                        [-4.2, -3.8, 0.42], [0, -3.8, 0.42], [4.2, -3.8, 0.42],
+                        [-4.2, 3.8, 0.42], [0, 3.8, 0.42], [4.2, 3.8, 0.42],
+                        [-2.35, -0.7, 0.82], [-2.35, 0.7, 0.82],
+                        [0.0, -0.7, 0.82], [0.0, 0.7, 0.82],
+                        [2.35, -0.7, 0.82], [2.35, 0.7, 0.82]
+                    ].forEach(([lx, lz, rr]) => {
+                        const col = { x: x + lx * c + lz * s, z: z - lx * s + lz * c, r: rr };
+                        colliders.push(col);
+                        cols.push(col);
+                    });
                 } else {
                     const col = { x, z, r: 2.65 };
                     colliders.push(col);
@@ -8418,6 +8588,11 @@
                     colliders: cols,
                     woodMeshes: group.userData.woodMeshes || null,
                     stoneMeshes: group.userData.stoneMeshes || null,
+                    fruitMeshes: group.userData.fruitMeshes || null,
+                    vegMeshes: group.userData.vegMeshes || null,
+                    fruitStored: 0,
+                    vegStored: 0,
+                    spawnedGatherers: !animateBuild,
                     leftDoorPivot: group.userData.leftDoorPivot || null,
                     rightDoorPivot: group.userData.rightDoorPivot || null,
                     doorOpen: 0,
@@ -8430,7 +8605,7 @@
                     stoneStored: 0,
                     phase: Math.random() * Math.PI * 2,
                     buildProgress: animateBuild ? 0 : 1,
-                    buildDuration: kind === 'stonepath' ? 0.35 : (kind === 'posttorch' ? 0.9 : (kind === 'warehouse' ? 3.2 : (kind === 'dining' ? 3.0 : (kind === 'wall' || kind === 'wallgate' ? 1.4 : (kind === 'watchtower' ? 2.2 : 2.8)))))
+                    buildDuration: kind === 'stonepath' ? 0.35 : (kind === 'posttorch' ? 0.9 : (kind === 'warehouse' ? 3.2 : (kind === 'market' ? 3.0 : (kind === 'dining' ? 3.0 : (kind === 'wall' || kind === 'wallgate' ? 1.4 : (kind === 'watchtower' ? 2.2 : 2.8))))))
                 };
                 defenses.push(defObj);
                 return defObj;
@@ -8521,18 +8696,66 @@
                 ]
             };
 
+            const GATHERER_LINES = {
+                idle: [
+                    'Direction le verger pour le marché !',
+                    'On va remplir les étals de fruits frais !',
+                    'Prêt à cueillir des légumes bien mûrs !'
+                ],
+                walking: [
+                    'J’ai repéré de beaux fruits par là !',
+                    'Mon panier va vite être plein !',
+                    'En route pour la cueillette !'
+                ],
+                chopping: [
+                    'Hop, dans le panier en osier !',
+                    'Quels beaux fruits bien rouges !',
+                    'Celui-ci est parfait pour le marché !'
+                ],
+                returning: [
+                    'Je rapporte ma récolte au marché !',
+                    'Les étals vont être magnifiques !'
+                ],
+                happy: [
+                    'Regarde cette belle récolte !',
+                    'Du frais pour tout le village !'
+                ]
+            };
+
             function buildLumberjackRig(role) {
                 const isStone = role === 'stonecutter';
                 const isWarrior = role === 'warrior';
                 const isForester = role === 'forester';
+                const isGathererBoy = role === 'gatherer_boy';
+                const isGathererGirl = role === 'gatherer_girl';
+                const isGatherer = isGathererBoy || isGathererGirl;
                 const root = new THREE.Group();
                 const body = new THREE.Group();
                 root.add(body);
 
-                // Pelage miel (bûcheron), gris-brun (tailleur), brun foncé (guerrier) ou olive doux (sylviculteur)
-                const honeyFurMat = makeToonMat(isWarrior ? 0x6b4734 : (isStone ? 0x9b8f83 : (isForester ? 0x8ea35a : 0xdca74c)));
-                const honeyLimbMat = makeToonMat(isWarrior ? 0x5c3c2b : (isStone ? 0x867a6f : (isForester ? 0x7c914d : 0xcf963d)));
-                const headbandMat = makeToonMat(isWarrior ? 0xb8322a : (isStone ? 0x3b6ea5 : (isForester ? 0x2d9b54 : 0x46883f)), 'foliage');
+                // Pelage selon le métier
+                const honeyFurMat = makeToonMat(
+                    isWarrior ? 0x6b4734
+                        : (isStone ? 0x9b8f83
+                            : (isForester ? 0x8ea35a
+                                : (isGathererGirl ? 0xe8c49a
+                                    : (isGathererBoy ? 0xdcb57a : 0xdca74c))))
+                );
+                const honeyLimbMat = makeToonMat(
+                    isWarrior ? 0x5c3c2b
+                        : (isStone ? 0x867a6f
+                            : (isForester ? 0x7c914d
+                                : (isGathererGirl ? 0xd4ad82
+                                    : (isGathererBoy ? 0xc79f64 : 0xcf963d))))
+                );
+                const headbandMat = makeToonMat(
+                    isWarrior ? 0xb8322a
+                        : (isStone ? 0x3b6ea5
+                            : (isForester ? 0x2d9b54
+                                : (isGathererGirl ? 0xe05858
+                                    : (isGathererBoy ? 0xd98a2b : 0x46883f)))),
+                    'foliage'
+                );
 
                 // Torse poire plus haut et étiré (sans poils ébouriffés sur la tête)
                 const torso = new THREE.Group();
@@ -8545,38 +8768,65 @@
                 addOutline(torsoMesh, 0.055, true);
                 torso.add(torsoMesh);
 
-                if (isForester) {
-                    // Chapeau de paille du sylviculteur (large bord + calotte + ruban vert émeraude)
-                    const strawMat = makeToonMat(0xe6c86e, 'ground');
-                    const strawCrownMat = makeToonMat(0xdcb858, 'ground');
+                if (isForester || isGathererBoy) {
+                    // Chapeau de paille (sylviculteur : ruban vert ; cueilleur garçon : chapeau plus rond avec ruban ambre)
+                    const strawMat = makeToonMat(isGathererBoy ? 0xdfb860 : 0xe6c86e, 'ground');
+                    const strawCrownMat = makeToonMat(isGathererBoy ? 0xc99c47 : 0xdcb858, 'ground');
                     const hatGroup = new THREE.Group();
                     hatGroup.position.set(0, 0.82, 0.0);
                     hatGroup.rotation.x = -0.10;
 
-                    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.05, 18), strawMat);
+                    const brimR = isGathererBoy ? 0.50 : 0.62;
+                    const brim = new THREE.Mesh(new THREE.CylinderGeometry(brimR, brimR + 0.06, 0.05, 18), strawMat);
                     brim.castShadow = true;
                     brim.receiveShadow = true;
                     addOutline(brim, 0.04, true);
                     hatGroup.add(brim);
 
-                    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.33, 0.26, 16), strawCrownMat);
+                    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.32, 0.25, 16), strawCrownMat);
                     crown.position.y = 0.14;
                     crown.castShadow = true;
                     addOutline(crown, 0.04, true);
                     hatGroup.add(crown);
 
-                    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), strawCrownMat);
-                    dome.position.y = 0.27;
-                    dome.scale.set(1, 0.45, 1);
+                    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), strawCrownMat);
+                    dome.position.y = 0.26;
+                    dome.scale.set(1, 0.52, 1);
                     hatGroup.add(dome);
 
-                    const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.032, 7, 20), headbandMat);
+                    const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.032, 7, 20), headbandMat);
                     ribbon.rotation.x = Math.PI / 2;
                     ribbon.position.y = 0.055;
                     addOutline(ribbon, 0.035, true);
                     hatGroup.add(ribbon);
 
                     torso.add(hatGroup);
+                } else if (isGathererGirl) {
+                    // Queue de cheval de la cueilleuse avec ruban rouge corail
+                    const hairMat = makeToonMat(0x6e4326, 'bark');
+                    const scalpCap = new THREE.Mesh(new THREE.SphereGeometry(0.31, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+                    scalpCap.position.set(0, 0.67, -0.02);
+                    scalpCap.scale.set(0.95, 0.92, 0.98);
+                    addOutline(scalpCap, 0.04, true);
+                    torso.add(scalpCap);
+
+                    const scrunchy = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.034, 7, 14), headbandMat);
+                    scrunchy.position.set(0, 0.68, -0.32);
+                    scrunchy.rotation.x = 0.35;
+                    addOutline(scrunchy, 0.03, true);
+                    torso.add(scrunchy);
+
+                    const tailUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.125, 0.34, 8), hairMat);
+                    tailUpper.position.set(0, 0.52, -0.42);
+                    tailUpper.rotation.x = 0.42;
+                    addOutline(tailUpper, 0.035, true);
+                    torso.add(tailUpper);
+
+                    const tailLower = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.38, 8), hairMat);
+                    tailLower.position.set(0, 0.24, -0.49);
+                    tailLower.rotation.x = Math.PI + 0.12;
+                    addOutline(tailLower, 0.035, true);
+                    torso.add(tailLower);
                 } else {
                     // Bandeau vert noué autour de la tête
                     const headband = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.052, 8, 28), headbandMat);
@@ -8848,11 +9098,45 @@
                 carriedLogs.visible = false;
                 torso.add(carriedLogs);
 
-                return { root, body, torso, lArm, rArm, lLeg, rLeg, smile, axe, carriedLogs, lids };
+                // Petit panier en osier pour les cueilleurs (garçon et fille)
+                let basket = null;
+                let basketContents = null;
+                if (isGatherer) {
+                    if (axe) axe.visible = false;
+                    basket = new THREE.Group();
+                    basket.position.set(isGathererGirl ? -0.44 : 0.44, -0.34, 0.24);
+                    const wickerMat = makeToonMat(0xc99c58, 'ground');
+                    const wickerRimMat = makeToonMat(0xa67c3c, 'bark');
+                    const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.24, 9), wickerMat);
+                    addOutline(bodyMesh, 0.035, true);
+                    basket.add(bodyMesh);
+                    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.028, 6, 14), wickerRimMat);
+                    rim.rotation.x = Math.PI / 2;
+                    rim.position.y = 0.12;
+                    basket.add(rim);
+                    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.022, 6, 14, Math.PI), wickerRimMat);
+                    handle.position.y = 0.12;
+                    basket.add(handle);
+
+                    basketContents = new THREE.Group();
+                    const fCols = [0xe63946, 0xf4a226, 0x52b74a];
+                    [[-0.07, 0.14, 0.03], [0.06, 0.15, -0.04], [0.0, 0.16, 0.06]].forEach(([fx, fy, fz], fi) => {
+                        const fm = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 5), makeToonMat(fCols[fi], 'ground'));
+                        fm.position.set(fx, fy, fz);
+                        basketContents.add(fm);
+                    });
+                    basketContents.visible = false;
+                    basket.add(basketContents);
+                    torso.add(basket);
+                }
+
+                return { root, body, torso, lArm, rArm, lLeg, rLeg, smile, axe, carriedLogs, basket, basketContents, lids };
             }
 
             function spawnLumberjack(x, z, homeCabin, role) {
-                const npcRole = role === 'warrior' ? 'warrior' : (role === 'stonecutter' ? 'stonecutter' : (role === 'forester' ? 'forester' : 'lumberjack'));
+                const npcRole = (role === 'warrior' || role === 'stonecutter' || role === 'forester' || role === 'gatherer_boy' || role === 'gatherer_girl')
+                    ? role
+                    : 'lumberjack';
                 const rig = buildLumberjackRig(npcRole);
                 const y = getRenderedGroundY(x, z) + PLAYER_FOOT_OFFSET;
                 rig.root.position.set(x, y, z);
@@ -8885,7 +9169,13 @@
                 hpBarGroup.visible = false;
                 rig.root.add(hpBarGroup);
 
-                const initLines = npcRole === 'warrior' ? WARRIOR_LINES : (npcRole === 'stonecutter' ? STONECUTTER_LINES : (npcRole === 'forester' ? FORESTER_LINES : LUMBERJACK_LINES));
+                const initLines = npcRole === 'warrior'
+                    ? WARRIOR_LINES
+                    : (npcRole === 'stonecutter'
+                        ? STONECUTTER_LINES
+                        : (npcRole === 'forester'
+                            ? FORESTER_LINES
+                            : ((npcRole === 'gatherer_boy' || npcRole === 'gatherer_girl') ? GATHERER_LINES : LUMBERJACK_LINES)));
                 const lj = {
                     role: npcRole,
                     rig,
@@ -9241,21 +9531,26 @@
                     const home = lj.homeCabin;
                     const homeCos = home ? Math.cos(home.rotY) : 1;
                     const homeSin = home ? Math.sin(home.rotY) : 0;
-                    const nearWh = findNearestWarehouse(lj.x, lj.z);
-                    const dropX = nearWh
-                        ? (nearWh.x + (lj.role === 'stonecutter' ? 1.8 : -1.8))
-                        : (home ? (home.x - 1.65 * homeCos + 3.65 * homeSin) : lj.x);
-                    const dropZ = nearWh
-                        ? (nearWh.z + 2.8)
-                        : (home ? (home.z + 1.65 * homeSin + 3.65 * homeCos) : lj.z);
+                    const isMarketNpc = home && home.kind === 'market';
+                    const nearWh = isMarketNpc ? null : findNearestWarehouse(lj.x, lj.z);
+                    const dropX = isMarketNpc
+                        ? (home.x + (lj.role === 'gatherer_boy' ? -1.4 : 1.4) * homeCos + 4.35 * homeSin)
+                        : (nearWh
+                            ? (nearWh.x + (lj.role === 'stonecutter' ? 1.8 : -1.8))
+                            : (home ? (home.x - 1.65 * homeCos + 3.65 * homeSin) : lj.x));
+                    const dropZ = isMarketNpc
+                        ? (home.z - (lj.role === 'gatherer_boy' ? -1.4 : 1.4) * homeSin + 4.35 * homeCos)
+                        : (nearWh
+                            ? (nearWh.z + 2.8)
+                            : (home ? (home.z + 1.65 * homeSin + 3.65 * homeCos) : lj.z));
 
-                    // Transitions jour / nuit
-                    if (isNight && home && lj.state !== 'going_to_sleep' && lj.state !== 'sleeping') {
+                    // Transitions jour / nuit (les villageois en cabane vont dormir dans leur lit)
+                    if (isNight && home && !isMarketNpc && lj.state !== 'going_to_sleep' && lj.state !== 'sleeping') {
                         if (lj.targetTree && lj.targetTree.group) lj.targetTree.group.rotation.z = 0;
                         lj.targetTree = null;
                         lj.state = 'going_to_sleep';
                     } else if (!isNight && (lj.state === 'sleeping' || lj.state === 'going_to_sleep')) {
-                        if (lj.state === 'sleeping' && home) {
+                        if (lj.state === 'sleeping' && home && !isMarketNpc) {
                             const outPt = cabinLocalToWorld(home, 0, 3.6);
                             lj.x = outPt.x;
                             lj.z = outPt.z;
@@ -9408,7 +9703,7 @@
                                     }
                                     for (let di = 0; di < defenses.length; di++) {
                                         const df = defenses[di];
-                                        const minD = df.kind === 'warehouse'
+                                        const minD = (df.kind === 'warehouse' || df.kind === 'market')
                                             ? 14.0
                                             : (df.kind === 'dining'
                                                 ? 12.5
@@ -9455,6 +9750,21 @@
                                             best = { x: px, z: pz, isPlantSpot: true };
                                             break;
                                         }
+                                    }
+                                }
+                            } else if (lj.role === 'gatherer_boy' || lj.role === 'gatherer_girl') {
+                                let bestHarvD = 120;
+                                for (let hi = 0; hi < harvestables.length; hi++) {
+                                    const hv = harvestables[hi];
+                                    if (lj.skipTrees && lj.skipTrees.has(hv)) continue;
+                                    const d = Math.hypot(hv.x - refX, hv.z - refZ);
+                                    if (d < 2.2) continue;
+                                    const prefPenalty = (lj.role === 'gatherer_boy' ? (hv.type === 'fruit' ? 0 : 14) : (hv.type === 'fruit' ? 14 : 0));
+                                    const availPenalty = hv.hasItems ? 0 : 25;
+                                    const score = d + prefPenalty + availPenalty;
+                                    if (score < bestHarvD) {
+                                        bestHarvD = score;
+                                        best = hv;
                                     }
                                 }
                             } else {
@@ -9506,6 +9816,27 @@
                             lj.targetTree = null;
                             lj.state = 'idle';
                             lj.stateTimer = 1.0;
+                        } else if (lj.role === 'gatherer_boy' || lj.role === 'gatherer_girl') {
+                            const dx = tr.x - lj.x;
+                            const dz = tr.z - lj.z;
+                            lj.rotY = Math.atan2(dx, dz);
+                            lj.chopProgress += dt;
+                            lj.animTime += dt * 5.8;
+                            const pick = Math.sin(lj.animTime) * 0.22;
+                            r.rArm.shoulder.rotation.x = -1.15 + pick;
+                            r.lArm.shoulder.rotation.x = -0.85 - pick * 0.5;
+                            r.rArm.shoulder.rotation.y = -0.15;
+                            r.lArm.shoulder.rotation.y = 0.15;
+                            r.rArm.elbow.rotation.x = -0.42;
+                            r.lArm.elbow.rotation.x = -0.55;
+                            if (lj.chopProgress >= 5.0) {
+                                lj.carryKind = lj.role === 'gatherer_boy' ? 'fruit' : 'veg';
+                                spawnDust(tr.x, getHeight(tr.x, tr.z) + 0.45, tr.z, 0.9);
+                                if (pd < 20) playWoodPickupSound();
+                                lj.targetTree = null;
+                                lj.happyTimer = 1.6;
+                                lj.state = 'returning';
+                            }
                         } else if (lj.role === 'forester') {
                             const dx = tr.x - lj.x;
                             const dz = tr.z - lj.z;
@@ -9635,8 +9966,19 @@
                         const dx = dropX - lj.x;
                         const dz = dropZ - lj.z;
                         const d = Math.hypot(dx, dz);
-                        if (d < 1.35) {
-                            if (nearWh && lj.role !== 'forester') {
+                        const isGath = lj.role === 'gatherer_boy' || lj.role === 'gatherer_girl';
+                        if (d < (isGath ? 2.4 : 1.35)) {
+                            if (isGath && home && home.kind === 'market') {
+                                if (lj.role === 'gatherer_boy') {
+                                    home.fruitStored = Math.min(12, (home.fruitStored || 0) + 1);
+                                    if (!DEV_UNLIMITED_RESOURCES) { fruitCount += 1; updateInventoryUI(); }
+                                } else {
+                                    home.vegStored = Math.min(12, (home.vegStored || 0) + 1);
+                                    if (!DEV_UNLIMITED_RESOURCES) { berryCount += 1; updateInventoryUI(); }
+                                }
+                                updateMarketVisuals(home);
+                                lj.carryKind = null;
+                            } else if (nearWh && lj.role !== 'forester' && !isGath) {
                                 if (lj.role === 'stonecutter') nearWh.stoneStored = (nearWh.stoneStored || 0) + 1;
                                 else nearWh.woodStored = (nearWh.woodStored || 0) + 1;
                                 updateWarehouseVisuals(nearWh);
@@ -9651,10 +9993,12 @@
                         }
                     }
 
-                    // Affiche les deux bouts de bois (et range la hache) pendant le retour vers la cabane
-                    const carrying = lj.state === 'returning' && lj.role !== 'forester';
+                    // Affiche les deux bouts de bois (ou le panier plein) et range la hache
+                    const isGathererRole = lj.role === 'gatherer_boy' || lj.role === 'gatherer_girl';
+                    const carrying = lj.state === 'returning' && lj.role !== 'forester' && !isGathererRole;
                     if (r.carriedLogs) r.carriedLogs.visible = carrying;
-                    if (r.axe) r.axe.visible = !carrying && lj.role !== 'forester';
+                    if (r.basketContents) r.basketContents.visible = isGathererRole && lj.state === 'returning';
+                    if (r.axe) r.axe.visible = !carrying && lj.role !== 'forester' && !isGathererRole;
 
                     // Animation de marche ou repos si arrêté (ou en discussion proche)
                     if (isVeryClose || lj.state !== 'chopping') {
@@ -9721,7 +10065,11 @@
                     lj.talkTimer -= dt;
                     if (lj.talkTimer <= 0) {
                         lj.talkTimer = 4.2 + Math.random() * 2.0;
-                        const roleLines = lj.role === 'stonecutter' ? STONECUTTER_LINES : (lj.role === 'forester' ? FORESTER_LINES : LUMBERJACK_LINES);
+                        const roleLines = lj.role === 'stonecutter'
+                            ? STONECUTTER_LINES
+                            : (lj.role === 'forester'
+                                ? FORESTER_LINES
+                                : ((lj.role === 'gatherer_boy' || lj.role === 'gatherer_girl') ? GATHERER_LINES : LUMBERJACK_LINES));
                         const pool = lj.happyTimer > 0 ? roleLines.happy : (roleLines[lj.state] || roleLines.idle);
                         lj.talkLine = pool[Math.floor(Math.random() * pool.length)];
                     }
@@ -10774,7 +11122,7 @@
                 if (placementActive) return;
                 placementKind = kind || 'campfire';
                 const isCabinKind = placementKind === 'cabin' || placementKind === 'lumberjack' || placementKind === 'stonecutter' || placementKind === 'forester';
-                const isDefenseKind = placementKind === 'wall' || placementKind === 'wallgate' || placementKind === 'watchtower' || placementKind === 'barracks' || placementKind === 'warehouse' || placementKind === 'dining' || placementKind === 'posttorch' || placementKind === 'stonepath';
+                const isDefenseKind = placementKind === 'wall' || placementKind === 'wallgate' || placementKind === 'watchtower' || placementKind === 'barracks' || placementKind === 'warehouse' || placementKind === 'dining' || placementKind === 'market' || placementKind === 'posttorch' || placementKind === 'stonepath';
 
                 if (!DEV_UNLIMITED_RESOURCES) {
                     if (placementKind === 'campfire') {
@@ -10812,6 +11160,9 @@
                     } else if (placementKind === 'dining') {
                         woodCount -= 16;
                         stoneCount -= 10;
+                    } else if (placementKind === 'market') {
+                        woodCount -= 16;
+                        stoneCount -= 8;
                     }
                     updateInventoryUI();
                 }
@@ -10832,14 +11183,14 @@
                     targetYaw: camState.targetYaw
                 };
                 if ((isCabinKind || isDefenseKind) && placementKind !== 'posttorch' && placementKind !== 'stonepath') {
-                    camState.targetDistance = Math.max((placementKind === 'warehouse' || placementKind === 'dining') ? 27.5 : 21.5, savedCam.targetDistance + 11);
+                    camState.targetDistance = Math.max((placementKind === 'warehouse' || placementKind === 'dining' || placementKind === 'market') ? 27.5 : 21.5, savedCam.targetDistance + 11);
                     camState.targetPitch = 0.56;
                 } else {
                     camState.targetDistance = Math.max(17.5, savedCam.targetDistance + 8);
                     camState.targetPitch = 0.62;
                 }
 
-                const spawnDist = (placementKind === 'warehouse' || placementKind === 'dining') ? 9.5 : ((placementKind === 'posttorch' || placementKind === 'stonepath') ? 3.5 : ((isCabinKind || isDefenseKind) ? 6.5 : 3.5));
+                const spawnDist = (placementKind === 'warehouse' || placementKind === 'dining' || placementKind === 'market') ? 9.5 : ((placementKind === 'posttorch' || placementKind === 'stonepath') ? 3.5 : ((isCabinKind || isDefenseKind) ? 6.5 : 3.5));
                 let px = player.x + Math.sin(player.rotY) * spawnDist;
                 let pz = player.z + Math.cos(player.rotY) * spawnDist;
                 const dWorld = Math.hypot(px, pz);
@@ -10883,7 +11234,9 @@
                         ? 'Plante le petit flambeau'
                         : (placementKind === 'wallgate'
                             ? 'Place la porte double'
-                            : (placementKind === 'dining'
+                            : (placementKind === 'market'
+                                ? 'Place le marché aux fruits et légumes'
+                                : (placementKind === 'dining'
                                 ? 'Place l’espace repas'
                                 : (placementKind === 'warehouse'
                                 ? 'Place le stock de marchandises'
@@ -10899,7 +11252,7 @@
                                                     ? 'Place la cabane du tailleur de pierre'
                                                     : (placementKind === 'lumberjack'
                                                         ? 'Place la cabane du bûcheron'
-                                                        : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp')))))))))))
+                                                        : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp'))))))))))))
                 );
             }
 
@@ -10969,7 +11322,7 @@
 
                 // 5) Rien ne se construit sur un chemin de pierre déjà posé
                 if (kind !== 'stonepath') {
-                    const minSP = isCabin ? 3.3 : ((kind === 'warehouse' || kind === 'dining') ? 5.2 : 1.95);
+                    const minSP = isCabin ? 3.3 : ((kind === 'warehouse' || kind === 'dining' || kind === 'market') ? 5.2 : 1.95);
                     for (let i = 0; i < defenses.length; i++) {
                         const df = defenses[i];
                         if (df.kind === 'stonepath' && Math.hypot(x - df.x, z - df.z) < minSP) {
@@ -11161,6 +11514,10 @@
                         spawnDefense('dining', placementPos.x, placementPos.z, placementRotY, true);
                         happyTimer = 1.5;
                         showToast('Construction de l’espace repas…');
+                    } else if (kind === 'market') {
+                        spawnDefense('market', placementPos.x, placementPos.z, placementRotY, true);
+                        happyTimer = 1.5;
+                        showToast('Construction du marché aux fruits et légumes…');
                     } else if (kind === 'barracks') {
                         spawnDefense('barracks', placementPos.x, placementPos.z, placementRotY, true);
                         happyTimer = 1.4;
@@ -11207,6 +11564,8 @@
                         woodCount += 18; stoneCount += 8;
                     } else if (kind === 'dining') {
                         woodCount += 16; stoneCount += 10;
+                    } else if (kind === 'market') {
+                        woodCount += 16; stoneCount += 8;
                     } else if (kind === 'barracks') {
                         woodCount += 14; stoneCount += 8;
                     } else if (kind === 'watchtower') {
@@ -11625,6 +11984,7 @@
                 const canBarracks = DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 8);
                 const canWarehouse = DEV_UNLIMITED_RESOURCES || (woodCount >= 18 && stoneCount >= 8);
                 const canDining = DEV_UNLIMITED_RESOURCES || (woodCount >= 16 && stoneCount >= 10);
+                const canMarket = DEV_UNLIMITED_RESOURCES || (woodCount >= 16 && stoneCount >= 8);
                 const canPostTorch = DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1);
                 const canStonePath = DEV_UNLIMITED_RESOURCES || stoneCount >= 2;
                 const canWallGate = DEV_UNLIMITED_RESOURCES || woodCount >= 8;
@@ -11651,6 +12011,7 @@
                 applyState(craftBarracksBtn, canBarracks, false);
                 applyState(craftWarehouseBtn, canWarehouse, false);
                 applyState(craftDiningBtn, canDining, false);
+                applyState(craftMarketBtn, canMarket, false);
                 applyState(craftPostTorchBtn, canPostTorch, false);
                 applyState(craftStonePathBtn, canStonePath, false);
                 applyState(craftWallGateBtn, canWallGate, false);
@@ -11799,6 +12160,9 @@
                 } else if (kind === 'dining' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 16 && stoneCount >= 10))) {
                     enterPlacementMode('dining');
                     return;
+                } else if (kind === 'market' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 16 && stoneCount >= 8))) {
+                    enterPlacementMode('market');
+                    return;
                 } else if (kind === 'posttorch' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1))) {
                     enterPlacementMode('posttorch');
                     return;
@@ -11832,6 +12196,7 @@
             if (craftBarracksBtn) craftBarracksBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('barracks'); });
             if (craftWarehouseBtn) craftWarehouseBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('warehouse'); });
             if (craftDiningBtn) craftDiningBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('dining'); });
+            if (craftMarketBtn) craftMarketBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('market'); });
             if (craftPostTorchBtn) craftPostTorchBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('posttorch'); });
             if (craftStonePathBtn) craftStonePathBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('stonepath'); });
             if (craftWallGateBtn) craftWallGateBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('wallgate'); });
@@ -11943,6 +12308,7 @@
                 'craft-barracks': 'Caserne militaire',
                 'craft-warehouse': 'Stock de marchandises',
                 'craft-dining': 'Espace repas',
+                'craft-market': 'Marché aux fruits et légumes',
                 'craft-posttorch': 'Petit flambeau',
                 'craft-stonepath': 'Chemin de pierre'
             };
@@ -14891,7 +15257,9 @@
                             z: safeNum(df.z !== undefined ? df.z : (df.group && df.group.position.z), 2),
                             rotY: safeNum(df.rotY !== undefined ? df.rotY : (df.group && df.group.rotation.y), 3),
                             woodStored: df.kind === 'warehouse' ? safeNum(df.woodStored || 0, 0) : 0,
-                            stoneStored: df.kind === 'warehouse' ? safeNum(df.stoneStored || 0, 0) : 0
+                            stoneStored: df.kind === 'warehouse' ? safeNum(df.stoneStored || 0, 0) : 0,
+                            fruitStored: df.kind === 'market' ? safeNum(df.fruitStored || 0, 0) : 0,
+                            vegStored: df.kind === 'market' ? safeNum(df.vegStored || 0, 0) : 0
                         }))
                     };
                     localStorage.setItem(SAVE_GAME_KEY, JSON.stringify(payload));
@@ -14986,7 +15354,7 @@
 
                     // Bâtiments de défense, stock de marchandises et petits flambeaux sauvegardés
                     if (Array.isArray(data.defenses)) {
-                        const validDefKinds = ['wall', 'wallgate', 'watchtower', 'barracks', 'warehouse', 'dining', 'posttorch', 'stonepath'];
+                        const validDefKinds = ['wall', 'wallgate', 'watchtower', 'barracks', 'warehouse', 'dining', 'market', 'posttorch', 'stonepath'];
                         for (let i = 0; i < data.defenses.length; i++) {
                             const dfData = data.defenses[i];
                             if (dfData && validDefKinds.includes(dfData.kind) && Number.isFinite(dfData.x) && Number.isFinite(dfData.z)) {
@@ -14995,6 +15363,14 @@
                                     df.woodStored = Number.isFinite(dfData.woodStored) ? Math.max(0, dfData.woodStored) : 0;
                                     df.stoneStored = Number.isFinite(dfData.stoneStored) ? Math.max(0, dfData.stoneStored) : 0;
                                     if (typeof updateWarehouseVisuals === 'function') updateWarehouseVisuals(df);
+                                } else if (df && df.kind === 'market') {
+                                    df.fruitStored = Number.isFinite(dfData.fruitStored) ? Math.max(0, dfData.fruitStored) : 0;
+                                    df.vegStored = Number.isFinite(dfData.vegStored) ? Math.max(0, dfData.vegStored) : 0;
+                                    if (typeof updateMarketVisuals === 'function') updateMarketVisuals(df);
+                                    const c = Math.cos(df.rotY || 0), s = Math.sin(df.rotY || 0);
+                                    spawnLumberjack(df.x - 1.5 * c + 4.4 * s, df.z + 1.5 * s + 4.4 * c, df, 'gatherer_boy');
+                                    spawnLumberjack(df.x + 1.5 * c + 4.4 * s, df.z - 1.5 * s + 4.4 * c, df, 'gatherer_girl');
+                                    df.spawnedGatherers = true;
                                 }
                             }
                         }
@@ -17981,6 +18357,15 @@
                                 df.group.scale.set(1, 1, 1);
                                 if (df.kind === 'warehouse') showToast('Stock de marchandises construit ! Les villageois y déposeront le bois et la pierre.');
                                 else if (df.kind === 'dining') showToast('Espace repas construit ! Les 4 flambeaux s\'allumeront la nuit.');
+                                else if (df.kind === 'market') {
+                                    if (!df.spawnedGatherers) {
+                                        df.spawnedGatherers = true;
+                                        const c = Math.cos(df.rotY || 0), s = Math.sin(df.rotY || 0);
+                                        spawnLumberjack(df.x - 1.5 * c + 4.4 * s, df.z + 1.5 * s + 4.4 * c, df, 'gatherer_boy');
+                                        spawnLumberjack(df.x + 1.5 * c + 4.4 * s, df.z - 1.5 * s + 4.4 * c, df, 'gatherer_girl');
+                                    }
+                                    showToast('Marché construit ! Deux cueilleurs (garçon et fille) rejoignent le clan.');
+                                }
                                 else if (df.kind === 'barracks') showToast('Caserne construite ! Approche-toi pour former des guerriers.');
                                 else if (df.kind === 'watchtower') showToast('Tour en bois construite !');
                                 else if (df.kind === 'wallgate') showToast('Porte double construite ! Elle s\'ouvre automatiquement.');
