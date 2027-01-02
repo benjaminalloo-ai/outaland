@@ -698,11 +698,11 @@
             <!-- Vue déconnectée -->
             <div id="mp-setup-view" class="flex flex-col gap-3">
                 <button id="btn-mp-host" type="button" class="font-cartoon w-full py-3.5 rounded-2xl bg-[#5b9e47] hover:bg-[#6eb358] text-white border-[4px] border-[#2A1E1A] shadow-[0_5px_0_#2A1E1A] active:translate-y-1 active:shadow-[0_1px_0_#2A1E1A] text-xl font-bold cursor-pointer">
-                    Créer un salon (Hôte)
+                    Ouvrir mon monde (Inviter)
                 </button>
                 <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2A1E1A]/60">
                     <span class="flex-1 h-[2px] bg-[#2A1E1A]/20"></span>
-                    <span>ou rejoindre</span>
+                    <span>ou rejoindre un ami</span>
                     <span class="flex-1 h-[2px] bg-[#2A1E1A]/20"></span>
                 </div>
                 <form id="mp-join-form" class="flex gap-2">
@@ -717,9 +717,10 @@
             <div id="mp-connected-view" class="hidden flex-col gap-3">
                 <div class="rounded-2xl bg-[#fffaf0] border-[3px] border-[#2A1E1A] p-3 flex flex-col gap-2">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-[#2A1E1A]/70">Code du salon</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-[#2A1E1A]/70">Code d’invitation</span>
                         <span id="mp-room-code" class="font-cartoon text-2xl font-bold tracking-widest text-[#4c86b8]">—</span>
                     </div>
+                    <p class="text-xs text-[#2A1E1A]/75 leading-snug">Envoie ce lien à un ami : il arrivera directement à tes côtés dans ton monde avec toutes tes constructions.</p>
                     <button id="btn-mp-share" type="button" class="font-cartoon w-full py-2.5 rounded-xl bg-[#4c86b8] hover:bg-[#5c9ad0] text-white border-[2.5px] border-[#2A1E1A] shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 text-base font-bold cursor-pointer flex items-center justify-center gap-2">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="18" cy="5" r="3"/>
@@ -728,7 +729,7 @@
                             <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
                             <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
                         </svg>
-                        <span>Partager le code et le lien</span>
+                        <span>Inviter un ami (lien + code)</span>
                     </button>
                     <div class="flex gap-2">
                         <button id="btn-mp-copy-code" type="button" class="flex-1 py-2 rounded-xl bg-[#f2e2bf] hover:bg-[#e5cf9d] border-[2.5px] border-[#2A1E1A] text-sm font-bold cursor-pointer">Copier le code</button>
@@ -11560,6 +11561,7 @@
                 }
                 if (confirmed && kind === 'wall') {
                     const placed = spawnDefense('wall', placementPos.x, placementPos.z, placementRotY, true);
+                    if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('wall', placementPos.x, placementPos.z, placementRotY);
                     lastPlacedWall = placed;
                     snapTargetWall = null;
                     wallFreePos = null;
@@ -11587,6 +11589,7 @@
                 }
                 if (confirmed && kind === 'stonepath') {
                     const placed = spawnDefense('stonepath', placementPos.x, placementPos.z, placementRotY, true);
+                    if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('stonepath', placementPos.x, placementPos.z, placementRotY);
                     lastPlacedWall = placed;
                     snapTargetWall = null;
                     wallFreePos = null;
@@ -11632,32 +11635,39 @@
                         // déjà géré ci-dessus (fin de chaîne faute de bois)
                     } else if (kind === 'wallgate') {
                         spawnDefense('wallgate', placementPos.x, placementPos.z, placementRotY, true);
+                        if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('wallgate', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 1.2;
                         showToast('Construction de la porte double…');
                     } else if (kind === 'posttorch') {
                         spawnDefense('posttorch', placementPos.x, placementPos.z, placementRotY, true);
+                        if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('posttorch', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 0.9;
                         showToast('Petit flambeau planté ! (s\'allume la nuit)');
                     } else if (kind === 'stonepath') {
                         // déjà géré ci-dessus (fin de chaîne faute de pierre)
                     } else if (kind === 'warehouse') {
                         spawnDefense('warehouse', placementPos.x, placementPos.z, placementRotY, true);
+                        if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('warehouse', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 1.5;
                         showToast('Construction du stock de marchandises…');
                     } else if (kind === 'dining') {
                         spawnDefense('dining', placementPos.x, placementPos.z, placementRotY, true);
+                        if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('dining', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 1.5;
                         showToast('Construction de l’espace repas…');
                     } else if (kind === 'market') {
                         spawnDefense('market', placementPos.x, placementPos.z, placementRotY, true);
+                        if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('market', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 1.5;
                         showToast('Construction du marché aux fruits et légumes…');
                     } else if (kind === 'barracks') {
                         spawnDefense('barracks', placementPos.x, placementPos.z, placementRotY, true);
+                        if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('barracks', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 1.4;
                         showToast('Construction de la caserne militaire…');
                     } else if (kind === 'watchtower') {
                         spawnDefense('watchtower', placementPos.x, placementPos.z, placementRotY, true);
+                        if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('watchtower', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 1.4;
                         showToast('Construction de la tour en bois…');
                     } else if (kind === 'forester') {
@@ -16033,6 +16043,8 @@
                     spawnCabin(msg.x, msg.z, msg.rotY || 0, true, false, false, false);
                 } else if (msg.kind === 'campfire') {
                     spawnCampfire(msg.x, msg.z, msg.rotY || 0, true);
+                } else if (['wall', 'wallgate', 'watchtower', 'barracks', 'warehouse', 'dining', 'market', 'posttorch', 'stonepath'].includes(msg.kind)) {
+                    spawnDefense(msg.kind, msg.x, msg.z, msg.rotY || 0, true);
                 }
             }
 
@@ -16125,6 +16137,39 @@
                                 }
                             }
                         });
+                    }
+                    if (Array.isArray(msg.defenses)) {
+                        const validDefKinds = ['wall', 'wallgate', 'watchtower', 'barracks', 'warehouse', 'dining', 'market', 'posttorch', 'stonepath'];
+                        msg.defenses.forEach(dfData => {
+                            if (dfData && validDefKinds.includes(dfData.kind) && Number.isFinite(dfData.x) && Number.isFinite(dfData.z)) {
+                                const df = spawnDefense(dfData.kind, dfData.x, dfData.z, Number.isFinite(dfData.rotY) ? dfData.rotY : 0, false);
+                                if (df && df.kind === 'warehouse') {
+                                    df.woodStored = Number.isFinite(dfData.woodStored) ? Math.max(0, dfData.woodStored) : 0;
+                                    df.stoneStored = Number.isFinite(dfData.stoneStored) ? Math.max(0, dfData.stoneStored) : 0;
+                                    if (typeof updateWarehouseVisuals === 'function') updateWarehouseVisuals(df);
+                                } else if (df && df.kind === 'market') {
+                                    df.fruitStored = Number.isFinite(dfData.fruitStored) ? Math.max(0, dfData.fruitStored) : 0;
+                                    df.vegStored = Number.isFinite(dfData.vegStored) ? Math.max(0, dfData.vegStored) : 0;
+                                    if (typeof updateMarketVisuals === 'function') updateMarketVisuals(df);
+                                    const c = Math.cos(df.rotY || 0), s = Math.sin(df.rotY || 0);
+                                    spawnLumberjack(df.x - 1.5 * c + 4.4 * s, df.z + 1.5 * s + 4.4 * c, df, 'gatherer_boy');
+                                    spawnLumberjack(df.x + 1.5 * c + 4.4 * s, df.z - 1.5 * s + 4.4 * c, df, 'gatherer_girl');
+                                    df.spawnedGatherers = true;
+                                }
+                            }
+                        });
+                    }
+                    if (Number.isFinite(msg.hostX) && Number.isFinite(msg.hostZ)) {
+                        const jx = msg.hostX + 2.6;
+                        const jz = msg.hostZ + 2.4;
+                        player.x = jx;
+                        player.z = jz;
+                        const gy = getRenderedGroundY(jx, jz);
+                        player.y = getCabinStairSurfaceY(jx, jz, gy) + PLAYER_FOOT_OFFSET;
+                        player.vy = 0;
+                        player.grounded = true;
+                        playerRoot.position.set(player.x, player.y, player.z);
+                        if (typeof showToast === 'function') showToast('Tu as rejoint le monde de ton ami !');
                     }
                 } else if (msg.type === 'chat') {
                     const sender = msg.name || 'Aventurier';
@@ -16322,8 +16367,20 @@
                             conn.send({
                                 type: 'world_sync',
                                 dayTime,
+                                hostX: player.x,
+                                hostZ: player.z,
                                 campfires: campfires.map(cf => ({ x: cf.x, z: cf.z, rotY: cf.rotY || 0 })),
-                                cabins: cabins.map(cb => ({ x: cb.x, z: cb.z, rotY: cb.rotY || 0, isLumberjack: !!cb.isLumberjack, isStonecutter: !!cb.isStonecutter, isForester: !!cb.isForester }))
+                                cabins: cabins.map(cb => ({ x: cb.x, z: cb.z, rotY: cb.rotY || 0, isLumberjack: !!cb.isLumberjack, isStonecutter: !!cb.isStonecutter, isForester: !!cb.isForester })),
+                                defenses: defenses.filter(df => df && !df.burning).map(df => ({
+                                    kind: df.kind,
+                                    x: df.x,
+                                    z: df.z,
+                                    rotY: df.rotY || 0,
+                                    woodStored: df.kind === 'warehouse' ? (df.woodStored || 0) : 0,
+                                    stoneStored: df.kind === 'warehouse' ? (df.stoneStored || 0) : 0,
+                                    fruitStored: df.kind === 'market' ? (df.fruitStored || 0) : 0,
+                                    vegStored: df.kind === 'market' ? (df.vegStored || 0) : 0
+                                }))
                             });
                         } catch (_) {}
                         mpSendMyState();

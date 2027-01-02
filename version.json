@@ -1,5 +1,5 @@
 {
-  "version": "3.30.3",
-  "updatedAt": "2027-01-02T06:42:00Z",
-  "notes": "La fille cueilleur reprend exactement le style Fille du configurateur : silhouette plus fine, paupières supérieures, cils au bord de la paupière sans trait noir autour de l'œil, sourcils fins, pommettes roses basses, lèvres roses courbées, nez affiné et pince fleur."
+  "version": "3.31.0",
+  "updatedAt": "2027-01-02T06:45:00Z",
+  "notes": "Amélioration des invitations multijoueur : bouton « Ouvrir mon monde (Inviter) » / « Inviter un ami (lien + code) », téléportation de l'ami à tes côtés, et synchronisation complète des constructions (cabanes, remparts, portes, tours, casernes, stock, espace repas, marché + cueilleurs, flambeaux et chemins de pierre)."
 }
