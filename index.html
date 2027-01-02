@@ -8056,27 +8056,27 @@
                     ];
                     const stoneMeshes = [];
                     const stones = [
-                        // [lx, lz, rx, rz, h, rotY, matIdx]
-                        [-1.62, -0.46, 0.48, 0.36, 0.14, 0.18, 0],
-                        [-1.48, 0.42, 0.44, 0.34, 0.13, -0.24, 2],
-                        [-0.86, 0.02, 0.56, 0.44, 0.15, 0.10, 1],
-                        [-0.22, -0.52, 0.46, 0.36, 0.13, -0.18, 2],
-                        [0.08, 0.38, 0.54, 0.42, 0.15, 0.22, 3],
-                        [0.64, -0.10, 0.52, 0.40, 0.14, -0.14, 0],
-                        [1.22, -0.50, 0.44, 0.34, 0.13, 0.28, 3],
-                        [1.18, 0.44, 0.48, 0.36, 0.14, -0.20, 2],
-                        [1.70, -0.02, 0.42, 0.36, 0.13, 0.12, 1]
+                        // [lx, lz, rx, rz, h, rotY, matIdx] — dalles très fines
+                        [-1.62, -0.46, 0.48, 0.36, 0.060, 0.18, 0],
+                        [-1.48, 0.42, 0.44, 0.34, 0.055, -0.24, 2],
+                        [-0.86, 0.02, 0.56, 0.44, 0.065, 0.10, 1],
+                        [-0.22, -0.52, 0.46, 0.36, 0.055, -0.18, 2],
+                        [0.08, 0.38, 0.54, 0.42, 0.065, 0.22, 3],
+                        [0.64, -0.10, 0.52, 0.40, 0.060, -0.14, 0],
+                        [1.22, -0.50, 0.44, 0.34, 0.055, 0.28, 3],
+                        [1.18, 0.44, 0.48, 0.36, 0.060, -0.20, 2],
+                        [1.70, -0.02, 0.42, 0.36, 0.055, 0.12, 1]
                     ];
                     stones.forEach(([sx, sz, rx, rz, h, ry, mi]) => {
                         const holder = new THREE.Group();
                         holder.position.set(sx, 0, sz);
-                        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 1.0, h, 8), spMats[mi % spMats.length]);
-                        st.position.y = h * 0.32;
+                        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.90, 1.0, h, 8), spMats[mi % spMats.length]);
+                        st.position.y = h * 0.28;
                         st.rotation.y = ry;
                         st.scale.set(rx, 1, rz);
                         st.castShadow = false;
                         st.receiveShadow = true;
-                        addOutline(st, 0.028, true);
+                        addOutline(st, 0.02, true);
                         holder.add(st);
                         g.add(holder);
                         stoneMeshes.push({ holder, lx: sx, lz: sz });
@@ -8102,7 +8102,7 @@
                     const hz = getRenderedGroundY(wx + sinR * eps, wz + cosR * eps) - getRenderedGroundY(wx - sinR * eps, wz - cosR * eps);
                     const slopeX = Math.max(-0.65, Math.min(0.65, Math.atan2(hx, eps * 2)));
                     const slopeZ = Math.max(-0.65, Math.min(0.65, Math.atan2(hz, eps * 2)));
-                    item.holder.position.y = (h0 - baseY) - 0.015;
+                    item.holder.position.y = (h0 - baseY) - 0.005;
                     item.holder.rotation.set(slopeZ, 0, slopeX);
                 }
             }
@@ -11130,6 +11130,21 @@
                         const t = Math.max(0, Math.min(1, (lz - st.startZ) / Math.max(0.01, st.endZ - st.startZ)));
                         const rampY = st.topY + (st.bottomY - st.topY) * t;
                         if (rampY > bestY) bestY = rampY;
+                    }
+                }
+                // Dalles de chemin de pierre solides (on marche légèrement dessus)
+                for (let i = 0; i < defenses.length; i++) {
+                    const df = defenses[i];
+                    if (!df || df.kind !== 'stonepath' || df.buildProgress < 0.4) continue;
+                    const dx = x - df.x;
+                    const dz = z - df.z;
+                    if (dx * dx + dz * dz > 9.0) continue;
+                    const c = Math.cos(df.rotY || 0), s = Math.sin(df.rotY || 0);
+                    const lx = dx * c - dz * s;
+                    const lz = dx * s + dz * c;
+                    if (Math.abs(lx) <= WALL_HALF + 0.12 && Math.abs(lz) <= 1.05) {
+                        const pathY = baseY + 0.042;
+                        if (pathY > bestY) bestY = pathY;
                     }
                 }
                 return bestY;

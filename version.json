@@ -1,5 +1,5 @@
 {
-  "version": "3.28.3",
-  "updatedAt": "2027-01-02T06:12:00Z",
-  "notes": "Les chemins de pierre sont en 3D, s'adaptent individuellement au relief (hauteur et pente de chaque dalle) et s'enchaînent/s'aimantent bout à bout comme les remparts."
+  "version": "3.28.4",
+  "updatedAt": "2027-01-02T06:13:00Z",
+  "notes": "Les dalles des chemins de pierre sont désormais très fines (0,055 à 0,065 m) et solides : le personnage marche directement dessus."
 }
