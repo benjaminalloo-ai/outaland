@@ -1112,6 +1112,9 @@
                     <button id="craft-tab-houses" type="button" role="tab" aria-selected="false" class="font-cartoon px-5 py-2 rounded-full bg-[#2A1E1A]/60 text-amber-50 border-[3px] border-[#DFC48C] font-bold text-xl sm:text-2xl shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 transition cursor-pointer">
                         Maisons
                     </button>
+                    <button id="craft-tab-defense" type="button" role="tab" aria-selected="false" class="font-cartoon px-5 py-2 rounded-full bg-[#2A1E1A]/60 text-amber-50 border-[3px] border-[#DFC48C] font-bold text-xl sm:text-2xl shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 transition cursor-pointer">
+                        Défense
+                    </button>
                     <button id="craft-close" type="button" class="ml-auto font-cartoon w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#8c322a]/90 text-amber-50 border-[3px] border-[#f3b5a8] font-bold text-lg sm:text-xl flex items-center justify-center shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 transition cursor-pointer shrink-0" aria-label="Fermer Fabriquer" title="Fermer">
                         ✕
                     </button>
@@ -1261,6 +1264,51 @@
                         </div>
                     </button>
                 </div>
+
+                <!-- Section Défense (remparts en bois, tours en bois, caserne militaire) -->
+                <div id="craft-section-defense" class="hidden flex flex-row flex-wrap items-center gap-4 sm:gap-5">
+                    <!-- Rempart en bois : 6 bois -->
+                    <button id="craft-wall" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Construire un rempart en bois">
+                        <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                            <path d="M3 20V8L5 4L7 8V20H3Z" fill="#b3743e" stroke="#2A1E1A" stroke-width="1.4" stroke-linejoin="round"/>
+                            <path d="M7.5 20V7L9.5 3.5L11.5 7V20H7.5Z" fill="#c98b52" stroke="#2A1E1A" stroke-width="1.4" stroke-linejoin="round"/>
+                            <path d="M12.5 20V8L14.5 4L16.5 8V20H12.5Z" fill="#a6693d" stroke="#2A1E1A" stroke-width="1.4" stroke-linejoin="round"/>
+                            <path d="M17 20V7L19 3.5L21 7V20H17Z" fill="#c98b52" stroke="#2A1E1A" stroke-width="1.4" stroke-linejoin="round"/>
+                            <rect x="2.5" y="10.5" width="19" height="2.4" rx="0.6" fill="#7d4a26" stroke="#2A1E1A" stroke-width="1.3"/>
+                            <rect x="2.5" y="15.5" width="19" height="2.4" rx="0.6" fill="#7d4a26" stroke="#2A1E1A" stroke-width="1.3"/>
+                        </svg>
+                        <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>6</span>
+                        </div>
+                    </button>
+                    <!-- Tour en bois : 10 bois + 4 pierres -->
+                    <button id="craft-watchtower" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Construire une tour en bois">
+                        <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                            <polygon points="12,2.5 5,7 19,7" fill="#6d4c33" stroke="#2A1E1A" stroke-width="1.5" stroke-linejoin="round"/>
+                            <rect x="7" y="7" width="10" height="4.5" fill="#c98b52" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <rect x="6" y="11" width="12" height="2.2" rx="0.5" fill="#8a5230" stroke="#2A1E1A" stroke-width="1.3"/>
+                            <path d="M7.8 13.2L6.5 21M16.2 13.2L17.5 21M7.3 17H16.7" stroke="#8a5230" stroke-width="2.2" stroke-linecap="round"/>
+                            <path d="M10.5 7.6H13.5V10H10.5Z" fill="#3a2517"/>
+                        </svg>
+                        <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>10</span>
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>4</span>
+                        </div>
+                    </button>
+                    <!-- Caserne militaire : 14 bois + 8 pierres -->
+                    <button id="craft-barracks" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Construire une caserne militaire">
+                        <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                            <polygon points="12,3 2.5,10 21.5,10" fill="#a8322a" stroke="#2A1E1A" stroke-width="1.5" stroke-linejoin="round"/>
+                            <rect x="4" y="10" width="16" height="10" rx="1" fill="#b38252" stroke="#2A1E1A" stroke-width="1.5"/>
+                            <rect x="9.5" y="13.5" width="5" height="6.5" rx="0.6" fill="#4a2c1a" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <path d="M12 5.2L15.2 6.8V9.2C15.2 10.6 13.7 11.7 12 12.2C10.3 11.7 8.8 10.6 8.8 9.2V6.8L12 5.2Z" fill="#d9a441" stroke="#2A1E1A" stroke-width="1.3"/>
+                        </svg>
+                        <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>14</span>
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>8</span>
+                        </div>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -1290,6 +1338,16 @@
                     <path d="M4 12C6.5 7.5 11.5 6.5 16.5 9.5L21 6.5V17.5L16.5 14.5C11.5 17.5 6.5 16.5 4 12Z"/>
                 </svg>
                 <span id="btn-fish-label">Pêcher</span>
+            </button>
+        </div>
+
+        <!-- Popup d'interaction près d'une caserne militaire (Former un guerrier) -->
+        <div id="barracks-popup" class="hidden fixed bottom-28 sm:bottom-32 left-1/2 -translate-x-1/2 z-30 pointer-events-auto">
+            <button id="btn-train-warrior" type="button" class="flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#a8322a] hover:bg-[#c03c33] text-white border-[3px] border-[#2A1E1A] shadow-[0_5px_0_#2A1E1A] active:translate-y-0.5 font-cartoon text-xl sm:text-2xl font-bold cursor-pointer transition">
+                <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2.5L19 5.5V11C19 15.5 15.8 19.2 12 21C8.2 19.2 5 15.5 5 11V5.5L12 2.5Z" fill="#d9a441" stroke="#2A1E1A" stroke-width="1.6" stroke-linejoin="round"/>
+                </svg>
+                <span>Former un guerrier</span>
             </button>
         </div>
 
@@ -7451,9 +7509,198 @@
             const craftCabinBtn = document.getElementById('craft-cabin');
             const craftLumberjackBtn = document.getElementById('craft-lumberjack');
             const craftStonecutterBtn = document.getElementById('craft-stonecutter');
+            const craftWallBtn = document.getElementById('craft-wall');
+            const craftWatchtowerBtn = document.getElementById('craft-watchtower');
+            const craftBarracksBtn = document.getElementById('craft-barracks');
             const campfires = [];
             const cabins = [];
             const lumberjacks = [];
+            const defenses = [];
+            let nearbyBarracks = null;
+            const barracksPopup = document.getElementById('barracks-popup');
+            const btnTrainWarrior = document.getElementById('btn-train-warrior');
+
+            const WARRIOR_LINES = {
+                idle: ['Je veille sur le village !', 'Prêt à défendre le clan !', 'Aucun prédateur ne passera.'],
+                working: ['En patrouille !', 'Je surveille les environs.', 'Garde levée !'],
+                returning: ['De retour à la caserne.', 'RAS autour de la caserne !']
+            };
+
+            function buildDefenseMesh(kind) {
+                const g = new THREE.Group();
+                const logMat = makeToonMat(0x9b6434, 'bark');
+                const darkWoodMat = makeToonMat(0x6e4320, 'bark');
+                const roofRedMat = makeToonMat(0xa8322a, 'ground');
+                const stoneMat = makeToonMat(0x8e959c, 'rock');
+                const goldMat = makeToonMat(0xd9a441, 'skin');
+
+                if (kind === 'wall') {
+                    // Rempart en bois (palissade de 7 rondins pointus + 2 traverses)
+                    for (let i = -3; i <= 3; i++) {
+                        const h = 3.2 + ((i * 7) % 2) * 0.25;
+                        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, h, 7), i % 2 === 0 ? logMat : darkWoodMat);
+                        post.position.set(i * 0.62, h * 0.5, 0);
+                        post.castShadow = true;
+                        post.receiveShadow = true;
+                        addOutline(post, 0.04, true);
+                        g.add(post);
+                        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.55, 7), i % 2 === 0 ? logMat : darkWoodMat);
+                        tip.position.set(i * 0.62, h + 0.25, 0);
+                        tip.castShadow = true;
+                        g.add(tip);
+                    }
+                    [1.1, 2.35].forEach(by => {
+                        const beam = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.32, 0.28), darkWoodMat);
+                        beam.position.set(0, by, 0.26);
+                        beam.castShadow = true;
+                        addOutline(beam, 0.04, true);
+                        g.add(beam);
+                    });
+                } else if (kind === 'watchtower') {
+                    // Tour de guet en bois (4 piliers, plateforme, parapet, toit)
+                    [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]].forEach(([px, pz]) => {
+                        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 5.4, 7), darkWoodMat);
+                        leg.position.set(px, 2.7, pz);
+                        leg.castShadow = true;
+                        addOutline(leg, 0.04, true);
+                        g.add(leg);
+                    });
+                    const deck = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.32, 3.0), logMat);
+                    deck.position.y = 4.6;
+                    deck.castShadow = true;
+                    deck.receiveShadow = true;
+                    addOutline(deck, 0.04, true);
+                    g.add(deck);
+                    // Parapets
+                    [[0, 1.38, 2.9, 0.2], [0, -1.38, 2.9, 0.2], [1.38, 0, 0.2, 2.9], [-1.38, 0, 0.2, 2.9]].forEach(([rx, rz, rw, rd]) => {
+                        const rail = new THREE.Mesh(new THREE.BoxGeometry(rw, 1.0, rd), logMat);
+                        rail.position.set(rx, 5.25, rz);
+                        rail.castShadow = true;
+                        addOutline(rail, 0.04, true);
+                        g.add(rail);
+                    });
+                    // 4 poteaux de toit
+                    [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]].forEach(([px, pz]) => {
+                        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.0, 6), darkWoodMat);
+                        p.position.set(px, 6.2, pz);
+                        g.add(p);
+                    });
+                    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.55, 1.75, 4), darkWoodMat);
+                    roof.position.y = 7.9;
+                    roof.rotation.y = Math.PI / 4;
+                    roof.castShadow = true;
+                    addOutline(roof, 0.04, true);
+                    g.add(roof);
+                    // Traverses basses
+                    [1.6, 3.2].forEach(hy => {
+                        const b1 = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.22, 0.18), logMat);
+                        b1.position.set(0, hy, 1.1);
+                        g.add(b1);
+                        const b2 = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.22, 0.18), logMat);
+                        b2.position.set(0, hy, -1.1);
+                        g.add(b2);
+                    });
+                } else {
+                    // Caserne militaire (base pierre, murs bois, toit rouge, porte, bouclier doré, bannière)
+                    const base = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.55, 4.6), stoneMat);
+                    base.position.y = 0.27;
+                    base.receiveShadow = true;
+                    base.castShadow = true;
+                    addOutline(base, 0.04, true);
+                    g.add(base);
+                    const walls = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.8, 4.2), logMat);
+                    walls.position.y = 1.9;
+                    walls.castShadow = true;
+                    walls.receiveShadow = true;
+                    addOutline(walls, 0.04, true);
+                    g.add(walls);
+                    const door = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.95, 0.22), darkWoodMat);
+                    door.position.set(0, 1.48, 2.08);
+                    g.add(door);
+                    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.95, 2.1, 4), roofRedMat);
+                    roof.position.y = 4.35;
+                    roof.rotation.y = Math.PI / 4;
+                    roof.scale.set(1.06, 1.0, 0.94);
+                    roof.castShadow = true;
+                    addOutline(roof, 0.04, true);
+                    g.add(roof);
+                    // Bouclier doré au-dessus de l'entrée
+                    const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.42, 0.14, 8), goldMat);
+                    shield.rotation.x = Math.PI / 2;
+                    shield.position.set(0, 2.95, 2.18);
+                    addOutline(shield, 0.04, true);
+                    g.add(shield);
+                    // Mât et bannière rouge
+                    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.6, 6), darkWoodMat);
+                    pole.position.set(2.45, 2.0, 1.95);
+                    g.add(pole);
+                    const banner = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.72), roofRedMat);
+                    banner.position.set(2.45, 3.25, 2.32);
+                    g.add(banner);
+                }
+                return g;
+            }
+
+            function createDefenseGhost(kind) {
+                const ghost = buildDefenseMesh(kind);
+                ghost.traverse(child => {
+                    if (child.isMesh && child.material) {
+                        child.castShadow = false;
+                        child.receiveShadow = false;
+                        child.material = child.material.clone();
+                        child.material.transparent = true;
+                        child.material.opacity = 0.62;
+                    }
+                });
+                const ringR = kind === 'barracks' ? 3.2 : (kind === 'watchtower' ? 2.1 : 2.3);
+                const ringGeo = new THREE.RingGeometry(ringR - 0.16, ringR, 36);
+                ringGeo.rotateX(-Math.PI / 2);
+                const ringMat = new THREE.MeshBasicMaterial({ color: 0xF4C44E, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.position.y = 0.12;
+                ghost.add(ring);
+                placementGhostRing = ring;
+                return ghost;
+            }
+
+            function spawnDefense(kind, x, z, rotY, animateBuild) {
+                const group = buildDefenseMesh(kind);
+                const y = getRenderedGroundY(x, z);
+                group.position.set(x, y, z);
+                group.rotation.y = rotY || 0;
+                if (animateBuild) group.scale.set(1, 0.08, 1);
+                scene.add(group);
+
+                const cols = [];
+                if (kind === 'wall') {
+                    const c = Math.cos(rotY || 0), s = Math.sin(rotY || 0);
+                    [-1.6, 0, 1.6].forEach(lx => {
+                        const col = { x: x + lx * c, z: z - lx * s, r: 0.65 };
+                        colliders.push(col);
+                        cols.push(col);
+                    });
+                } else if (kind === 'watchtower') {
+                    const col = { x, z, r: 1.55 };
+                    colliders.push(col);
+                    cols.push(col);
+                } else {
+                    const col = { x, z, r: 2.65 };
+                    colliders.push(col);
+                    cols.push(col);
+                }
+
+                const defObj = {
+                    kind,
+                    group,
+                    x, y, z,
+                    rotY: rotY || 0,
+                    colliders: cols,
+                    buildProgress: animateBuild ? 0 : 1,
+                    buildDuration: kind === 'wall' ? 1.4 : (kind === 'watchtower' ? 2.2 : 2.8)
+                };
+                defenses.push(defObj);
+                return defObj;
+            }
 
             const LUMBERJACK_LINES = {
                 idle: [
@@ -7515,14 +7762,15 @@
 
             function buildLumberjackRig(role) {
                 const isStone = role === 'stonecutter';
+                const isWarrior = role === 'warrior';
                 const root = new THREE.Group();
                 const body = new THREE.Group();
                 root.add(body);
 
-                // Pelage miel (bûcheron) ou gris-brun robuste (tailleur de pierre)
-                const honeyFurMat = makeToonMat(isStone ? 0x9b8f83 : 0xdca74c);
-                const honeyLimbMat = makeToonMat(isStone ? 0x867a6f : 0xcf963d);
-                const headbandMat = makeToonMat(isStone ? 0x3b6ea5 : 0x46883f, 'foliage');
+                // Pelage miel (bûcheron), gris-brun (tailleur de pierre) ou brun foncé (guerrier)
+                const honeyFurMat = makeToonMat(isWarrior ? 0x6b4734 : (isStone ? 0x9b8f83 : 0xdca74c));
+                const honeyLimbMat = makeToonMat(isWarrior ? 0x5c3c2b : (isStone ? 0x867a6f : 0xcf963d));
+                const headbandMat = makeToonMat(isWarrior ? 0xb8322a : (isStone ? 0x3b6ea5 : 0x46883f), 'foliage');
 
                 // Torse poire plus haut et étiré (sans poils ébouriffés sur la tête)
                 const torso = new THREE.Group();
@@ -7808,7 +8056,7 @@
             }
 
             function spawnLumberjack(x, z, homeCabin, role) {
-                const npcRole = role === 'stonecutter' ? 'stonecutter' : 'lumberjack';
+                const npcRole = role === 'warrior' ? 'warrior' : (role === 'stonecutter' ? 'stonecutter' : 'lumberjack');
                 const rig = buildLumberjackRig(npcRole);
                 const y = getRenderedGroundY(x, z) + PLAYER_FOOT_OFFSET;
                 rig.root.position.set(x, y, z);
@@ -7841,10 +8089,13 @@
                 hpBarGroup.visible = false;
                 rig.root.add(hpBarGroup);
 
+                const initLines = npcRole === 'warrior' ? WARRIOR_LINES : (npcRole === 'stonecutter' ? STONECUTTER_LINES : LUMBERJACK_LINES);
                 const lj = {
                     role: npcRole,
                     rig,
                     x, y, z,
+                    guardX: x,
+                    guardZ: z,
                     rotY: homeCabin ? homeCabin.rotY : 0,
                     homeCabin,
                     collider: colObj,
@@ -7856,12 +8107,13 @@
                     chopProgress: 0,
                     woodTimer: 0, // 3 ressources / minute => +1 toutes les 20 s
                     chopDuration: 20.0,
+                    attackCooldown: 0,
                     animTime: 0,
                     happyTimer: 1.2,
-                    talkLine: (npcRole === 'stonecutter' ? STONECUTTER_LINES : LUMBERJACK_LINES).idle[0],
+                    talkLine: initLines.idle[0],
                     talkTimer: 0,
-                    hp: 100,
-                    maxHp: 100,
+                    hp: npcRole === 'warrior' ? 120 : 100,
+                    maxHp: npcRole === 'warrior' ? 120 : 100,
                     hurtCooldown: 0,
                     hpBarGroup,
                     hpFill,
@@ -8063,6 +8315,91 @@
                     let moving = false;
 
                     if (lj.happyTimer > 0) lj.happyTimer -= dt;
+
+                    // IA dédiée du Guerrier : patrouille autour de la caserne et attaque les carnivores
+                    if (lj.role === 'warrior') {
+                        if (lj.attackCooldown > 0) lj.attackCooldown -= dt;
+                        const gx = lj.guardX !== undefined ? lj.guardX : lj.x;
+                        const gz = lj.guardZ !== undefined ? lj.guardZ : lj.z;
+                        const pdW = Math.hypot(player.x - lj.x, player.z - lj.z);
+                        const closeTalk = pdW < 2.9 && !placementActive && !isSleepingOnBed;
+                        let targetPrey = null;
+                        let preyDist = 24;
+                        for (let ai = 0; ai < animals.length; ai++) {
+                            const an = animals[ai];
+                            if (!an.alive || !an.hostile) continue;
+                            const ad = Math.hypot(an.curX - lj.x, an.curZ - lj.z);
+                            if (ad < preyDist) { preyDist = ad; targetPrey = an; }
+                        }
+                        if (targetPrey) {
+                            const ang = Math.atan2(targetPrey.curX - lj.x, targetPrey.curZ - lj.z);
+                            lj.rotY = ang;
+                            if (preyDist > 2.35) {
+                                moveLumberjackWithCollisions(lj, targetPrey.curX, targetPrey.curZ, 4.4, dt);
+                                moving = true;
+                            } else if (lj.attackCooldown <= 0) {
+                                lj.attackCooldown = 1.1;
+                                targetPrey.hp = Math.max(0, targetPrey.hp - 22);
+                                targetPrey.hitTimer = 0.22;
+                                if (typeof ensureAnimalHpBar === 'function') ensureAnimalHpBar(targetPrey);
+                                if (typeof updateAnimalHpBar === 'function') updateAnimalHpBar(targetPrey);
+                                if (targetPrey.hp <= 0) {
+                                    targetPrey.alive = false;
+                                    targetPrey.respawnTimer = 45;
+                                    targetPrey.group.visible = false;
+                                    if (targetPrey.hpBarGroup) targetPrey.hpBarGroup.visible = false;
+                                    lj.happyTimer = 1.2;
+                                    showToast('Un guerrier a vaincu ' + (ANIMAL_LABELS_FR[targetPrey.type] || 'un prédateur') + ' !');
+                                }
+                            }
+                            r.rArm.shoulder.rotation.x = -1.2 + Math.sin(elapsed * 12) * 0.45;
+                        } else if (closeTalk) {
+                            lj.rotY = Math.atan2(player.x - lj.x, player.z - lj.z);
+                            r.rArm.shoulder.rotation.x = -0.35;
+                            if (pdW < closestTalkDist) {
+                                closestTalkDist = pdW;
+                                closestTalking = lj;
+                                if (lj.talkTimer <= 0) {
+                                    lj.talkLine = WARRIOR_LINES.idle[Math.floor(Math.random() * WARRIOR_LINES.idle.length)];
+                                    lj.talkTimer = 4.5;
+                                }
+                            }
+                        } else {
+                            lj.stateTimer -= dt;
+                            if (lj.stateTimer <= 0) {
+                                lj.stateTimer = 3.0 + Math.random() * 3.5;
+                                const a = Math.random() * Math.PI * 2;
+                                const rad = 3.0 + Math.random() * 7.5;
+                                lj.patrolX = gx + Math.cos(a) * rad;
+                                lj.patrolZ = gz + Math.sin(a) * rad;
+                            }
+                            if (lj.patrolX !== undefined) {
+                                const pdG = Math.hypot(lj.patrolX - lj.x, lj.patrolZ - lj.z);
+                                if (pdG > 1.2) {
+                                    lj.rotY = Math.atan2(lj.patrolX - lj.x, lj.patrolZ - lj.z);
+                                    moveLumberjackWithCollisions(lj, lj.patrolX, lj.patrolZ, 2.8, dt);
+                                    moving = true;
+                                }
+                            }
+                            r.rArm.shoulder.rotation.x = -0.25;
+                        }
+                        if (lj.talkTimer > 0) lj.talkTimer -= dt;
+                        lj.y = getRenderedGroundY(lj.x, lj.z) + PLAYER_FOOT_OFFSET;
+                        if (lj.collider) { lj.collider.x = lj.x; lj.collider.z = lj.z; }
+                        r.root.position.set(lj.x, lj.y, lj.z);
+                        r.root.rotation.y = lj.rotY;
+                        if (moving) {
+                            lj.animTime += dt * 7.2;
+                            const sw = Math.sin(lj.animTime) * 0.52;
+                            r.lLeg.hip.rotation.x = sw; r.rLeg.hip.rotation.x = -sw;
+                            r.lArm.shoulder.rotation.x = -sw * 0.7;
+                        } else {
+                            r.lLeg.hip.rotation.x = 0; r.rLeg.hip.rotation.x = 0;
+                            r.lArm.shoulder.rotation.x = 0;
+                        }
+                        if (lj.sleepBubbleEl) lj.sleepBubbleEl.classList.add('hidden');
+                        continue;
+                    }
 
                     const home = lj.homeCabin;
                     const homeCos = home ? Math.cos(home.rotY) : 1;
@@ -9331,6 +9668,7 @@
                 if (placementActive) return;
                 placementKind = kind || 'campfire';
                 const isCabinKind = placementKind === 'cabin' || placementKind === 'lumberjack' || placementKind === 'stonecutter';
+                const isDefenseKind = placementKind === 'wall' || placementKind === 'watchtower' || placementKind === 'barracks';
 
                 if (!DEV_UNLIMITED_RESOURCES) {
                     if (placementKind === 'campfire') {
@@ -9344,6 +9682,14 @@
                     } else if (placementKind === 'stonecutter') {
                         woodCount -= 12;
                         stoneCount -= 10;
+                    } else if (placementKind === 'wall') {
+                        woodCount -= 6;
+                    } else if (placementKind === 'watchtower') {
+                        woodCount -= 10;
+                        stoneCount -= 4;
+                    } else if (placementKind === 'barracks') {
+                        woodCount -= 14;
+                        stoneCount -= 8;
                     }
                     updateInventoryUI();
                 }
@@ -9363,7 +9709,7 @@
                     yaw: camState.yaw,
                     targetYaw: camState.targetYaw
                 };
-                if (isCabinKind) {
+                if (isCabinKind || isDefenseKind) {
                     camState.targetDistance = Math.max(21.5, savedCam.targetDistance + 11);
                     camState.targetPitch = 0.56;
                 } else {
@@ -9371,7 +9717,7 @@
                     camState.targetPitch = 0.62;
                 }
 
-                const spawnDist = isCabinKind ? 6.5 : 3.5;
+                const spawnDist = (isCabinKind || isDefenseKind) ? 6.5 : 3.5;
                 let px = player.x + Math.sin(player.rotY) * spawnDist;
                 let pz = player.z + Math.cos(player.rotY) * spawnDist;
                 const dWorld = Math.hypot(px, pz);
@@ -9391,10 +9737,12 @@
                 }
                 placementPos.x = px;
                 placementPos.z = pz;
-                // Pour la cabane, la porte (+Z) fait directement face au joueur
-                placementRotY = isCabinKind ? (player.rotY + Math.PI) : player.rotY;
+                // Pour la cabane / caserne, la façade (+Z) fait face au joueur
+                placementRotY = (isCabinKind || isDefenseKind) ? (player.rotY + Math.PI) : player.rotY;
 
-                placementGhost = isCabinKind ? createCabinGhost() : createCampfireGhost();
+                placementGhost = isDefenseKind
+                    ? createDefenseGhost(placementKind)
+                    : (isCabinKind ? createCabinGhost() : createCampfireGhost());
                 placementGhost.position.set(
                     px,
                     isCabinKind ? getCabinFloorY(px, pz, placementRotY) : getPlacementGroundY(px, pz),
@@ -9407,11 +9755,17 @@
                 placementActive = true;
                 updatePlacementFeedback();
                 showToast(
-                    placementKind === 'stonecutter'
-                        ? 'Place la cabane du tailleur de pierre'
-                        : (placementKind === 'lumberjack'
-                            ? 'Place la cabane du bûcheron'
-                            : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp'))
+                    placementKind === 'barracks'
+                        ? 'Place la caserne militaire'
+                        : (placementKind === 'watchtower'
+                            ? 'Place la tour en bois'
+                            : (placementKind === 'wall'
+                                ? 'Place le rempart en bois'
+                                : (placementKind === 'stonecutter'
+                                    ? 'Place la cabane du tailleur de pierre'
+                                    : (placementKind === 'lumberjack'
+                                        ? 'Place la cabane du bûcheron'
+                                        : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp')))))
                 );
             }
 
@@ -9512,7 +9866,19 @@
                 }
 
                 if (confirmed) {
-                    if (kind === 'stonecutter') {
+                    if (kind === 'barracks') {
+                        spawnDefense('barracks', placementPos.x, placementPos.z, placementRotY, true);
+                        happyTimer = 1.4;
+                        showToast('Construction de la caserne militaire…');
+                    } else if (kind === 'watchtower') {
+                        spawnDefense('watchtower', placementPos.x, placementPos.z, placementRotY, true);
+                        happyTimer = 1.4;
+                        showToast('Construction de la tour en bois…');
+                    } else if (kind === 'wall') {
+                        spawnDefense('wall', placementPos.x, placementPos.z, placementRotY, true);
+                        happyTimer = 1.0;
+                        showToast('Construction du rempart en bois…');
+                    } else if (kind === 'stonecutter') {
                         spawnCabin(placementPos.x, placementPos.z, placementRotY, true, false, true);
                         if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('stonecutter', placementPos.x, placementPos.z, placementRotY);
                         happyTimer = 1.4;
@@ -9534,7 +9900,13 @@
                         showToast('Construction du feu de camp…');
                     }
                 } else if (!skipRefund && !DEV_UNLIMITED_RESOURCES) {
-                    if (kind === 'stonecutter') {
+                    if (kind === 'barracks') {
+                        woodCount += 14; stoneCount += 8;
+                    } else if (kind === 'watchtower') {
+                        woodCount += 10; stoneCount += 4;
+                    } else if (kind === 'wall') {
+                        woodCount += 6;
+                    } else if (kind === 'stonecutter') {
                         woodCount += 12;
                         stoneCount += 10;
                     } else if (kind === 'lumberjack') {
@@ -9899,6 +10271,9 @@
                 const canCabin = DEV_UNLIMITED_RESOURCES || woodCount >= 12;
                 const canLumberjack = DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 4);
                 const canStonecutter = DEV_UNLIMITED_RESOURCES || (woodCount >= 12 && stoneCount >= 10);
+                const canWall = DEV_UNLIMITED_RESOURCES || woodCount >= 6;
+                const canWatchtower = DEV_UNLIMITED_RESOURCES || (woodCount >= 10 && stoneCount >= 4);
+                const canBarracks = DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 8);
                 const applyState = (btn, can, owned) => {
                     if (!btn) return;
                     btn.disabled = !can;
@@ -9916,6 +10291,9 @@
                 applyState(craftCabinBtn, canCabin, false);
                 applyState(craftLumberjackBtn, canLumberjack, false);
                 applyState(craftStonecutterBtn, canStonecutter, false);
+                applyState(craftWallBtn, canWall, false);
+                applyState(craftWatchtowerBtn, canWatchtower, false);
+                applyState(craftBarracksBtn, canBarracks, false);
             }
 
             function updateInventoryUI() {
@@ -9984,27 +10362,26 @@
             }
             const craftTabObjects = document.getElementById('craft-tab-objects');
             const craftTabHouses = document.getElementById('craft-tab-houses');
+            const craftTabDefense = document.getElementById('craft-tab-defense');
             const craftSectionObjects = document.getElementById('craft-section-objects');
             const craftSectionHouses = document.getElementById('craft-section-houses');
+            const craftSectionDefense = document.getElementById('craft-section-defense');
             function setCraftTab(tab) {
+                const isObjects = tab === 'objects';
                 const isHouses = tab === 'houses';
-                if (craftSectionObjects) craftSectionObjects.classList.toggle('hidden', isHouses);
+                const isDefense = tab === 'defense';
+                if (craftSectionObjects) craftSectionObjects.classList.toggle('hidden', !isObjects);
                 if (craftSectionHouses) craftSectionHouses.classList.toggle('hidden', !isHouses);
-                if (craftTabObjects) {
-                    craftTabObjects.setAttribute('aria-selected', String(!isHouses));
-                    craftTabObjects.className = !isHouses
-                        ? 'font-cartoon px-5 py-2 rounded-full bg-[#F4C44E] text-[#2A1E1A] border-[3px] border-[#2A1E1A] font-bold text-xl sm:text-2xl shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 transition cursor-pointer'
-                        : 'font-cartoon px-5 py-2 rounded-full bg-[#2A1E1A]/60 text-amber-50 border-[3px] border-[#DFC48C] font-bold text-xl sm:text-2xl shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 transition cursor-pointer';
-                }
-                if (craftTabHouses) {
-                    craftTabHouses.setAttribute('aria-selected', String(isHouses));
-                    craftTabHouses.className = isHouses
-                        ? 'font-cartoon px-5 py-2 rounded-full bg-[#F4C44E] text-[#2A1E1A] border-[3px] border-[#2A1E1A] font-bold text-xl sm:text-2xl shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 transition cursor-pointer'
-                        : 'font-cartoon px-5 py-2 rounded-full bg-[#2A1E1A]/60 text-amber-50 border-[3px] border-[#DFC48C] font-bold text-xl sm:text-2xl shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 transition cursor-pointer';
-                }
+                if (craftSectionDefense) craftSectionDefense.classList.toggle('hidden', !isDefense);
+                const activeCls = 'font-cartoon px-5 py-2 rounded-full bg-[#F4C44E] text-[#2A1E1A] border-[3px] border-[#2A1E1A] font-bold text-xl sm:text-2xl shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 transition cursor-pointer';
+                const idleCls = 'font-cartoon px-5 py-2 rounded-full bg-[#2A1E1A]/60 text-amber-50 border-[3px] border-[#DFC48C] font-bold text-xl sm:text-2xl shadow-[0_3px_0_#2A1E1A] active:translate-y-0.5 transition cursor-pointer';
+                if (craftTabObjects) { craftTabObjects.setAttribute('aria-selected', String(isObjects)); craftTabObjects.className = isObjects ? activeCls : idleCls; }
+                if (craftTabHouses) { craftTabHouses.setAttribute('aria-selected', String(isHouses)); craftTabHouses.className = isHouses ? activeCls : idleCls; }
+                if (craftTabDefense) { craftTabDefense.setAttribute('aria-selected', String(isDefense)); craftTabDefense.className = isDefense ? activeCls : idleCls; }
             }
             if (craftTabObjects) craftTabObjects.addEventListener('click', e => { e.stopPropagation(); setCraftTab('objects'); });
             if (craftTabHouses) craftTabHouses.addEventListener('click', e => { e.stopPropagation(); setCraftTab('houses'); });
+            if (craftTabDefense) craftTabDefense.addEventListener('click', e => { e.stopPropagation(); setCraftTab('defense'); });
             function tryCraft(kind) {
                 if (kind === 'axe' && !hasAxe && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && stoneCount >= 1))) {
                     if (!DEV_UNLIMITED_RESOURCES) { woodCount -= 2; stoneCount -= 1; }
@@ -10044,6 +10421,15 @@
                 } else if (kind === 'stonecutter' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 12 && stoneCount >= 10))) {
                     enterPlacementMode('stonecutter');
                     return;
+                } else if (kind === 'wall' && (DEV_UNLIMITED_RESOURCES || woodCount >= 6)) {
+                    enterPlacementMode('wall');
+                    return;
+                } else if (kind === 'watchtower' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 10 && stoneCount >= 4))) {
+                    enterPlacementMode('watchtower');
+                    return;
+                } else if (kind === 'barracks' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 8))) {
+                    enterPlacementMode('barracks');
+                    return;
                 } else {
                     return;
                 }
@@ -10062,6 +10448,31 @@
             if (craftCabinBtn) craftCabinBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('cabin'); });
             if (craftLumberjackBtn) craftLumberjackBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('lumberjack'); });
             if (craftStonecutterBtn) craftStonecutterBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('stonecutter'); });
+            if (craftWallBtn) craftWallBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('wall'); });
+            if (craftWatchtowerBtn) craftWatchtowerBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('watchtower'); });
+            if (craftBarracksBtn) craftBarracksBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('barracks'); });
+            if (btnTrainWarrior) {
+                btnTrainWarrior.addEventListener('pointerdown', e => e.stopPropagation());
+                btnTrainWarrior.addEventListener('click', e => {
+                    e.stopPropagation();
+                    if (!nearbyBarracks || !gameStarted) return;
+                    if (!DEV_UNLIMITED_RESOURCES && (woodCount < 4 || stoneCount < 4)) {
+                        showToast('Il faut 4 bois et 4 pierres pour former un guerrier.');
+                        return;
+                    }
+                    if (!DEV_UNLIMITED_RESOURCES) {
+                        woodCount -= 4;
+                        stoneCount -= 4;
+                        updateInventoryUI();
+                    }
+                    const bx = nearbyBarracks.x + Math.sin(nearbyBarracks.rotY) * 4.2 + (Math.random() - 0.5) * 1.4;
+                    const bz = nearbyBarracks.z + Math.cos(nearbyBarracks.rotY) * 4.2 + (Math.random() - 0.5) * 1.4;
+                    spawnLumberjack(bx, bz, null, 'warrior');
+                    happyTimer = 1.2;
+                    playCraftSound();
+                    showToast('Un guerrier est prêt à défendre le village !');
+                });
+            }
             updateInventoryUI();
 
             // Info-bulle par appui prolongé sur l'inventaire, les objets/maisons à fabriquer et les outils
@@ -10140,7 +10551,10 @@
                 'craft-campfire': 'Feu de camp',
                 'craft-cabin': 'Cabane en bois',
                 'craft-lumberjack': 'Cabane du bûcheron',
-                'craft-stonecutter': 'Cabane du tailleur de pierre'
+                'craft-stonecutter': 'Cabane du tailleur de pierre',
+                'craft-wall': 'Rempart en bois',
+                'craft-watchtower': 'Tour en bois',
+                'craft-barracks': 'Caserne militaire'
             };
             document.querySelectorAll('#inventory-panel > div[aria-label]').forEach(el => {
                 const lbl = el.getAttribute('aria-label');
@@ -10210,6 +10624,18 @@
                     scene.remove(cb.group);
                 });
                 cabins.length = 0;
+                defenses.forEach(df => {
+                    if (df.colliders) {
+                        df.colliders.forEach(c => {
+                            const idx = colliders.indexOf(c);
+                            if (idx !== -1) colliders.splice(idx, 1);
+                        });
+                    }
+                    scene.remove(df.group);
+                });
+                defenses.length = 0;
+                nearbyBarracks = null;
+                if (barracksPopup) barracksPopup.classList.add('hidden');
                 hasAxe = false;
                 hasPickaxe = false;
                 hasStaff = false;
@@ -15838,6 +16264,32 @@
                         if (equippedTorchGlow) equippedTorchGlow.material.opacity = 0;
                     }
                     updateLumberjacks(dt, elapsed);
+                    let foundBarracks = null;
+                    let bestBarDist = 7.2;
+                    for (let di = 0; di < defenses.length; di++) {
+                        const df = defenses[di];
+                        if (df.buildProgress < 1) {
+                            df.buildProgress = Math.min(1, df.buildProgress + dt / (df.buildDuration || 2.0));
+                            const ease = 1 - Math.pow(1 - df.buildProgress, 3);
+                            df.group.scale.set(1, Math.max(0.08, ease), 1);
+                            if (df.buildProgress >= 1) {
+                                df.group.scale.set(1, 1, 1);
+                                if (df.kind === 'barracks') showToast('Caserne construite ! Approche-toi pour former des guerriers.');
+                                else if (df.kind === 'watchtower') showToast('Tour en bois construite !');
+                                else showToast('Rempart en bois construit !');
+                            }
+                        } else if (df.kind === 'barracks' && gameStarted && !placementActive && !activeCabin && !isSleepingOnBed && !isFainted) {
+                            const bd = Math.hypot(df.x - player.x, df.z - player.z);
+                            if (bd < bestBarDist) {
+                                bestBarDist = bd;
+                                foundBarracks = df;
+                            }
+                        }
+                    }
+                    nearbyBarracks = foundBarracks;
+                    if (barracksPopup) {
+                        barracksPopup.classList.toggle('hidden', !nearbyBarracks);
+                    }
                     updateFishing(dt, elapsed);
                     volcanoSmoke.forEach(s => {
                         s.life += dt * s.speed;
