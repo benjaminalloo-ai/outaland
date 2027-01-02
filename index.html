@@ -10322,11 +10322,13 @@
                         };
                         applyWallSnap();
                         updatePlacementFeedback();
+                        if (typeof saveGame === 'function') saveGame(true);
                         showToast('Rempart posé ! Oriente le suivant ou valide.');
                         return;
                     }
                     wallSnapAnchor = null;
                     lastPlacedWall = null;
+                    if (typeof saveGame === 'function') saveGame(true);
                     showToast('Rempart en bois construit !');
                 }
                 if (placementGhost) {
@@ -10388,6 +10390,7 @@
                         happyTimer = 1.4;
                         showToast('Construction du feu de camp…');
                     }
+                    if (typeof saveGame === 'function') saveGame(true);
                 } else if (!skipRefund && !DEV_UNLIMITED_RESOURCES) {
                     if (kind === 'posttorch') {
                         woodCount += 2; fiberCount += 1;
@@ -13980,7 +13983,9 @@
                         player: {
                             x: safeNum(player.x, 2),
                             z: safeNum(player.z, 2),
-                            rotY: safeNum(player.rotY, 3)
+                            rotY: safeNum(player.rotY, 3),
+                            hp: safeNum(player.hp, 1),
+                            hunger: safeNum(player.hunger, 1)
                         },
                         inventory: {
                             wood: woodCount,
@@ -14012,6 +14017,14 @@
                             rotY: safeNum(cb.rotY !== undefined ? cb.rotY : (cb.group && cb.group.rotation.y), 3),
                             isLumberjack: !!cb.isLumberjack,
                             isStonecutter: !!cb.isStonecutter
+                        })),
+                        defenses: defenses.filter(df => df && !df.burning).map(df => ({
+                            kind: df.kind,
+                            x: safeNum(df.x !== undefined ? df.x : (df.group && df.group.position.x), 2),
+                            z: safeNum(df.z !== undefined ? df.z : (df.group && df.group.position.z), 2),
+                            rotY: safeNum(df.rotY !== undefined ? df.rotY : (df.group && df.group.rotation.y), 3),
+                            woodStored: df.kind === 'warehouse' ? safeNum(df.woodStored || 0, 0) : 0,
+                            stoneStored: df.kind === 'warehouse' ? safeNum(df.stoneStored || 0, 0) : 0
                         }))
                     };
                     localStorage.setItem(SAVE_GAME_KEY, JSON.stringify(payload));
@@ -14103,11 +14116,29 @@
                         }
                     }
 
-                    // Position du personnage (après les cabanes pour bien se poser sur le sol/pilotis)
+                    // Bâtiments de défense, stock de marchandises et petits flambeaux sauvegardés
+                    if (Array.isArray(data.defenses)) {
+                        const validDefKinds = ['wall', 'wallgate', 'watchtower', 'barracks', 'warehouse', 'posttorch'];
+                        for (let i = 0; i < data.defenses.length; i++) {
+                            const dfData = data.defenses[i];
+                            if (dfData && validDefKinds.includes(dfData.kind) && Number.isFinite(dfData.x) && Number.isFinite(dfData.z)) {
+                                const df = spawnDefense(dfData.kind, dfData.x, dfData.z, Number.isFinite(dfData.rotY) ? dfData.rotY : 0, false);
+                                if (df && df.kind === 'warehouse') {
+                                    df.woodStored = Number.isFinite(dfData.woodStored) ? Math.max(0, dfData.woodStored) : 0;
+                                    df.stoneStored = Number.isFinite(dfData.stoneStored) ? Math.max(0, dfData.stoneStored) : 0;
+                                    if (typeof updateWarehouseVisuals === 'function') updateWarehouseVisuals(df);
+                                }
+                            }
+                        }
+                    }
+
+                    // Position et état vital du personnage (après les cabanes pour bien se poser sur le sol/pilotis)
                     if (Number.isFinite(data.player.x) && Number.isFinite(data.player.z)) {
                         player.x = data.player.x;
                         player.z = data.player.z;
                         if (Number.isFinite(data.player.rotY)) player.rotY = data.player.rotY;
+                        if (Number.isFinite(data.player.hp)) player.hp = Math.max(1, Math.min(player.maxHp || 100, data.player.hp));
+                        if (Number.isFinite(data.player.hunger)) player.hunger = Math.max(0, Math.min(player.maxHunger || 100, data.player.hunger));
                         const groundY = getRenderedGroundY(player.x, player.z);
                         player.y = getCabinStairSurfaceY(player.x, player.z, groundY) + PLAYER_FOOT_OFFSET;
                         player.vy = 0;
@@ -14126,6 +14157,16 @@
             }
 
             refreshLoadSaveButton();
+
+            // Sauvegarde continue lorsque l'utilisateur quitte l'onglet ou ferme l'application
+            const saveOnLeave = () => {
+                if (gameStarted && !isCustomizing) saveGame(true);
+            };
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') saveOnLeave();
+            });
+            window.addEventListener('pagehide', saveOnLeave);
+            window.addEventListener('beforeunload', saveOnLeave);
 
             if (btnSave) {
                 btnSave.addEventListener('pointerdown', e => e.stopPropagation());
@@ -16267,10 +16308,10 @@
                         updateTreeCulling(false);
                     }
 
-                    // Sauvegarde automatique silencieuse toutes les 60 s en jeu
+                    // Sauvegarde continue silencieuse toutes les 5 s en jeu
                     if (gameStarted && !isCustomizing) {
                         autoSaveTimer += dt;
-                        if (autoSaveTimer >= 60) {
+                        if (autoSaveTimer >= 5) {
                             autoSaveTimer = 0;
                             saveGame(true);
                         }
@@ -17028,6 +17069,7 @@
                                 if (wallSnapAnchor && wallSnapAnchor.wall === df) wallSnapAnchor = null;
                                 if (burnTarget === df) { burnTarget = null; burnHoldProgress = 0; }
                                 defenses.splice(di, 1);
+                                if (typeof saveGame === 'function') saveGame(true);
                                 if (typeof showToast === 'function') {
                                     showToast(df.kind === 'wallgate' ? 'La porte double s\'est écroulée.' : 'Le rempart s\'est écroulé.');
                                 }

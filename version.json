@@ -1,5 +1,5 @@
 {
-  "version": "3.26.0",
-  "updatedAt": "2027-01-02T05:37:00Z",
-  "notes": "Porte double automatique dans les remparts, contournement des murs par les villageois, destruction des remparts au flambeau, et petits flambeaux de nuit."
+  "version": "3.26.1",
+  "updatedAt": "2027-01-02T05:38:00Z",
+  "notes": "Sauvegarde et restauration des bâtiments de défense (remparts, portes doubles, tours, casernes, stock de marchandises et petits flambeaux) + sauvegarde continue (toutes les 5 s, à chaque construction/destruction et en quittant la page)."
 }
