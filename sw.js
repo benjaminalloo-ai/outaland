@@ -1,5 +1,5 @@
 /* Service Worker — Outaland (Écho Sauvage) */
-const CACHE_NAME = 'outaland-cache-v3.21.5';
+const CACHE_NAME = 'outaland-cache-v3.21.6';
 const APP_SHELL = [
   './',
   './index.html',
