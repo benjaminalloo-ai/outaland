@@ -1,5 +1,5 @@
 {
-  "version": "3.18.0",
-  "updatedAt": "2027-01-01T22:40:00Z",
-  "notes": "Ajout de la canne à pêche (2 bois + 2 fibres) et du poisson dans l'inventaire : pêche dans les océans, rivières et lacs avec flotteur 3D, fil de pêche, animation de touche (« Ça mord ! ») et sauvegarde/multijoueur."
+  "version": "3.19.0",
+  "updatedAt": "2027-01-02T04:20:00Z",
+  "notes": "Flambeau tenu verticalement avec le bras fixe en marchant, bulle zzzzzz masquée quand on s'éloigne d'un personnage qui dort, et nouveau menu d'inventaire d'outils qui se ferme dès qu'on choisit un outil."
 }
