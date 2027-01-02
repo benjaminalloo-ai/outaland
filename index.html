@@ -7263,6 +7263,18 @@
                 if (gameStarted) return;
                 if (e && e.type === 'touchend') e.preventDefault();
                 gameStarted = true;
+                if (pendingHostSpawn) {
+                    player.x = pendingHostSpawn.x;
+                    player.z = pendingHostSpawn.z;
+                    const gy = getRenderedGroundY(player.x, player.z);
+                    player.y = getCabinStairSurfaceY(player.x, player.z, gy) + PLAYER_FOOT_OFFSET;
+                    player.vy = 0;
+                    player.grounded = true;
+                    player.rotY = pendingHostSpawn.rotY;
+                    playerRoot.position.set(player.x, player.y, player.z);
+                    playerRoot.rotation.y = player.rotY;
+                    pendingHostSpawn = null;
+                }
                 if (typeof initAmbientAudio === 'function') initAmbientAudio();
                 document.getElementById('start-overlay').classList.add('hidden-overlay');
                 document.getElementById('hud').classList.remove('opacity-0');
@@ -7470,6 +7482,11 @@
             const customZoomIn = document.getElementById('btn-custom-zoom-in');
             const customZoomOut = document.getElementById('btn-custom-zoom-out');
 
+            let pendingInviteRoom = null;
+            let pendingHostSpawn = null;
+            let hasConfiguredForInvite = false;
+            const defaultCustomPlayLabel = customPlayBtn ? customPlayBtn.textContent : 'Jouer';
+
             function setCustomizeOpen(open) {
                 isCustomizing = open;
                 if (customizePanel) customizePanel.classList.toggle('hidden', !open);
@@ -7479,6 +7496,12 @@
                     customPreviewYaw = 0;
                     customPreviewPitch = 0.08;
                     customPreviewDist = (window.innerWidth >= 640 && window.innerWidth >= window.innerHeight) ? 4.3 : 3.15;
+                    if (customPlayBtn) {
+                        customPlayBtn.textContent = pendingInviteRoom ? 'Rejoindre mon ami' : defaultCustomPlayLabel;
+                    }
+                    if (pendingInviteRoom && customNameInput) {
+                        setTimeout(() => { try { customNameInput.focus(); } catch (_) {} }, 120);
+                    }
                 }
             }
             if (customizeBtn) customizeBtn.addEventListener('click', e => { e.stopPropagation(); setCustomizeOpen(true); });
@@ -7491,9 +7514,28 @@
             });
             if (customPlayBtn) customPlayBtn.addEventListener('click', e => {
                 e.stopPropagation();
+                if (customNameInput) {
+                    const cleanName = customNameInput.value.trim().slice(0, 20);
+                    if (pendingInviteRoom && !cleanName) {
+                        if (typeof showToast === 'function') showToast('Choisis d’abord un nom pour ton personnage !');
+                        try { customNameInput.focus(); } catch (_) {}
+                        return;
+                    }
+                    if (cleanName) heroStyle.name = cleanName;
+                }
                 saveHeroStyle();
+                hasConfiguredForInvite = true;
+                const roomToJoin = pendingInviteRoom;
+                pendingInviteRoom = null;
+                if (customPlayBtn) customPlayBtn.textContent = defaultCustomPlayLabel;
                 setCustomizeOpen(false);
-                startGame(e);
+                if (!gameStarted) startGame(e);
+                if (roomToJoin && typeof mpJoinRoom === 'function') {
+                    if (mpRoomInput) mpRoomInput.value = roomToJoin;
+                    mpJoinRoom(roomToJoin);
+                } else if (typeof mpState !== 'undefined' && mpState.connected && typeof mpSendMyState === 'function') {
+                    mpSendMyState();
+                }
             });
             if (customRotL) customRotL.addEventListener('click', e => { e.stopPropagation(); customPreviewYaw -= Math.PI / 4; });
             if (customRotR) customRotR.addEventListener('click', e => { e.stopPropagation(); customPreviewYaw += Math.PI / 4; });
@@ -15983,8 +16025,8 @@
                 const lLeg = makeLeg(-1);
                 const rLeg = makeLeg(1);
 
-                const nameSprite = createMpRoundedSprite(displayName || 'Aventurier', '#fff7e6', '#2A1E1A', 2.4, 0.6);
-                nameSprite.position.set(0, 2.55, 0);
+                const nameSprite = createMpRoundedSprite(displayName || 'Aventurier', '#fff7e6', '#2A1E1A', 2.75, 0.68);
+                nameSprite.position.set(0, 2.85, 0);
                 root.add(nameSprite);
 
                 return { root, body, torso, lArm: lArm.pivot, rArm: rArm.pivot, lLeg, rLeg, tools, nameSprite, chatSprite: null };
@@ -16160,15 +16202,34 @@
                         });
                     }
                     if (Number.isFinite(msg.hostX) && Number.isFinite(msg.hostZ)) {
-                        const jx = msg.hostX + 2.6;
-                        const jz = msg.hostZ + 2.4;
+                        const offsets = [
+                            [2.6, 2.4], [-2.6, 2.4], [2.6, -2.4], [-2.6, -2.4],
+                            [3.4, 0], [-3.4, 0], [0, 3.4], [0, -3.4]
+                        ];
+                        let jx = msg.hostX + offsets[0][0];
+                        let jz = msg.hostZ + offsets[0][1];
+                        for (let oi = 0; oi < offsets.length; oi++) {
+                            const tx = msg.hostX + offsets[oi][0];
+                            const tz = msg.hostZ + offsets[oi][1];
+                            if (getRenderedGroundY(tx, tz) > WATER_LEVEL + 0.15) {
+                                jx = tx;
+                                jz = tz;
+                                break;
+                            }
+                        }
                         player.x = jx;
                         player.z = jz;
                         const gy = getRenderedGroundY(jx, jz);
                         player.y = getCabinStairSurfaceY(jx, jz, gy) + PLAYER_FOOT_OFFSET;
                         player.vy = 0;
                         player.grounded = true;
+                        player.rotY = Math.atan2(msg.hostX - jx, msg.hostZ - jz);
                         playerRoot.position.set(player.x, player.y, player.z);
+                        playerRoot.rotation.y = player.rotY;
+                        camState.yaw = player.rotY + Math.PI;
+                        camState.targetYaw = camState.yaw;
+                        pendingHostSpawn = { x: jx, z: jz, rotY: player.rotY };
+                        mpSendMyState();
                         if (typeof showToast === 'function') showToast('Tu as rejoint le monde de ton ami !');
                     }
                 } else if (msg.type === 'chat') {
@@ -16574,7 +16635,16 @@
             if (mpJoinForm) {
                 mpJoinForm.addEventListener('submit', (e) => {
                     e.preventDefault();
-                    mpJoinRoom(mpRoomInput ? mpRoomInput.value : '');
+                    const raw = mpRoomInput ? mpRoomInput.value : '';
+                    const code = String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+                    if (!gameStarted && !hasConfiguredForInvite && code.length >= 4 && typeof setCustomizeOpen === 'function') {
+                        pendingInviteRoom = code;
+                        if (mpPanel) mpPanel.classList.add('hidden');
+                        setCustomizeOpen(true);
+                        if (typeof showToast === 'function') showToast('Configure ton personnage et choisis ton nom pour rejoindre ton ami !');
+                        return;
+                    }
+                    mpJoinRoom(code || raw);
                 });
             }
             if (btnMpResume) {
@@ -16637,10 +16707,18 @@
             // Pré-remplit le code si ?room=... est présent dans l'URL
             try {
                 const urlRoom = new URLSearchParams(window.location.search).get('room');
-                if (urlRoom && mpRoomInput) {
-                    mpRoomInput.value = urlRoom.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
-                    if (mpPanel) mpPanel.classList.remove('hidden');
-                    mpSetStatus('Invitation reçue pour le salon ' + mpRoomInput.value + ' — clique sur Rejoindre !', 'idle');
+                if (urlRoom) {
+                    const code = urlRoom.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+                    if (mpRoomInput) mpRoomInput.value = code;
+                    if (code.length >= 4 && !hasConfiguredForInvite && typeof setCustomizeOpen === 'function') {
+                        pendingInviteRoom = code;
+                        if (mpPanel) mpPanel.classList.add('hidden');
+                        setCustomizeOpen(true);
+                        if (typeof showToast === 'function') showToast('Invitation reçue ! Configure ton personnage et choisis ton nom.');
+                    } else if (mpPanel) {
+                        mpPanel.classList.remove('hidden');
+                        mpSetStatus('Invitation reçue pour le salon ' + code + ' — clique sur Rejoindre !', 'idle');
+                    }
                 }
             } catch (_) {}
 

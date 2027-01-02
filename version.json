@@ -1,5 +1,5 @@
 {
-  "version": "3.31.0",
-  "updatedAt": "2027-01-02T06:45:00Z",
-  "notes": "Amélioration des invitations multijoueur : bouton « Ouvrir mon monde (Inviter) » / « Inviter un ami (lien + code) », téléportation de l'ami à tes côtés, et synchronisation complète des constructions (cabanes, remparts, portes, tours, casernes, stock, espace repas, marché + cueilleurs, flambeaux et chemins de pierre)."
+  "version": "3.31.1",
+  "updatedAt": "2027-01-02T10:41:00Z",
+  "notes": "Multijoueur : l'invité configure obligatoirement son personnage et choisit son nom avant de rejoindre, apparaît au sec juste à côté de l'hôte (face à lui), et les noms s'affichent clairement au-dessus de chaque joueur."
 }
