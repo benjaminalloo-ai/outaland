@@ -9982,8 +9982,13 @@
                 const pad = isCabin ? 2.85 : 1.05;
                 for (let i = 0; i < colliders.length; i++) {
                     const c = colliders[i];
-                    if (kind === 'wall' && typeof wallSnapAnchor !== 'undefined' && wallSnapAnchor && typeof lastPlacedWall !== 'undefined' && lastPlacedWall && lastPlacedWall.colliders && lastPlacedWall.colliders.indexOf(c) !== -1) {
-                        continue;
+                    if (kind === 'wall') {
+                        if (typeof wallSnapAnchor !== 'undefined' && wallSnapAnchor && typeof lastPlacedWall !== 'undefined' && lastPlacedWall && lastPlacedWall.colliders && lastPlacedWall.colliders.indexOf(c) !== -1) {
+                            continue;
+                        }
+                        if (typeof snapTargetWall !== 'undefined' && snapTargetWall && snapTargetWall.colliders && snapTargetWall.colliders.indexOf(c) !== -1) {
+                            continue;
+                        }
                     }
                     if (Math.hypot(x - c.x, z - c.z) < pad + c.r) {
                         return { valid: false, reason: 'Emplacement occupé par un décor' };
@@ -10016,6 +10021,45 @@
             const WALL_HALF = 2.05;
             let wallSnapAnchor = null;
             let lastPlacedWall = null;
+            let snapTargetWall = null;
+            let wallFreePos = null;
+
+            function findMagneticWallSnap(gx, gz, gRotY, snapRadius) {
+                const rad = snapRadius !== undefined ? snapRadius : 2.45;
+                const gc = Math.cos(gRotY), gs = Math.sin(gRotY);
+                const gEnds = [
+                    { side: -1, x: gx - gc * WALL_HALF, z: gz + gs * WALL_HALF },
+                    { side: 1, x: gx + gc * WALL_HALF, z: gz - gs * WALL_HALF }
+                ];
+                let best = null;
+                let bestD = rad;
+                for (let i = 0; i < defenses.length; i++) {
+                    const df = defenses[i];
+                    if (df.kind !== 'wall') continue;
+                    const dc = Math.cos(df.rotY || 0), ds = Math.sin(df.rotY || 0);
+                    const dEnds = [
+                        { x: df.x - dc * WALL_HALF, z: df.z + ds * WALL_HALF },
+                        { x: df.x + dc * WALL_HALF, z: df.z - ds * WALL_HALF }
+                    ];
+                    for (let a = 0; a < 2; a++) {
+                        for (let b = 0; b < 2; b++) {
+                            const dist = Math.hypot(gEnds[a].x - dEnds[b].x, gEnds[a].z - dEnds[b].z);
+                            if (dist < bestD) {
+                                bestD = dist;
+                                const side = gEnds[a].side;
+                                best = {
+                                    wall: df,
+                                    anchorX: dEnds[b].x,
+                                    anchorZ: dEnds[b].z,
+                                    cx: dEnds[b].x - side * gc * WALL_HALF,
+                                    cz: dEnds[b].z + side * gs * WALL_HALF
+                                };
+                            }
+                        }
+                    }
+                }
+                return best;
+            }
 
             function applyWallSnap() {
                 if (!wallSnapAnchor) return;
@@ -10055,10 +10099,14 @@
                 if (!confirmed) {
                     wallSnapAnchor = null;
                     lastPlacedWall = null;
+                    snapTargetWall = null;
+                    wallFreePos = null;
                 }
                 if (confirmed && kind === 'wall') {
                     const placed = spawnDefense('wall', placementPos.x, placementPos.z, placementRotY, true);
                     lastPlacedWall = placed;
+                    snapTargetWall = null;
+                    wallFreePos = null;
                     happyTimer = 1.0;
                     // Si le joueur peut encore construire un rempart, on attache automatiquement le suivant au bout
                     if (DEV_UNLIMITED_RESOURCES || woodCount >= 6) {
@@ -12363,8 +12411,10 @@
                         const fwdX = -Math.sin(camState.yaw), fwdZ = -Math.cos(camState.yaw);
                         const rgtX = Math.cos(camState.yaw), rgtZ = -Math.sin(camState.yaw);
                         const moveSpeed = 7.5;
-                        let nx = placementPos.x + (fwdX * (-inZ) + rgtX * inX) * moveSpeed * dt;
-                        let nz = placementPos.z + (fwdZ * (-inZ) + rgtZ * inX) * moveSpeed * dt;
+                        const baseX = (placementKind === 'wall' && wallFreePos) ? wallFreePos.x : placementPos.x;
+                        const baseZ = (placementKind === 'wall' && wallFreePos) ? wallFreePos.z : placementPos.z;
+                        let nx = baseX + (fwdX * (-inZ) + rgtX * inX) * moveSpeed * dt;
+                        let nz = baseZ + (fwdZ * (-inZ) + rgtZ * inX) * moveSpeed * dt;
                         const distWorld = Math.hypot(nx, nz);
                         if (distWorld > WORLD_RADIUS - 3) {
                             const s = (WORLD_RADIUS - 3) / distWorld;
@@ -12380,8 +12430,33 @@
                                 nz = hit.sample.z + (nz - hit.sample.z) * s;
                             }
                         }
-                        placementPos.x = nx;
-                        placementPos.z = nz;
+                        if (placementKind === 'wall') {
+                            wallFreePos = { x: nx, z: nz };
+                            const snap = findMagneticWallSnap(nx, nz, placementRotY, 2.45);
+                            if (snap) {
+                                snapTargetWall = snap.wall;
+                                placementPos.x = snap.cx;
+                                placementPos.z = snap.cz;
+                            } else {
+                                snapTargetWall = null;
+                                placementPos.x = nx;
+                                placementPos.z = nz;
+                            }
+                        } else {
+                            placementPos.x = nx;
+                            placementPos.z = nz;
+                        }
+                    } else if (placementKind === 'wall' && !wallSnapAnchor) {
+                        const baseX = wallFreePos ? wallFreePos.x : placementPos.x;
+                        const baseZ = wallFreePos ? wallFreePos.z : placementPos.z;
+                        const snap = findMagneticWallSnap(baseX, baseZ, placementRotY, 2.45);
+                        if (snap) {
+                            snapTargetWall = snap.wall;
+                            placementPos.x = snap.cx;
+                            placementPos.z = snap.cz;
+                        } else {
+                            snapTargetWall = null;
+                        }
                     }
                     placementGhost.position.set(
                         placementPos.x,
