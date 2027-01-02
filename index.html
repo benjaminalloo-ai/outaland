@@ -19375,43 +19375,6 @@
             });
             window.addEventListener('online', checkForRemoteUpdate);
         }
-    })();
-    </script>
-</body>
-</html>
-tingWorker = reg.waiting;
-                        showUpdateBanner('Une nouvelle version est prête à être installée.');
-                    }
-
-                    reg.addEventListener('updatefound', () => {
-                        const newWorker = reg.installing;
-                        if (!newWorker) return;
-                        newWorker.addEventListener('statechange', () => {
-                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                                waitingWorker = newWorker;
-                                updateDismissed = false;
-                                showUpdateBanner('Une nouvelle version est prête à être installée.');
-                            }
-                        });
-                    });
-
-                    checkForRemoteUpdate();
-                    setInterval(checkForRemoteUpdate, 120000);
-                }).catch(() => {});
-
-                navigator.serviceWorker.addEventListener('controllerchange', () => {
-                    if (!isRefreshing) {
-                        isRefreshing = true;
-                        location.reload();
-                    }
-                });
-            });
-
-            document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible') checkForRemoteUpdate();
-            });
-            window.addEventListener('online', checkForRemoteUpdate);
-        }
 
         // Protection iOS Safari : empêche le zoom de la page lors des pincements (sans bloquer le zoom caméra du jeu)
         const preventPageGestureZoom = (e) => {

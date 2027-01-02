@@ -1,5 +1,5 @@
 {
-  "version": "3.31.2",
-  "updatedAt": "2027-01-02T10:42:00Z",
-  "notes": "Amélioration de la compatibilité iPhone : viewport-fit=cover pour les zones sûres (encoche, Dynamic Island, barre d'accueil), hauteur 100dvh, saisie fluide à 16px sans zoom auto Safari, défilement tactile natif, onglet Défense harmonisé sur mobile et blocage du zoom involontaire de la page."
+  "version": "3.31.3",
+  "updatedAt": "2027-01-02T10:53:00Z",
+  "notes": "Correctif critique : suppression d'un fragment JavaScript dupliqué qui apparaissait après </html> et réactivation effective de la protection anti-zoom iOS Safari."
 }
