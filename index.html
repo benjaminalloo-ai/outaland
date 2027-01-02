@@ -10047,6 +10047,7 @@
                             if (idx !== -1) colliders.splice(idx, 1);
                         });
                     }
+                    if (cb.hpBarGroup) { scene.remove(cb.hpBarGroup); cb.hpBarGroup = null; }
                     scene.remove(cb.group);
                 });
                 cabins.length = 0;
@@ -14639,10 +14640,30 @@
                 if (!cb || cb.burning) return;
                 cb.burning = true;
                 cb.burnTimer = 0;
-                cb.burnDuration = 4.2;
+                cb.burnDuration = 15.0;
+                cb.maxHp = 100;
+                cb.hp = 100;
                 cb.burnBaseY = cb.group.position.y;
                 cb.burnBaseRotZ = cb.group.rotation.z;
                 cb.burnBaseRotX = cb.group.rotation.x;
+
+                const hpBarGroup = new THREE.Group();
+                const hpBg = new THREE.Mesh(
+                    new THREE.PlaneGeometry(3.0, 0.36),
+                    new THREE.MeshBasicMaterial({ color: 0x241812, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false })
+                );
+                const hpFillMat = new THREE.MeshBasicMaterial({ color: 0x58c44f, side: THREE.DoubleSide, depthTest: false });
+                const hpFillGeo = new THREE.PlaneGeometry(2.8, 0.24);
+                hpFillGeo.translate(1.4, 0, 0);
+                const hpFill = new THREE.Mesh(hpFillGeo, hpFillMat);
+                hpFill.position.set(-1.4, 0, 0.01);
+                hpBarGroup.add(hpBg, hpFill);
+                hpBarGroup.position.set(cb.x, cb.burnBaseY + 4.9, cb.z);
+                hpBarGroup.renderOrder = 22;
+                scene.add(hpBarGroup);
+                cb.hpBarGroup = hpBarGroup;
+                cb.hpFill = hpFill;
+                cb.hpFillMat = hpFillMat;
 
                 const fireGroup = new THREE.Group();
                 const flameSpots = [
@@ -14722,7 +14743,7 @@
                     isSleepingOnBed = false;
                 }
                 if (typeof playTreeFallSound === 'function') playTreeFallSound();
-                if (typeof showToast === 'function') showToast('La maison prend feu !');
+                if (typeof showToast === 'function') showToast('La maison prend feu ! (15 s avant écroulement)');
             }
 
             function updateVillagerHpBar(lj) {
@@ -15253,11 +15274,21 @@
                         const cb = cabins[ci];
                         if (cb.burning) {
                             cb.burnTimer = (cb.burnTimer || 0) + dt;
-                            const dur = cb.burnDuration || 4.2;
+                            const dur = cb.burnDuration || 15.0;
                             const p = Math.min(1, cb.burnTimer / dur);
+                            const maxHp = cb.maxHp || 100;
+                            const hpRatio = Math.max(0, 1 - p);
+                            cb.hp = Math.max(0, Math.round(maxHp * hpRatio));
+                            if (cb.hpBarGroup && cb.hpFill && cb.hpFillMat) {
+                                cb.hpFill.scale.x = Math.max(0.001, hpRatio);
+                                if (hpRatio > 0.55) cb.hpFillMat.color.setHex(0x58c44f);
+                                else if (hpRatio > 0.25) cb.hpFillMat.color.setHex(0xf2b705);
+                                else cb.hpFillMat.color.setHex(0xe5483a);
+                                cb.hpBarGroup.lookAt(camera.position);
+                            }
 
                             if (cb.fireFlames) {
-                                const flameGrow = p < 0.25 ? (p / 0.25) : (p > 0.78 ? Math.max(0.15, (1 - p) / 0.22) : 1.0);
+                                const flameGrow = p < 0.08 ? (p / 0.08) : (p > 0.90 ? Math.max(0.15, (1 - p) / 0.10) : 1.0);
                                 for (let f = 0; f < cb.fireFlames.length; f++) {
                                     const fl = cb.fireFlames[f];
                                     const flick = 0.85 + Math.sin(elapsed * 14 + fl.phase) * 0.22 + Math.cos(elapsed * 21 + fl.phase * 1.7) * 0.12;
@@ -15269,7 +15300,7 @@
                                 }
                             }
                             if (cb.fireGlows) {
-                                const gFade = p < 0.25 ? (p / 0.25) : (p > 0.8 ? (1 - p) / 0.2 : 1.0);
+                                const gFade = p < 0.08 ? (p / 0.08) : (p > 0.90 ? (1 - p) / 0.10 : 1.0);
                                 for (let g = 0; g < cb.fireGlows.length; g++) {
                                     const gl = cb.fireGlows[g];
                                     gl.material.opacity = 0.52 * gFade * (0.88 + Math.sin(elapsed * 10 + g * 2.1) * 0.12);
@@ -15278,7 +15309,7 @@
                                 }
                             }
                             if (cb.fireLight) {
-                                cb.fireLight.intensity = (p > 0.8 ? (1 - p) / 0.2 : 1.0) * (1.85 + Math.sin(elapsed * 15) * 0.35);
+                                cb.fireLight.intensity = (p > 0.90 ? (1 - p) / 0.10 : 1.0) * (1.85 + Math.sin(elapsed * 15) * 0.35);
                             }
                             if (cb.fireSmoke) {
                                 for (let s = 0; s < cb.fireSmoke.length; s++) {
@@ -15294,12 +15325,12 @@
                                 }
                             }
 
-                            // Secousse puis écroulement progressif de la maison
-                            if (p < 0.32) {
-                                const sh = p / 0.32;
-                                cb.group.rotation.z = (cb.burnBaseRotZ || 0) + Math.sin(elapsed * 26) * 0.018 * sh;
+                            // Secousse progressive pendant l'incendie puis écroulement dans les dernières secondes
+                            if (p < 0.82) {
+                                const sh = p / 0.82;
+                                cb.group.rotation.z = (cb.burnBaseRotZ || 0) + Math.sin(elapsed * 22) * (0.008 + sh * 0.022);
                             } else {
-                                const col = Math.min(1, (p - 0.32) / 0.68);
+                                const col = Math.min(1, (p - 0.82) / 0.18);
                                 const ease = col * col;
                                 cb.group.position.y = (cb.burnBaseY || 0) - ease * 3.8;
                                 cb.group.scale.set(1 + ease * 0.08, Math.max(0.05, 1 - ease * 0.92), 1 + ease * 0.08);
@@ -15308,6 +15339,10 @@
                             }
 
                             if (cb.burnTimer >= dur) {
+                                if (cb.hpBarGroup) {
+                                    scene.remove(cb.hpBarGroup);
+                                    cb.hpBarGroup = null;
+                                }
                                 if (cb.colliders) {
                                     cb.colliders.forEach(c => {
                                         const cIdx = colliders.indexOf(c);

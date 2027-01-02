@@ -1,5 +1,5 @@
 {
-  "version": "3.21.4",
-  "updatedAt": "2027-01-02T04:34:30Z",
-  "notes": "Correction du placement adaptatif de l'interface (portrait, paysage et écrans étroits) pour que les boutons ne se chevauchent jamais."
+  "version": "3.21.5",
+  "updatedAt": "2027-01-02T04:35:00Z",
+  "notes": "Les maisons brûlent désormais pendant 15 secondes avant de s'écrouler, avec une barre de points de vie flottante qui diminue en temps réel."
 }
