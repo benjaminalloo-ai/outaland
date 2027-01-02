@@ -8237,22 +8237,56 @@
                 addOutline(torsoMesh, 0.055, true);
                 torso.add(torsoMesh);
 
-                // Bandeau vert noué autour de la tête
-                const headband = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.052, 8, 28), headbandMat);
-                headband.rotation.x = Math.PI / 2;
-                headband.position.set(0, 0.72, 0.01);
-                headband.scale.set(0.95, 0.88, 1.15);
-                addOutline(headband, 0.05, true);
-                torso.add(headband);
+                if (isForester) {
+                    // Chapeau de paille du sylviculteur (large bord + calotte + ruban vert émeraude)
+                    const strawMat = makeToonMat(0xe6c86e, 'ground');
+                    const strawCrownMat = makeToonMat(0xdcb858, 'ground');
+                    const hatGroup = new THREE.Group();
+                    hatGroup.position.set(0, 0.82, 0.0);
+                    hatGroup.rotation.x = -0.10;
 
-                // Deux petits pans du bandeau vert noué à l'arrière
-                [-0.06, 0.06].forEach((tx, ti) => {
-                    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.24, 0.025), headbandMat);
-                    tail.position.set(tx, 0.62, -0.27);
-                    tail.rotation.set(0.32, 0, ti === 0 ? 0.26 : -0.26);
-                    addOutline(tail, 0.05, true);
-                    torso.add(tail);
-                });
+                    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.05, 18), strawMat);
+                    brim.castShadow = true;
+                    brim.receiveShadow = true;
+                    addOutline(brim, 0.04, true);
+                    hatGroup.add(brim);
+
+                    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.33, 0.26, 16), strawCrownMat);
+                    crown.position.y = 0.14;
+                    crown.castShadow = true;
+                    addOutline(crown, 0.04, true);
+                    hatGroup.add(crown);
+
+                    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), strawCrownMat);
+                    dome.position.y = 0.27;
+                    dome.scale.set(1, 0.45, 1);
+                    hatGroup.add(dome);
+
+                    const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.032, 7, 20), headbandMat);
+                    ribbon.rotation.x = Math.PI / 2;
+                    ribbon.position.y = 0.055;
+                    addOutline(ribbon, 0.035, true);
+                    hatGroup.add(ribbon);
+
+                    torso.add(hatGroup);
+                } else {
+                    // Bandeau vert noué autour de la tête
+                    const headband = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.052, 8, 28), headbandMat);
+                    headband.rotation.x = Math.PI / 2;
+                    headband.position.set(0, 0.72, 0.01);
+                    headband.scale.set(0.95, 0.88, 1.15);
+                    addOutline(headband, 0.05, true);
+                    torso.add(headband);
+
+                    // Deux petits pans du bandeau vert noué à l'arrière
+                    [-0.06, 0.06].forEach((tx, ti) => {
+                        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.24, 0.025), headbandMat);
+                        tail.position.set(tx, 0.62, -0.27);
+                        tail.rotation.set(0.32, 0, ti === 0 ? 0.26 : -0.26);
+                        addOutline(tail, 0.05, true);
+                        torso.add(tail);
+                    });
+                }
 
                 // Foulard / bandana rouge de bûcheron autour du cou
                 const scarfMat = makeToonMat(0xb8382c, 'ground');

@@ -1,5 +1,5 @@
 {
-  "version": "3.27.1",
-  "updatedAt": "2027-01-02T05:54:00Z",
-  "notes": "Correction du crash updateTreeCulling sur les arbres plantés par le sylviculteur et replacement de sa pancarte suspendue sous l'avant-toit gauche."
+  "version": "3.27.2",
+  "updatedAt": "2027-01-02T05:55:00Z",
+  "notes": "Ajout du chapeau de paille avec ruban vert émeraude sur le personnage du sylviculteur."
 }
