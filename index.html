@@ -1305,6 +1305,19 @@
                             <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M12 20C10.5 14 7.5 10.5 4.5 7.5C6.8 11.2 8.2 15.2 9 20H12Z" fill="#8dc455" stroke="#2A1E1A" stroke-width="1.4"/><path d="M11 20C11 13.5 11.5 8.5 12.2 3.5C13 8.5 13.4 13.5 13.2 20H11Z" fill="#b4db6e" stroke="#2A1E1A" stroke-width="1.4"/></svg>1</span>
                         </div>
                     </button>
+                    <!-- Chemin de pierre (pavés / pas japonais) : 2 pierres (rien ne se construit ni ne pousse dessus) -->
+                    <button id="craft-stonepath" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Placer un chemin de pierre">
+                        <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                            <ellipse cx="7.5" cy="17.5" rx="4.2" ry="2.6" fill="#9ea5ad" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <ellipse cx="16.2" cy="16.8" rx="3.4" ry="2.2" fill="#b3b9bf" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <ellipse cx="11.2" cy="12" rx="4.6" ry="2.7" fill="#8b929a" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <ellipse cx="6.2" cy="7.2" rx="3.0" ry="2.0" fill="#b3b9bf" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <ellipse cx="15.4" cy="6.6" rx="4.0" ry="2.4" fill="#9ea5ad" stroke="#2A1E1A" stroke-width="1.4"/>
+                        </svg>
+                        <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>2</span>
+                        </div>
+                    </button>
                 </div>
 
                 <!-- Section Défense (remparts en bois, porte double, tours en bois, caserne militaire) -->
@@ -7574,6 +7587,7 @@
             const craftBarracksBtn = document.getElementById('craft-barracks');
             const craftWarehouseBtn = document.getElementById('craft-warehouse');
             const craftPostTorchBtn = document.getElementById('craft-posttorch');
+            const craftStonePathBtn = document.getElementById('craft-stonepath');
             const craftWallGateBtn = document.getElementById('craft-wallgate');
             const isWallSegKind = (k) => k === 'wall' || k === 'wallgate';
             const campfires = [];
@@ -8031,6 +8045,33 @@
                     g.userData.torchInner = innerFl;
                     g.userData.torchLight = light;
                     g.userData.torchGlow = glow;
+                } else if (kind === 'stonepath') {
+                    // Chemin de pierre : dalles plates façon rues pavées / pas japonais (aucun collider)
+                    const spMats = [
+                        makeToonMat(0x9ea5ad, 'rock'),
+                        makeToonMat(0x8b929a, 'rock'),
+                        makeToonMat(0xb3b9bf, 'rock'),
+                        makeToonMat(0x7c838b, 'rock')
+                    ];
+                    const stones = [
+                        // [x, z, rx, rz, h, rotY, matIdx]
+                        [-0.78, -0.78, 0.56, 0.44, 0.11, 0.25, 0],
+                        [0.42, -0.82, 0.62, 0.46, 0.11, -0.18, 2],
+                        [-0.12, -0.05, 0.72, 0.52, 0.12, 0.08, 1],
+                        [-0.95, 0.18, 0.42, 0.36, 0.10, -0.40, 2],
+                        [0.88, 0.08, 0.46, 0.38, 0.10, 0.32, 3],
+                        [-0.54, 0.86, 0.58, 0.42, 0.11, -0.22, 3],
+                        [0.54, 0.80, 0.60, 0.44, 0.11, 0.28, 0]
+                    ];
+                    stones.forEach(([sx, sz, rx, rz, h, ry, mi]) => {
+                        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.0, h, 8), spMats[mi % spMats.length]);
+                        st.position.set(sx, h * 0.45, sz);
+                        st.rotation.y = ry;
+                        st.scale.set(rx, 1, rz);
+                        st.receiveShadow = true;
+                        addOutline(st, 0.025, true);
+                        g.add(st);
+                    });
                 }
                 return g;
             }
@@ -8046,7 +8087,7 @@
                         child.material.opacity = 0.62;
                     }
                 });
-                const ringR = kind === 'warehouse' ? 5.6 : (kind === 'barracks' ? 3.2 : (kind === 'posttorch' ? 1.1 : (kind === 'watchtower' ? 2.1 : 2.3)));
+                const ringR = kind === 'warehouse' ? 5.6 : (kind === 'barracks' ? 3.2 : (kind === 'posttorch' ? 1.1 : (kind === 'stonepath' ? 1.75 : (kind === 'watchtower' ? 2.1 : 2.3))));
                 const ringGeo = new THREE.RingGeometry(ringR - 0.16, ringR, 36);
                 ringGeo.rotateX(-Math.PI / 2);
                 const ringMat = new THREE.MeshBasicMaterial({ color: 0xF4C44E, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
@@ -8062,11 +8103,13 @@
                 const y = getRenderedGroundY(x, z);
                 group.position.set(x, y, z);
                 group.rotation.y = rotY || 0;
-                if (animateBuild) group.scale.set(1, 0.08, 1);
+                if (animateBuild) group.scale.set(1, kind === 'stonepath' ? 1 : 0.08, 1);
                 scene.add(group);
 
                 const cols = [];
-                if (kind === 'wall') {
+                if (kind === 'stonepath') {
+                    // Chemin au sol : aucun collider, tout le monde marche dessus librement
+                } else if (kind === 'wall') {
                     const c = Math.cos(rotY || 0), s = Math.sin(rotY || 0);
                     [-1.6, 0, 1.6].forEach(lx => {
                         const col = { x: x + lx * c, z: z - lx * s, r: 0.65 };
@@ -8122,7 +8165,7 @@
                     stoneStored: 0,
                     phase: Math.random() * Math.PI * 2,
                     buildProgress: animateBuild ? 0 : 1,
-                    buildDuration: kind === 'posttorch' ? 0.9 : (kind === 'warehouse' ? 3.2 : (kind === 'wall' || kind === 'wallgate' ? 1.4 : (kind === 'watchtower' ? 2.2 : 2.8)))
+                    buildDuration: kind === 'stonepath' ? 0.35 : (kind === 'posttorch' ? 0.9 : (kind === 'warehouse' ? 3.2 : (kind === 'wall' || kind === 'wallgate' ? 1.4 : (kind === 'watchtower' ? 2.2 : 2.8))))
                 };
                 defenses.push(defObj);
                 return defObj;
@@ -10456,7 +10499,7 @@
                 if (placementActive) return;
                 placementKind = kind || 'campfire';
                 const isCabinKind = placementKind === 'cabin' || placementKind === 'lumberjack' || placementKind === 'stonecutter' || placementKind === 'forester';
-                const isDefenseKind = placementKind === 'wall' || placementKind === 'wallgate' || placementKind === 'watchtower' || placementKind === 'barracks' || placementKind === 'warehouse' || placementKind === 'posttorch';
+                const isDefenseKind = placementKind === 'wall' || placementKind === 'wallgate' || placementKind === 'watchtower' || placementKind === 'barracks' || placementKind === 'warehouse' || placementKind === 'posttorch' || placementKind === 'stonepath';
 
                 if (!DEV_UNLIMITED_RESOURCES) {
                     if (placementKind === 'campfire') {
@@ -10480,6 +10523,8 @@
                     } else if (placementKind === 'posttorch') {
                         woodCount -= 2;
                         fiberCount -= 1;
+                    } else if (placementKind === 'stonepath') {
+                        stoneCount -= 2;
                     } else if (placementKind === 'watchtower') {
                         woodCount -= 10;
                         stoneCount -= 4;
@@ -10508,7 +10553,7 @@
                     yaw: camState.yaw,
                     targetYaw: camState.targetYaw
                 };
-                if ((isCabinKind || isDefenseKind) && placementKind !== 'posttorch') {
+                if ((isCabinKind || isDefenseKind) && placementKind !== 'posttorch' && placementKind !== 'stonepath') {
                     camState.targetDistance = Math.max(placementKind === 'warehouse' ? 27.5 : 21.5, savedCam.targetDistance + 11);
                     camState.targetPitch = 0.56;
                 } else {
@@ -10516,7 +10561,7 @@
                     camState.targetPitch = 0.62;
                 }
 
-                const spawnDist = placementKind === 'warehouse' ? 9.5 : (placementKind === 'posttorch' ? 3.5 : ((isCabinKind || isDefenseKind) ? 6.5 : 3.5));
+                const spawnDist = placementKind === 'warehouse' ? 9.5 : ((placementKind === 'posttorch' || placementKind === 'stonepath') ? 3.5 : ((isCabinKind || isDefenseKind) ? 6.5 : 3.5));
                 let px = player.x + Math.sin(player.rotY) * spawnDist;
                 let pz = player.z + Math.cos(player.rotY) * spawnDist;
                 const dWorld = Math.hypot(px, pz);
@@ -10554,7 +10599,9 @@
                 placementActive = true;
                 updatePlacementFeedback();
                 showToast(
-                    placementKind === 'posttorch'
+                    placementKind === 'stonepath'
+                        ? 'Place le chemin de pierre'
+                        : (placementKind === 'posttorch'
                         ? 'Plante le petit flambeau'
                         : (placementKind === 'wallgate'
                             ? 'Place la porte double'
@@ -10572,12 +10619,12 @@
                                                     ? 'Place la cabane du tailleur de pierre'
                                                     : (placementKind === 'lumberjack'
                                                         ? 'Place la cabane du bûcheron'
-                                                        : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp')))))))))
+                                                        : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp'))))))))))
                 );
             }
 
             function checkPlacementValidity(kind, x, z, rotY) {
-                const isCabin = kind === 'cabin' || kind === 'lumberjack';
+                const isCabin = kind === 'cabin' || kind === 'lumberjack' || kind === 'stonecutter' || kind === 'forester';
                 // 1) Interdit sur l'eau (océan, rivières, lac)
                 if (activeTunnel === null) {
                     const cosR = Math.cos(rotY || 0), sinR = Math.sin(rotY || 0);
@@ -10604,7 +10651,7 @@
                 }
 
                 // 2) Interdit sur ou à la place d'un objet du décor (arbres, rochers, mines, grottes, murs de cabane)
-                const pad = isCabin ? 2.85 : 1.05;
+                const pad = isCabin ? 2.85 : (kind === 'stonepath' ? 0.55 : 1.05);
                 for (let i = 0; i < colliders.length; i++) {
                     const c = colliders[i];
                     if (isWallSegKind(kind)) {
@@ -10629,12 +10676,25 @@
                     }
                 }
 
-                // 4) Interdit sur une cabane déjà fabriquée
-                const minCB = isCabin ? 5.95 : 3.65;
-                for (let i = 0; i < cabins.length; i++) {
-                    const cb = cabins[i];
-                    if (Math.hypot(x - cb.x, z - cb.z) < minCB) {
-                        return { valid: false, reason: 'Trop proche d’une autre cabane' };
+                // 4) Interdit sur une cabane déjà fabriquée (sauf un chemin de pierre qui peut mener jusqu'aux marches)
+                if (kind !== 'stonepath') {
+                    const minCB = isCabin ? 5.95 : 3.65;
+                    for (let i = 0; i < cabins.length; i++) {
+                        const cb = cabins[i];
+                        if (Math.hypot(x - cb.x, z - cb.z) < minCB) {
+                            return { valid: false, reason: 'Trop proche d’une autre cabane' };
+                        }
+                    }
+                }
+
+                // 5) Rien ne se construit sur un chemin de pierre déjà posé
+                if (kind !== 'stonepath') {
+                    const minSP = isCabin ? 3.3 : (kind === 'warehouse' ? 5.6 : 1.95);
+                    for (let i = 0; i < defenses.length; i++) {
+                        const df = defenses[i];
+                        if (df.kind === 'stonepath' && Math.hypot(x - df.x, z - df.z) < minSP) {
+                            return { valid: false, reason: 'Impossible de construire sur un chemin de pierre' };
+                        }
                     }
                 }
 
@@ -10780,6 +10840,10 @@
                         spawnDefense('posttorch', placementPos.x, placementPos.z, placementRotY, true);
                         happyTimer = 0.9;
                         showToast('Petit flambeau planté ! (s\'allume la nuit)');
+                    } else if (kind === 'stonepath') {
+                        spawnDefense('stonepath', placementPos.x, placementPos.z, placementRotY, true);
+                        happyTimer = 0.7;
+                        showToast('Chemin de pierre posé !');
                     } else if (kind === 'warehouse') {
                         spawnDefense('warehouse', placementPos.x, placementPos.z, placementRotY, true);
                         happyTimer = 1.5;
@@ -10822,6 +10886,8 @@
                 } else if (!skipRefund && !DEV_UNLIMITED_RESOURCES) {
                     if (kind === 'posttorch') {
                         woodCount += 2; fiberCount += 1;
+                    } else if (kind === 'stonepath') {
+                        stoneCount += 2;
                     } else if (kind === 'wallgate') {
                         woodCount += 8;
                     } else if (kind === 'warehouse') {
@@ -11214,6 +11280,7 @@
                 const canBarracks = DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 8);
                 const canWarehouse = DEV_UNLIMITED_RESOURCES || (woodCount >= 18 && stoneCount >= 8);
                 const canPostTorch = DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1);
+                const canStonePath = DEV_UNLIMITED_RESOURCES || stoneCount >= 2;
                 const canWallGate = DEV_UNLIMITED_RESOURCES || woodCount >= 8;
                 const applyState = (btn, can, owned) => {
                     if (!btn) return;
@@ -11238,6 +11305,7 @@
                 applyState(craftBarracksBtn, canBarracks, false);
                 applyState(craftWarehouseBtn, canWarehouse, false);
                 applyState(craftPostTorchBtn, canPostTorch, false);
+                applyState(craftStonePathBtn, canStonePath, false);
                 applyState(craftWallGateBtn, canWallGate, false);
             }
 
@@ -11384,6 +11452,9 @@
                 } else if (kind === 'posttorch' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1))) {
                     enterPlacementMode('posttorch');
                     return;
+                } else if (kind === 'stonepath' && (DEV_UNLIMITED_RESOURCES || stoneCount >= 2)) {
+                    enterPlacementMode('stonepath');
+                    return;
                 } else if (kind === 'wallgate' && (DEV_UNLIMITED_RESOURCES || woodCount >= 8)) {
                     enterPlacementMode('wallgate');
                     return;
@@ -11411,6 +11482,7 @@
             if (craftBarracksBtn) craftBarracksBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('barracks'); });
             if (craftWarehouseBtn) craftWarehouseBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('warehouse'); });
             if (craftPostTorchBtn) craftPostTorchBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('posttorch'); });
+            if (craftStonePathBtn) craftStonePathBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('stonepath'); });
             if (craftWallGateBtn) craftWallGateBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('wallgate'); });
             if (btnTrainWarrior) {
                 btnTrainWarrior.addEventListener('pointerdown', e => e.stopPropagation());
@@ -11519,7 +11591,8 @@
                 'craft-watchtower': 'Tour en bois',
                 'craft-barracks': 'Caserne militaire',
                 'craft-warehouse': 'Stock de marchandises',
-                'craft-posttorch': 'Petit flambeau'
+                'craft-posttorch': 'Petit flambeau',
+                'craft-stonepath': 'Chemin de pierre'
             };
             document.querySelectorAll('#inventory-panel > div[aria-label]').forEach(el => {
                 const lbl = el.getAttribute('aria-label');
@@ -14558,7 +14631,7 @@
 
                     // Bâtiments de défense, stock de marchandises et petits flambeaux sauvegardés
                     if (Array.isArray(data.defenses)) {
-                        const validDefKinds = ['wall', 'wallgate', 'watchtower', 'barracks', 'warehouse', 'posttorch'];
+                        const validDefKinds = ['wall', 'wallgate', 'watchtower', 'barracks', 'warehouse', 'posttorch', 'stonepath'];
                         for (let i = 0; i < data.defenses.length; i++) {
                             const dfData = data.defenses[i];
                             if (dfData && validDefKinds.includes(dfData.kind) && Number.isFinite(dfData.x) && Number.isFinite(dfData.z)) {
@@ -17556,6 +17629,7 @@
                                 else if (df.kind === 'watchtower') showToast('Tour en bois construite !');
                                 else if (df.kind === 'wallgate') showToast('Porte double construite ! Elle s\'ouvre automatiquement.');
                                 else if (df.kind === 'posttorch') showToast('Petit flambeau planté ! Il s\'allumera à la tombée de la nuit.');
+                                else if (df.kind === 'stonepath') { /* déjà notifié à la pose */ }
                                 else showToast('Rempart en bois construit !');
                             }
                         } else if (df.kind === 'barracks' && gameStarted && !placementActive && !activeCabin && !isSleepingOnBed && !isFainted) {

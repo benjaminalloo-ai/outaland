@@ -1,5 +1,5 @@
 {
-  "version": "3.27.2",
-  "updatedAt": "2027-01-02T05:55:00Z",
-  "notes": "Ajout du chapeau de paille avec ruban vert émeraude sur le personnage du sylviculteur."
+  "version": "3.28.0",
+  "updatedAt": "2027-01-02T06:04:00Z",
+  "notes": "Ajout des chemins de pierre (pavés / pas japonais) dans l'onglet Maisons. Aucun bâtiment ne peut être construit et aucun arbre ne peut être planté dessus."
 }
