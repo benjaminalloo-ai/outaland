@@ -1,5 +1,5 @@
 {
-  "version": "3.22.1",
-  "updatedAt": "2027-01-02T04:46:30Z",
-  "notes": "Zoom et dézoom de la caméra autour du personnage avec 2 doigts (pincement tactile en jeu)."
+  "version": "3.22.2",
+  "updatedAt": "2027-01-02T04:49:00Z",
+  "notes": "Suppression des boutons zoom +/− (le zoom caméra se règle désormais avec 2 doigts)."
 }

@@ -326,7 +326,7 @@
                 max-width: calc(100vw - 260px) !important;
                 gap: 8px !important;
             }
-            #btn-cam-zoom-in, #btn-cam-zoom-out, #btn-mp-hud, #btn-settings {
+            #btn-mp-hud, #btn-settings {
                 width: clamp(46px, 14vh, 62px) !important;
                 height: clamp(46px, 14vh, 62px) !important;
                 font-size: clamp(22px, 6.5vh, 32px) !important;
@@ -501,7 +501,7 @@
                 flex-direction: column !important;
                 gap: 6px !important;
             }
-            #btn-cam-zoom-in, #btn-cam-zoom-out, #btn-mp-hud, #btn-settings {
+            #btn-mp-hud, #btn-settings {
                 width: clamp(42px, 10.5vw, 56px) !important;
                 height: clamp(42px, 10.5vw, 56px) !important;
                 font-size: clamp(20px, 5vw, 28px) !important;
@@ -1308,8 +1308,6 @@
                 </svg>
                 <span id="mp-count-badge" class="hidden absolute -top-2 -right-2 min-w-[24px] h-[24px] px-1 rounded-full bg-[#5b9e47] text-white border-[2.5px] border-[#2A1E1A] text-xs font-bold flex items-center justify-center leading-none">1</span>
             </button>
-            <button id="btn-cam-zoom-in" type="button" class="action-btn font-cartoon w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center text-[clamp(28px,4.5vw,44px)] font-bold leading-none cursor-pointer" style="border-width: 4px;" aria-label="Zoomer sur le personnage" title="Zoomer (+)">+</button>
-            <button id="btn-cam-zoom-out" type="button" class="action-btn font-cartoon w-[clamp(56px,8.5vw,84px)] h-[clamp(56px,8.5vw,84px)] rounded-2xl flex items-center justify-center text-[clamp(28px,4.5vw,44px)] font-bold leading-none cursor-pointer" style="border-width: 4px;" aria-label="Dézoomer du personnage" title="Dézoomer (−)">−</button>
         </div>
 
         <!-- Indicateur & sélecteur discret de qualité graphique (Auto / Bas / Moyen / Haut) -->
@@ -12636,23 +12634,6 @@
                         }
                     }
                 }
-            }
-
-            const btnCamZoomIn = document.getElementById('btn-cam-zoom-in');
-            const btnCamZoomOut = document.getElementById('btn-cam-zoom-out');
-            if (btnCamZoomIn) {
-                btnCamZoomIn.addEventListener('pointerdown', e => e.stopPropagation());
-                btnCamZoomIn.addEventListener('click', e => {
-                    e.stopPropagation();
-                    camState.targetDistance = Math.max(camState.minDistance, camState.targetDistance - 2.4);
-                });
-            }
-            if (btnCamZoomOut) {
-                btnCamZoomOut.addEventListener('pointerdown', e => e.stopPropagation());
-                btnCamZoomOut.addEventListener('click', e => {
-                    e.stopPropagation();
-                    camState.targetDistance = Math.min(camState.maxDistance, camState.targetDistance + 2.4);
-                });
             }
 
             // Zoom caméra avec 2 doigts (pincement tactile en jeu)
