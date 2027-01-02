@@ -1,5 +1,5 @@
 {
-  "version": "3.19.0",
-  "updatedAt": "2027-01-02T04:20:00Z",
-  "notes": "Flambeau tenu verticalement avec le bras fixe en marchant, bulle zzzzzz masquée quand on s'éloigne d'un personnage qui dort, et nouveau menu d'inventaire d'outils qui se ferme dès qu'on choisit un outil."
+  "version": "3.20.0",
+  "updatedAt": "2027-01-02T04:22:00Z",
+  "notes": "Le joueur peut désormais infliger des dégâts aux animaux (mains nues et outils avec dégâts et portée dédiés) : recul, barre de vie flottante, réaction de fuite ou de riposte et réapparition."
 }

@@ -10736,6 +10736,7 @@
                 }
                 attackTimer = equippedTool === 'hand' ? 0.30 : 0.42;
                 btnItem.classList.add('active');
+                if (typeof tryAttackAnimal === 'function') tryAttackAnimal();
             });
             const releaseItemBtn = () => {
                 isHoldingItem = false;
@@ -14390,6 +14391,129 @@
                 }
             }
 
+            const ANIMAL_LABELS_FR = {
+                rabbit: 'un lapin', deer: 'un cerf', crab: 'un crabe', turtle: 'une tortue',
+                sheep: 'un mouton', goat: 'une chèvre', boar: 'un sanglier', horse: 'un cheval',
+                zebra: 'un zèbre', giraffe: 'une girafe', elephant: 'un éléphant', camel: 'un dromadaire',
+                monkey: 'un singe', penguin: 'un manchot', fox: 'un renard', llama: 'un lama',
+                wolf: 'un loup', lion: 'un lion', tiger: 'un tigre', bear: 'un ours',
+                polarbear: 'un ours polaire', croc: 'un crocodile', hyena: 'une hyène'
+            };
+
+            function getPlayerAttackStats() {
+                switch (equippedTool) {
+                    case 'spear': return { dmg: 36, reach: 4.8 };
+                    case 'axe': return { dmg: 28, reach: 3.9 };
+                    case 'pickaxe': return { dmg: 22, reach: 3.7 };
+                    case 'staff': return { dmg: 20, reach: 4.1 };
+                    case 'torch': return { dmg: 14, reach: 3.5 };
+                    default: return { dmg: 12, reach: 3.3 };
+                }
+            }
+
+            function ensureAnimalHpBar(an) {
+                if (an.hpBarGroup) return an.hpBarGroup;
+                const g = new THREE.Group();
+                const bg = new THREE.Mesh(
+                    new THREE.PlaneGeometry(1.15, 0.16),
+                    new THREE.MeshBasicMaterial({ color: 0x241812, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthTest: false })
+                );
+                const fillMat = new THREE.MeshBasicMaterial({ color: 0x58c44f, side: THREE.DoubleSide, depthTest: false });
+                const fillGeo = new THREE.PlaneGeometry(1.06, 0.10);
+                fillGeo.translate(0.53, 0, 0);
+                const fill = new THREE.Mesh(fillGeo, fillMat);
+                fill.position.set(-0.53, 0, 0.01);
+                g.add(bg, fill);
+                g.position.set(0, 2.25, 0);
+                g.visible = false;
+                g.renderOrder = 20;
+                an.group.add(g);
+                an.hpBarGroup = g;
+                an.hpFill = fill;
+                an.hpFillMat = fillMat;
+                return g;
+            }
+
+            function updateAnimalHpBar(an) {
+                if (!an || !an.hpBarGroup || !an.hpFill || !an.hpFillMat) return;
+                const ratio = Math.max(0, Math.min(1, an.hp / Math.max(1, an.maxHp)));
+                an.hpFill.scale.x = Math.max(0.001, ratio);
+                if (ratio > 0.55) an.hpFillMat.color.setHex(0x58c44f);
+                else if (ratio > 0.25) an.hpFillMat.color.setHex(0xf2b705);
+                else an.hpFillMat.color.setHex(0xe5483a);
+                an.hpBarGroup.visible = an.alive && ratio < 1;
+            }
+
+            function tryAttackAnimal() {
+                if (!gameStarted || activeCabin || isSleepingOnBed || placementActive || activeTunnel !== null) return false;
+                const stats = getPlayerAttackStats();
+                const fwdX = Math.sin(player.rotY);
+                const fwdZ = Math.cos(player.rotY);
+                let best = null;
+                let bestDist = stats.reach;
+                for (let i = 0; i < animals.length; i++) {
+                    const an = animals[i];
+                    if (!an.alive || an.mode === 'fly' || an.mode === 'swim') continue;
+                    const dx = an.curX - player.x;
+                    const dz = an.curZ - player.z;
+                    const d = Math.hypot(dx, dz);
+                    if (d > bestDist || d < 0.001) continue;
+                    const dot = (dx / d) * fwdX + (dz / d) * fwdZ;
+                    if (dot > 0.1 || d < 2.1) {
+                        bestDist = d;
+                        best = an;
+                    }
+                }
+                if (!best) return false;
+
+                best.hp = Math.max(0, best.hp - stats.dmg);
+                best.hitTimer = 0.24;
+                ensureAnimalHpBar(best);
+                updateAnimalHpBar(best);
+
+                // Petit recul lors du coup (en restant hors de l'eau)
+                const kdx = best.curX - player.x;
+                const kdz = best.curZ - player.z;
+                const kd = Math.max(0.01, Math.hypot(kdx, kdz));
+                const kx = best.curX + (kdx / kd) * 1.1;
+                const kz = best.curZ + (kdz / kd) * 1.1;
+                if (getRenderedGroundY(kx, kz) >= WATER_LEVEL + 0.15) {
+                    best.curX = kx;
+                    best.curZ = kz;
+                }
+
+                // Feedback caméra & son
+                camShake = Math.max(camShake, 0.14);
+                if (typeof playChopSound === 'function') playChopSound();
+                const name = ANIMAL_LABELS_FR[best.type] || best.label || 'l\'animal';
+
+                if (best.hp <= 0) {
+                    best.alive = false;
+                    best.respawnTimer = 45;
+                    best.group.visible = false;
+                    if (best.hpBarGroup) best.hpBarGroup.visible = false;
+                    happyTimer = 0.9;
+                    if (typeof showToast === 'function') {
+                        showToast(name.charAt(0).toUpperCase() + name.slice(1) + ' vaincu !');
+                    }
+                } else {
+                    if (best.hostile) {
+                        best.pauseTimer = 0;
+                        best.walkTimer = 3.0;
+                        best.targetHeading = Math.atan2(player.x - best.curX, player.z - best.curZ);
+                    } else {
+                        best.pauseTimer = 0;
+                        best.walkTimer = 3.8;
+                        best.targetHeading = Math.atan2(best.curX - player.x, best.curZ - player.z);
+                        best.curSpeed = best.speed * 2.5;
+                    }
+                    if (typeof showToast === 'function') {
+                        showToast('Touché ! ' + name + ' (−' + stats.dmg + ' PV · ' + best.hp + '/' + best.maxHp + ')');
+                    }
+                }
+                return true;
+            }
+
             function updateVillagerHpBar(lj) {
                 if (!lj || !lj.hpBarGroup || !lj.hpFill || !lj.hpFillMat) return;
                 const ratio = Math.max(0, Math.min(1, lj.hp / lj.maxHp));
@@ -14616,6 +14740,9 @@
                                     an.hp = an.maxHp;
                                     an.curX = an.homeX;
                                     an.curZ = an.homeZ;
+                                    an.group.scale.setScalar(1);
+                                    an.hitTimer = 0;
+                                    if (an.hpBarGroup) an.hpBarGroup.visible = false;
                                 }
                             }
                             if (an._sh) {
@@ -14660,14 +14787,29 @@
 
                         if (!an.alive) {
                             an.respawnTimer -= dt;
+                            if (an.hpBarGroup) an.hpBarGroup.visible = false;
                             if (an.respawnTimer <= 0) {
                                 an.alive = true;
                                 an.hp = an.maxHp;
                                 an.curX = an.homeX;
                                 an.curZ = an.homeZ;
                                 an.group.visible = true;
+                                an.group.scale.setScalar(1);
+                                an.hitTimer = 0;
                             }
                             return;
+                        }
+                        if (an.hitTimer > 0) {
+                            an.hitTimer = Math.max(0, an.hitTimer - dt);
+                            const hpPulse = 1 + Math.sin((an.hitTimer / 0.24) * Math.PI) * 0.16;
+                            an.group.scale.set(hpPulse, 2 - hpPulse, hpPulse);
+                        } else if (an.group.scale.x !== 1) {
+                            an.group.scale.setScalar(1);
+                        }
+                        if (an.hpBarGroup) {
+                            const showAnHp = an.hp < an.maxHp && ad2 <= 784;
+                            an.hpBarGroup.visible = showAnHp;
+                            if (showAnHp) an.hpBarGroup.lookAt(camera.position);
                         }
                         if (an.attackCooldown > 0) an.attackCooldown -= dt;
 
