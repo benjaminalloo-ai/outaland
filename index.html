@@ -13979,13 +13979,34 @@
                 camState.pitch += (camState.targetPitch - camState.pitch) * Math.min(1, dt * 8);
                 camState.distance += (camState.targetDistance - camState.distance) * Math.min(1, dt * 8);
                 if (camState.autoDist === undefined) camState.autoDist = camState.distance;
+                if (camState.slopePull === undefined) camState.slopePull = 0;
 
                 const lx = player.x, ly = player.y + 1.85, lz = player.z;
                 const dirX = Math.sin(camState.yaw) * Math.cos(camState.pitch);
                 const dirY = Math.sin(camState.pitch);
                 const dirZ = Math.cos(camState.yaw) * Math.cos(camState.pitch);
-                const minAllowedDist = Math.max(6.2, camState.distance * 0.56);
-                let safeDist = camState.distance;
+
+                // Détection du relief pentu : recule et surélève doucement la caméra pour garder le personnage bien visible
+                let targetSlopePull = 0;
+                let targetSlopeLift = 0;
+                if (activeTunnel === null && !activeCabin) {
+                    const gStep = 1.6;
+                    const gE = getRenderedGroundY(player.x + gStep, player.z);
+                    const gW = getRenderedGroundY(player.x - gStep, player.z);
+                    const gN = getRenderedGroundY(player.x, player.z - gStep);
+                    const gS = getRenderedGroundY(player.x, player.z + gStep);
+                    const slopeMag = Math.hypot(gE - gW, gN - gS) / (2 * gStep);
+                    const slopeFactor = Math.max(0, Math.min(1, (slopeMag - 0.55) / 0.85));
+                    targetSlopePull = slopeFactor * 7.5;
+                    targetSlopeLift = slopeFactor * 2.8;
+                }
+                camState.slopePull += (targetSlopePull - camState.slopePull) * Math.min(1, dt * 3.0);
+                if (camState.slopeLift === undefined) camState.slopeLift = 0;
+                camState.slopeLift += (targetSlopeLift - camState.slopeLift) * Math.min(1, dt * 3.0);
+
+                const effectiveBaseDist = Math.min(camState.maxDistance + 7.5, camState.distance + camState.slopePull);
+                const minAllowedDist = Math.max(6.2, effectiveBaseDist * 0.56);
+                let safeDist = effectiveBaseDist;
 
                 if (activeTunnel !== null) {
                     const tn = caveTunnels[activeTunnel];
@@ -13996,12 +14017,12 @@
                     const SAMPLES = 10;
                     for (let si = 3; si <= SAMPLES; si++) {
                         const frac = si / SAMPLES;
-                        const d = camState.distance * frac;
+                        const d = effectiveBaseDist * frac;
                         const sx = lx + dirX * d;
-                        const sy = ly + dirY * d;
+                        const sy = ly + dirY * d + camState.slopeLift * frac;
                         const sz = lz + dirZ * d;
                         const groundHere = Math.max(getRenderedGroundY(sx, sz), getHeight(sx, sz));
-                        if (sy < groundHere + 0.35) {
+                        if (sy < groundHere + 0.35 && camState.slopePull < 1.2) {
                             safeDist = Math.min(safeDist, Math.max(minAllowedDist, d * 0.94));
                             break;
                         }
@@ -14034,7 +14055,7 @@
                 const ox = dirX * camState.autoDist;
                 const oy = dirY * camState.autoDist;
                 const oz = dirZ * camState.autoDist;
-                let desiredY = ly + oy;
+                let desiredY = ly + oy + camState.slopeLift;
 
                 if (activeTunnel !== null) {
                     const tn = caveTunnels[activeTunnel];
@@ -14043,7 +14064,7 @@
                     const ceilY = hit.sample.y + hit.sample.r * 0.74 - 1.0;
                     desiredY = Math.max(floorY, Math.min(ceilY, desiredY));
                 } else {
-                    const minCamY = Math.max(getRenderedGroundY(lx + ox, lz + oz), getHeight(lx + ox, lz + oz)) + 0.75;
+                    const minCamY = Math.max(getRenderedGroundY(lx + ox, lz + oz), getHeight(lx + ox, lz + oz)) + 0.85;
                     desiredY = Math.max(desiredY, minCamY);
                 }
 

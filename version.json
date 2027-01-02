@@ -1,5 +1,5 @@
 {
-  "version": "3.22.3",
-  "updatedAt": "2027-01-02T04:53:30Z",
-  "notes": "Ajustement de la taille du joystick et des trois boutons du bas en mode portrait (téléphone et tablette) pour qu'il n'y ait jamais de chevauchement."
+  "version": "3.22.4",
+  "updatedAt": "2027-01-02T04:54:00Z",
+  "notes": "Lorsque le relief est trop pentu, la caméra recule et se surélève automatiquement pour garder le personnage bien visible."
 }
