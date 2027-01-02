@@ -646,6 +646,219 @@
                 gap: 8px !important;
             }
         }
+
+        /* =====================================================================
+           v3.32.0 : Harmonisation multi-plateformes (PC, iOS, Android, Tablette)
+           ===================================================================== */
+        /* Détection tactile pour afficher les bons indices clavier/tactile */
+        .hint-touch { display: none; }
+        .hint-desktop { display: inline; }
+        @media (pointer: coarse), (hover: none) {
+            .hint-touch { display: inline; }
+            .hint-desktop { display: none; }
+        }
+
+        /* Menu Fabriquer : toujours au-dessus du HUD, jamais de débordement horizontal, ✕ >= 44px */
+        #inventory-wrap.craft-open,
+        #inventory-wrap:has(#craft-panel:not(.hidden)) {
+            z-index: 65 !important;
+        }
+        #craft-panel {
+            position: fixed !important;
+            left: max(12px, env(safe-area-inset-left)) !important;
+            top: max(12px, env(safe-area-inset-top)) !important;
+            right: auto !important;
+            width: auto !important;
+            max-width: min(760px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))) !important;
+            max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            z-index: 65 !important;
+            padding: 12px 16px !important;
+            gap: 12px !important;
+            box-sizing: border-box !important;
+        }
+        #craft-panel [role="tablist"] {
+            position: sticky;
+            top: -12px;
+            z-index: 5;
+            background: rgba(42, 30, 26, 0.96);
+            padding: 8px 0 8px;
+            margin-top: -8px;
+            display: flex !important;
+            align-items: center !important;
+            flex-wrap: nowrap !important;
+            gap: 6px !important;
+            border-bottom: 2px solid rgba(223, 196, 140, 0.25);
+        }
+        #craft-close {
+            min-width: 44px !important;
+            min-height: 44px !important;
+            width: 44px !important;
+            height: 44px !important;
+            flex-shrink: 0 !important;
+            margin-left: auto !important;
+        }
+        #craft-section-objects > button > div,
+        #craft-section-houses > button > div,
+        #craft-section-defense > button > div {
+            text-shadow: 0 1px 2px rgba(42, 30, 26, 0.9), 0 0 4px rgba(42, 30, 26, 0.7);
+        }
+        #craft-section-objects > button[style*="background"] > div,
+        #craft-section-houses > button[style*="background"] > div,
+        #craft-section-defense > button[style*="background"] > div {
+            color: #2A1E1A !important;
+            text-shadow: none !important;
+        }
+        #craft-section-objects > button.bg-\[\#F4C44E\] > div,
+        #craft-section-houses > button.bg-\[\#F4C44E\] > div,
+        #craft-section-defense > button.bg-\[\#F4C44E\] > div {
+            color: #2A1E1A !important;
+            text-shadow: none !important;
+        }
+
+        /* Portrait téléphones (iPhone 390px / Android 412px) : 2 colonnes + onglets compacts */
+        @media (orientation: portrait) and (max-width: 639px) {
+            #craft-panel {
+                left: max(10px, env(safe-area-inset-left)) !important;
+                right: max(10px, env(safe-area-inset-right)) !important;
+                top: max(10px, env(safe-area-inset-top)) !important;
+                max-width: none !important;
+                padding: 10px 12px 14px !important;
+            }
+            #craft-panel [role="tab"] {
+                padding: 6px 10px !important;
+                font-size: 0.92rem !important;
+                white-space: nowrap !important;
+                min-height: 38px !important;
+            }
+            #craft-section-objects:not(.hidden),
+            #craft-section-houses:not(.hidden),
+            #craft-section-defense:not(.hidden) {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+            }
+            #craft-section-objects > button,
+            #craft-section-houses > button,
+            #craft-section-defense > button {
+                width: 100% !important;
+                justify-content: flex-start !important;
+                padding: 8px 10px !important;
+                gap: 8px !important;
+                min-width: 0 !important;
+            }
+            #craft-section-objects > button > svg,
+            #craft-section-houses > button > svg,
+            #craft-section-defense > button > svg {
+                width: 38px !important;
+                height: 38px !important;
+            }
+            #craft-section-objects > button > div,
+            #craft-section-houses > button > div,
+            #craft-section-defense > button > div {
+                font-size: 1.15rem !important;
+                gap: 6px !important;
+                flex-wrap: wrap !important;
+            }
+            #btn-mp-hud, #btn-settings {
+                min-width: 44px !important;
+                min-height: 44px !important;
+                width: 44px !important;
+                height: 44px !important;
+            }
+            #cam-zoom-controls {
+                top: calc(max(10px, env(safe-area-inset-top)) + clamp(56px, 14vw, 86px) + 58px) !important;
+            }
+            #customize-panel {
+                justify-content: flex-end !important;
+            }
+            #customize-panel > div {
+                max-height: 50dvh !important;
+            }
+        }
+
+        /* Tablettes & PC (>= 781px) : dimensionnement fluide du HUD (fini les carrés géants 184–216px) */
+        @media (min-width: 781px) and (min-height: 521px) {
+            #btn-inventory, #btn-craft {
+                width: clamp(68px, 8.2vw, 96px) !important;
+                height: clamp(68px, 8.2vw, 96px) !important;
+                border-width: 4px !important;
+                border-radius: 20px !important;
+            }
+            #btn-map {
+                width: clamp(64px, 7.2vw, 88px) !important;
+                height: clamp(64px, 7.2vw, 88px) !important;
+                border-width: 4px !important;
+                border-radius: 20px !important;
+            }
+            #btn-mp-hud, #btn-settings {
+                width: clamp(48px, 4.8vw, 60px) !important;
+                height: clamp(48px, 4.8vw, 60px) !important;
+                font-size: clamp(22px, 2.4vw, 30px) !important;
+                border-width: 3px !important;
+                border-radius: 16px !important;
+            }
+            #joystick-zone {
+                width: clamp(132px, 16vw, 176px) !important;
+                height: clamp(132px, 16vw, 176px) !important;
+                border-width: 4px !important;
+            }
+            #joystick-knob {
+                width: clamp(52px, 6.5vw, 72px) !important;
+                height: clamp(52px, 6.5vw, 72px) !important;
+                border-width: 4px !important;
+            }
+            #btn-tool-swap, #btn-item, #btn-jump {
+                width: clamp(76px, 9.2vw, 118px) !important;
+                height: clamp(76px, 9.2vw, 118px) !important;
+                border-width: 4px !important;
+            }
+        }
+
+        /* Personnaliser : en-tête et bouton Jouer épinglés (plus besoin de scroller pour lancer) */
+        #customize-panel > div > div:first-child {
+            position: sticky;
+            top: -16px;
+            z-index: 6;
+            background: rgba(255, 247, 230, 0.97);
+            padding: 8px 0 8px;
+            margin-top: -8px;
+            border-bottom: 2px solid rgba(42, 30, 26, 0.1);
+        }
+        #btn-custom-play {
+            position: sticky;
+            bottom: -16px;
+            z-index: 6;
+            margin-bottom: -4px;
+            box-shadow: 0 5px 0 #2A1E1A, 0 0 0 10px rgba(255, 247, 230, 0.96) !important;
+        }
+
+        /* Écran d'accueil sur iPhone paysage (<= 460px hauteur) : 1 seule ligne de boutons compacts */
+        @media (orientation: landscape) and (max-height: 460px) {
+            #start-overlay {
+                padding-top: max(8px, env(safe-area-inset-top)) !important;
+                padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+            }
+            #start-overlay h1 {
+                font-size: clamp(2rem, 10vh, 3rem) !important;
+            }
+            #start-overlay p {
+                padding: 6px 14px !important;
+                font-size: 0.85rem !important;
+            }
+            #start-overlay > div:last-child > div:first-child {
+                flex-wrap: nowrap !important;
+                gap: 8px !important;
+            }
+            #btn-start, #btn-load-save, #btn-customize, #btn-mp-open, #btn-install {
+                font-size: 1rem !important;
+                padding: 8px 16px !important;
+                border-width: 3px !important;
+                box-shadow: 0 4px 0 #2A1E1A !important;
+                white-space: nowrap !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -745,8 +958,8 @@
                 Sur iPhone/iPad : appuie sur <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.
             </p>
             <div class="hud-pill rounded-2xl px-5 py-3 text-xs sm:text-base text-amber-50/95 max-w-3xl leading-snug flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-                <span class="hidden sm:inline"><strong>ZQSD / Flèches :</strong> Déplacer · <strong>Shift :</strong> Sprint · <strong>Espace :</strong> Saut · <strong>Souris :</strong> Caméra</span>
-                <span class="sm:hidden"><strong>Joystick gauche</strong> · <strong>Glisser à droite :</strong> Caméra · <strong>Boutons :</strong> Action &amp; Saut</span>
+                <span class="hint-desktop"><strong>ZQSD / Flèches :</strong> Déplacer · <strong>Shift :</strong> Sprint · <strong>Espace :</strong> Saut · <strong>Souris :</strong> Caméra</span>
+                <span class="hint-touch"><strong>Joystick gauche</strong> · <strong>Glisser à droite :</strong> Caméra · <strong>Boutons :</strong> Action &amp; Saut</span>
             </div>
         </div>
     </div>

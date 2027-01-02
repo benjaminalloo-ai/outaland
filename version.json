@@ -1,5 +1,5 @@
 {
-  "version": "3.31.3",
-  "updatedAt": "2027-01-02T10:53:00Z",
-  "notes": "Correctif critique : suppression d'un fragment JavaScript dupliqué qui apparaissait après </html> et réactivation effective de la protection anti-zoom iOS Safari."
+  "version": "3.32.0",
+  "updatedAt": "2027-01-02T11:17:00Z",
+  "notes": "Harmonisation multi-plateformes (PC, iOS, Android, Tablette) : menu Fabriquer au-dessus du HUD avec ✕ >= 44px toujours visible et grille 2 colonnes sur mobile portrait, contraste des coûts renforcé, boutons tactile >= 44px sans chevauchement du badge En ligne, redimensionnement fluide sur tablette/PC, en-tête et bouton Jouer épinglés dans Personnaliser, accueil compact en paysage et détection tactile pour les indices."
 }
