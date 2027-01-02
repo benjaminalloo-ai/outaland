@@ -12655,6 +12655,43 @@
                 });
             }
 
+            // Zoom caméra avec 2 doigts (pincement tactile en jeu)
+            let gamePinchDist = null;
+            const isGamePinchBlocked = (target) => {
+                if (!target || typeof target.closest !== 'function') return false;
+                return !!target.closest('#map-overlay, #settings-panel, #mp-panel, #craft-panel, #inventory-panel, #tool-picker-panel, #joystick-zone');
+            };
+            window.addEventListener('touchstart', e => {
+                if (!gameStarted || (typeof isCustomizing !== 'undefined' && isCustomizing)) return;
+                if (e.touches.length === 2 && !isGamePinchBlocked(e.target)) {
+                    gamePinchDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                }
+            }, { passive: true });
+            window.addEventListener('touchmove', e => {
+                if (!gameStarted || (typeof isCustomizing !== 'undefined' && isCustomizing)) return;
+                if (e.touches.length === 2 && gamePinchDist !== null) {
+                    if (e.cancelable) e.preventDefault();
+                    const nd = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    const delta = nd - gamePinchDist;
+                    camState.targetDistance = Math.max(
+                        camState.minDistance,
+                        Math.min(camState.maxDistance, camState.targetDistance - delta * 0.045)
+                    );
+                    gamePinchDist = nd;
+                }
+            }, { passive: false });
+            const resetGamePinch = (e) => {
+                if (!e.touches || e.touches.length < 2) gamePinchDist = null;
+            };
+            window.addEventListener('touchend', resetGamePinch, { passive: true });
+            window.addEventListener('touchcancel', resetGamePinch, { passive: true });
+
             // =================================================================
             // SAUVEGARDE, MODE HORS LIGNE & SYNCHRONISATION AUTO (localStorage)
             // =================================================================

@@ -1,5 +1,5 @@
 {
-  "version": "3.22.0",
-  "updatedAt": "2027-01-02T04:44:00Z",
-  "notes": "Appui prolongé sur un objet de l'inventaire, un outil en main ou un objet/une maison à fabriquer pour afficher son nom en texte."
+  "version": "3.22.1",
+  "updatedAt": "2027-01-02T04:46:30Z",
+  "notes": "Zoom et dézoom de la caméra autour du personnage avec 2 doigts (pincement tactile en jeu)."
 }
