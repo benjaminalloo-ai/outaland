@@ -7590,6 +7590,7 @@
             const craftStonePathBtn = document.getElementById('craft-stonepath');
             const craftWallGateBtn = document.getElementById('craft-wallgate');
             const isWallSegKind = (k) => k === 'wall' || k === 'wallgate';
+            const isChainSegKind = (k) => k === 'wall' || k === 'wallgate' || k === 'stonepath';
             const campfires = [];
             const cabins = [];
             const lumberjacks = [];
@@ -8046,75 +8047,64 @@
                     g.userData.torchLight = light;
                     g.userData.torchGlow = glow;
                 } else if (kind === 'stonepath') {
-                    // Chemin de pierre : simple texture plate façon rues pavées / pas japonais (aucune 3D, aucun collider)
-                    if (!window._stonePathTex) {
-                        const cv = document.createElement('canvas');
-                        cv.width = 256;
-                        cv.height = 256;
-                        const ctx = cv.getContext('2d');
-                        ctx.clearRect(0, 0, 256, 256);
-
-                        // Légère ombre de terre/mousse sous les dalles
-                        const stones = [
-                            [56, 56, 38, 28, 0.22, '#9ea5ad'],
-                            [134, 48, 34, 24, -0.18, '#b3b9bf'],
-                            [204, 62, 32, 26, 0.30, '#8b929a'],
-                            [48, 126, 32, 26, -0.25, '#a6adb4'],
-                            [126, 124, 44, 32, 0.10, '#8b929a'],
-                            [206, 134, 30, 24, -0.14, '#b3b9bf'],
-                            [62, 198, 36, 26, 0.16, '#8b929a'],
-                            [138, 202, 38, 27, -0.22, '#9ea5ad'],
-                            [202, 198, 28, 22, 0.35, '#a6adb4']
-                        ];
-                        stones.forEach(([cx, cy, rx, ry, rot, col]) => {
-                            ctx.save();
-                            ctx.translate(cx, cy);
-                            ctx.rotate(rot);
-                            // Ombre douce au ras du sol
-                            ctx.fillStyle = 'rgba(42, 30, 26, 0.22)';
-                            ctx.beginPath();
-                            ctx.ellipse(2, 4, rx + 2, ry + 2, 0, 0, Math.PI * 2);
-                            ctx.fill();
-                            // Dalle plate avec contour fin
-                            ctx.fillStyle = col;
-                            ctx.strokeStyle = 'rgba(42, 30, 26, 0.72)';
-                            ctx.lineWidth = 4;
-                            ctx.beginPath();
-                            ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-                            ctx.fill();
-                            ctx.stroke();
-                            // Reflet clair subtil sur le dessus
-                            ctx.fillStyle = 'rgba(255, 255, 255, 0.20)';
-                            ctx.beginPath();
-                            ctx.ellipse(-rx * 0.16, -ry * 0.20, rx * 0.56, ry * 0.38, 0, 0, Math.PI * 2);
-                            ctx.fill();
-                            ctx.restore();
-                        });
-
-                        const tex = new THREE.CanvasTexture(cv);
-                        tex.needsUpdate = true;
-                        window._stonePathTex = tex;
-                    }
-                    const spGeo = new THREE.PlaneGeometry(3.0, 3.0, 6, 6);
-                    spGeo.rotateX(-Math.PI / 2);
-                    const spMat = new THREE.MeshLambertMaterial({
-                        map: window._stonePathTex,
-                        transparent: true,
-                        alphaTest: 0.05,
-                        depthWrite: false,
-                        polygonOffset: true,
-                        polygonOffsetFactor: -2,
-                        polygonOffsetUnits: -2,
-                        side: THREE.DoubleSide
+                    // Chemin de pierre 3D façon rues pavées / pas japonais (4,10 m × 2,2 m, même demi-longueur WALL_HALF que les remparts)
+                    const spMats = [
+                        makeToonMat(0x9ea5ad, 'rock'),
+                        makeToonMat(0x8b929a, 'rock'),
+                        makeToonMat(0xb3b9bf, 'rock'),
+                        makeToonMat(0x7c838b, 'rock')
+                    ];
+                    const stoneMeshes = [];
+                    const stones = [
+                        // [lx, lz, rx, rz, h, rotY, matIdx]
+                        [-1.62, -0.46, 0.48, 0.36, 0.14, 0.18, 0],
+                        [-1.48, 0.42, 0.44, 0.34, 0.13, -0.24, 2],
+                        [-0.86, 0.02, 0.56, 0.44, 0.15, 0.10, 1],
+                        [-0.22, -0.52, 0.46, 0.36, 0.13, -0.18, 2],
+                        [0.08, 0.38, 0.54, 0.42, 0.15, 0.22, 3],
+                        [0.64, -0.10, 0.52, 0.40, 0.14, -0.14, 0],
+                        [1.22, -0.50, 0.44, 0.34, 0.13, 0.28, 3],
+                        [1.18, 0.44, 0.48, 0.36, 0.14, -0.20, 2],
+                        [1.70, -0.02, 0.42, 0.36, 0.13, 0.12, 1]
+                    ];
+                    stones.forEach(([sx, sz, rx, rz, h, ry, mi]) => {
+                        const holder = new THREE.Group();
+                        holder.position.set(sx, 0, sz);
+                        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 1.0, h, 8), spMats[mi % spMats.length]);
+                        st.position.y = h * 0.32;
+                        st.rotation.y = ry;
+                        st.scale.set(rx, 1, rz);
+                        st.castShadow = false;
+                        st.receiveShadow = true;
+                        addOutline(st, 0.028, true);
+                        holder.add(st);
+                        g.add(holder);
+                        stoneMeshes.push({ holder, lx: sx, lz: sz });
                     });
-                    const spMesh = new THREE.Mesh(spGeo, spMat);
-                    spMesh.position.y = 0.05;
-                    spMesh.receiveShadow = true;
-                    spMesh.castShadow = false;
-                    g.add(spMesh);
-                    g.userData.stonePathMesh = spMesh;
+                    g.userData.pathStoneHolders = stoneMeshes;
                 }
                 return g;
+            }
+
+            function conformStonePathToTerrain(group, x, z, rotY) {
+                const holders = group && group.userData && group.userData.pathStoneHolders;
+                if (!holders || !holders.length) return;
+                const baseY = getRenderedGroundY(x, z);
+                const cosR = Math.cos(rotY || 0), sinR = Math.sin(rotY || 0);
+                const eps = 0.45;
+                for (let i = 0; i < holders.length; i++) {
+                    const item = holders[i];
+                    const wx = x + item.lx * cosR + item.lz * sinR;
+                    const wz = z - item.lx * sinR + item.lz * cosR;
+                    const h0 = getRenderedGroundY(wx, wz);
+                    // Inclinaison locale selon la pente du terrain (repère local du groupe)
+                    const hx = getRenderedGroundY(wx + cosR * eps, wz - sinR * eps) - getRenderedGroundY(wx - cosR * eps, wz + sinR * eps);
+                    const hz = getRenderedGroundY(wx + sinR * eps, wz + cosR * eps) - getRenderedGroundY(wx - sinR * eps, wz - cosR * eps);
+                    const slopeX = Math.max(-0.65, Math.min(0.65, Math.atan2(hx, eps * 2)));
+                    const slopeZ = Math.max(-0.65, Math.min(0.65, Math.atan2(hz, eps * 2)));
+                    item.holder.position.y = (h0 - baseY) - 0.015;
+                    item.holder.rotation.set(slopeZ, 0, slopeX);
+                }
             }
 
             function createDefenseGhost(kind) {
@@ -8128,7 +8118,7 @@
                         child.material.opacity = 0.62;
                     }
                 });
-                const ringR = kind === 'warehouse' ? 5.6 : (kind === 'barracks' ? 3.2 : (kind === 'posttorch' ? 1.1 : (kind === 'stonepath' ? 1.75 : (kind === 'watchtower' ? 2.1 : 2.3))));
+                const ringR = kind === 'warehouse' ? 5.6 : (kind === 'barracks' ? 3.2 : (kind === 'posttorch' ? 1.1 : (kind === 'watchtower' ? 2.1 : 2.3)));
                 const ringGeo = new THREE.RingGeometry(ringR - 0.16, ringR, 36);
                 ringGeo.rotateX(-Math.PI / 2);
                 const ringMat = new THREE.MeshBasicMaterial({ color: 0xF4C44E, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
@@ -8144,20 +8134,8 @@
                 const y = getRenderedGroundY(x, z);
                 group.position.set(x, y, z);
                 group.rotation.y = rotY || 0;
-                if (kind === 'stonepath' && group.userData.stonePathMesh) {
-                    const sm = group.userData.stonePathMesh;
-                    const pos = sm.geometry.attributes.position;
-                    const cosR = Math.cos(rotY || 0), sinR = Math.sin(rotY || 0);
-                    for (let vi = 0; vi < pos.count; vi++) {
-                        const lx = pos.getX(vi);
-                        const lz = pos.getZ(vi);
-                        const wx = x + lx * cosR + lz * sinR;
-                        const wz = z - lx * sinR + lz * cosR;
-                        pos.setY(vi, (getRenderedGroundY(wx, wz) - y) + 0.045);
-                    }
-                    pos.needsUpdate = true;
-                    sm.geometry.computeVertexNormals();
-                    sm.position.y = 0;
+                if (kind === 'stonepath') {
+                    conformStonePathToTerrain(group, x, z, rotY || 0);
                 }
                 if (animateBuild) group.scale.set(1, kind === 'stonepath' ? 1 : 0.08, 1);
                 scene.add(group);
@@ -10780,11 +10758,12 @@
                     { side: -1, x: gx - gc * WALL_HALF, z: gz + gs * WALL_HALF },
                     { side: 1, x: gx + gc * WALL_HALF, z: gz - gs * WALL_HALF }
                 ];
+                const placingPath = placementKind === 'stonepath';
                 let best = null;
                 let bestD = rad;
                 for (let i = 0; i < defenses.length; i++) {
                     const df = defenses[i];
-                    if (!isWallSegKind(df.kind)) continue;
+                    if (placingPath ? (df.kind !== 'stonepath') : !isWallSegKind(df.kind)) continue;
                     const dc = Math.cos(df.rotY || 0), ds = Math.sin(df.rotY || 0);
                     const dEnds = [
                         { x: df.x - dc * WALL_HALF, z: df.z + ds * WALL_HALF },
@@ -10821,6 +10800,9 @@
                         placementPos.z
                     );
                     placementGhost.rotation.y = placementRotY;
+                    if (placementKind === 'stonepath') {
+                        conformStonePathToTerrain(placementGhost, placementPos.x, placementPos.z, placementRotY);
+                    }
                 }
             }
 
@@ -10878,6 +10860,33 @@
                     if (typeof saveGame === 'function') saveGame(true);
                     showToast('Rempart en bois construit !');
                 }
+                if (confirmed && kind === 'stonepath') {
+                    const placed = spawnDefense('stonepath', placementPos.x, placementPos.z, placementRotY, true);
+                    lastPlacedWall = placed;
+                    snapTargetWall = null;
+                    wallFreePos = null;
+                    happyTimer = 0.7;
+                    // Chaîne automatiquement le tronçon de chemin suivant au bout
+                    if (DEV_UNLIMITED_RESOURCES || stoneCount >= 2) {
+                        if (!DEV_UNLIMITED_RESOURCES) {
+                            stoneCount -= 2;
+                            updateInventoryUI();
+                        }
+                        wallSnapAnchor = {
+                            x: placementPos.x + Math.cos(placementRotY) * WALL_HALF,
+                            z: placementPos.z - Math.sin(placementRotY) * WALL_HALF
+                        };
+                        applyWallSnap();
+                        updatePlacementFeedback();
+                        if (typeof saveGame === 'function') saveGame(true);
+                        showToast('Chemin posé ! Oriente le suivant ou valide.');
+                        return;
+                    }
+                    wallSnapAnchor = null;
+                    lastPlacedWall = null;
+                    if (typeof saveGame === 'function') saveGame(true);
+                    showToast('Chemin de pierre posé !');
+                }
                 if (placementGhost) {
                     scene.remove(placementGhost);
                     placementGhost = null;
@@ -10905,9 +10914,7 @@
                         happyTimer = 0.9;
                         showToast('Petit flambeau planté ! (s\'allume la nuit)');
                     } else if (kind === 'stonepath') {
-                        spawnDefense('stonepath', placementPos.x, placementPos.z, placementRotY, true);
-                        happyTimer = 0.7;
-                        showToast('Chemin de pierre posé !');
+                        // déjà géré ci-dessus (fin de chaîne faute de pierre)
                     } else if (kind === 'warehouse') {
                         spawnDefense('warehouse', placementPos.x, placementPos.z, placementRotY, true);
                         happyTimer = 1.5;
@@ -10990,10 +10997,11 @@
                 btnPlaceRotL.addEventListener('click', e => {
                     e.stopPropagation();
                     placementRotY -= Math.PI / 6;
-                    if (isWallSegKind(placementKind) && wallSnapAnchor) {
+                    if (isChainSegKind(placementKind) && wallSnapAnchor) {
                         applyWallSnap();
                     } else if (placementGhost) {
                         placementGhost.rotation.y = placementRotY;
+                        if (placementKind === 'stonepath') conformStonePathToTerrain(placementGhost, placementPos.x, placementPos.z, placementRotY);
                     }
                     updatePlacementFeedback();
                 });
@@ -11003,10 +11011,11 @@
                 btnPlaceRotR.addEventListener('click', e => {
                     e.stopPropagation();
                     placementRotY += Math.PI / 6;
-                    if (isWallSegKind(placementKind) && wallSnapAnchor) {
+                    if (isChainSegKind(placementKind) && wallSnapAnchor) {
                         applyWallSnap();
                     } else if (placementGhost) {
                         placementGhost.rotation.y = placementRotY;
+                        if (placementKind === 'stonepath') conformStonePathToTerrain(placementGhost, placementPos.x, placementPos.z, placementRotY);
                     }
                     updatePlacementFeedback();
                 });
@@ -13205,7 +13214,7 @@
                 if (mag > 1) { inX /= mag; inZ /= mag; }
 
                 if (placementActive && placementGhost) {
-                    if (isWallSegKind(placementKind) && wallSnapAnchor) {
+                    if (isChainSegKind(placementKind) && wallSnapAnchor) {
                         if (mag > 0.08) {
                             const fwdX = -Math.sin(camState.yaw), fwdZ = -Math.cos(camState.yaw);
                             const rgtX = Math.cos(camState.yaw), rgtZ = -Math.sin(camState.yaw);
@@ -13218,8 +13227,8 @@
                         const fwdX = -Math.sin(camState.yaw), fwdZ = -Math.cos(camState.yaw);
                         const rgtX = Math.cos(camState.yaw), rgtZ = -Math.sin(camState.yaw);
                         const moveSpeed = 7.5;
-                        const baseX = (isWallSegKind(placementKind) && wallFreePos) ? wallFreePos.x : placementPos.x;
-                        const baseZ = (isWallSegKind(placementKind) && wallFreePos) ? wallFreePos.z : placementPos.z;
+                        const baseX = (isChainSegKind(placementKind) && wallFreePos) ? wallFreePos.x : placementPos.x;
+                        const baseZ = (isChainSegKind(placementKind) && wallFreePos) ? wallFreePos.z : placementPos.z;
                         let nx = baseX + (fwdX * (-inZ) + rgtX * inX) * moveSpeed * dt;
                         let nz = baseZ + (fwdZ * (-inZ) + rgtZ * inX) * moveSpeed * dt;
                         const distWorld = Math.hypot(nx, nz);
@@ -13237,7 +13246,7 @@
                                 nz = hit.sample.z + (nz - hit.sample.z) * s;
                             }
                         }
-                        if (isWallSegKind(placementKind)) {
+                        if (isChainSegKind(placementKind)) {
                             wallFreePos = { x: nx, z: nz };
                             const snap = findMagneticWallSnap(nx, nz, placementRotY, 2.45);
                             if (snap) {
@@ -13253,7 +13262,7 @@
                             placementPos.x = nx;
                             placementPos.z = nz;
                         }
-                    } else if (isWallSegKind(placementKind) && !wallSnapAnchor) {
+                    } else if (isChainSegKind(placementKind) && !wallSnapAnchor) {
                         const baseX = wallFreePos ? wallFreePos.x : placementPos.x;
                         const baseZ = wallFreePos ? wallFreePos.z : placementPos.z;
                         const snap = findMagneticWallSnap(baseX, baseZ, placementRotY, 2.45);
@@ -13273,6 +13282,9 @@
                         placementPos.z
                     );
                     placementGhost.rotation.y = placementRotY;
+                    if (placementKind === 'stonepath') {
+                        conformStonePathToTerrain(placementGhost, placementPos.x, placementPos.z, placementRotY);
+                    }
                     updatePlacementFeedback();
                     if (placementGhostRing) {
                         const pulse = 1 + Math.sin(elapsed * 5.0) * 0.04;

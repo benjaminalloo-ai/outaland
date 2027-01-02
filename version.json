@@ -1,5 +1,5 @@
 {
-  "version": "3.28.2",
-  "updatedAt": "2027-01-02T06:08:00Z",
-  "notes": "Les chemins de pierre sont désormais une texture plate peinte sur canvas (pas de volume 3D) qui épouse parfaitement le relief du terrain."
+  "version": "3.28.3",
+  "updatedAt": "2027-01-02T06:12:00Z",
+  "notes": "Les chemins de pierre sont en 3D, s'adaptent individuellement au relief (hauteur et pente de chaque dalle) et s'enchaînent/s'aimantent bout à bout comme les remparts."
 }
