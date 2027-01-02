@@ -1,5 +1,5 @@
 {
-  "version": "3.26.1",
-  "updatedAt": "2027-01-02T05:38:00Z",
-  "notes": "Sauvegarde et restauration des bâtiments de défense (remparts, portes doubles, tours, casernes, stock de marchandises et petits flambeaux) + sauvegarde continue (toutes les 5 s, à chaque construction/destruction et en quittant la page)."
+  "version": "3.26.2",
+  "updatedAt": "2027-01-02T05:43:00Z",
+  "notes": "Tous les bâtiments (tour en bois, caserne militaire, stock de marchandises) ont désormais un toit dans le style des cabanes (faîtage bois, chevrons et couches de feuilles vertes/olives)."
 }

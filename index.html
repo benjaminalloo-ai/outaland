@@ -7603,6 +7603,93 @@
                 const roofRedMat = makeToonMat(0xa8322a, 'ground');
                 const stoneMat = makeToonMat(0x8e959c, 'rock');
                 const goldMat = makeToonMat(0xd9a441, 'skin');
+                const cabinLeafMats = [
+                    makeToonMat(0x4c7c34, 'foliage'),
+                    makeToonMat(0x5e9140, 'foliage'),
+                    makeToonMat(0x6fa148, 'foliage'),
+                    makeToonMat(0x80943c, 'foliage')
+                ];
+
+                // Toit identique aux cabanes : poutre faîtière, chevrons en bois et couches de feuilles vertes/olives superposées
+                function addCabinStyleRoof(opts) {
+                    const baseY = opts.baseY;
+                    const ridgeLen = opts.ridgeLen;
+                    const halfSpan = opts.halfSpan;
+                    const pitch = opts.pitch || 0.62;
+                    const rows = opts.rows || 3;
+                    const cols = opts.cols || 5;
+                    const rafterCount = opts.rafterCount || 5;
+                    const scale = opts.scale || 1;
+                    const axis = opts.axis || 'z'; // 'z' = faîtage selon Z (comme les cabanes), 'x' = selon X (stock)
+
+                    const roofG = new THREE.Group();
+                    if (axis === 'x') roofG.rotation.y = Math.PI / 2;
+                    const ridgeY = baseY + Math.tan(pitch) * halfSpan;
+
+                    const ridge = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.09 * scale, 0.10 * scale, ridgeLen, 6),
+                        darkWoodMat
+                    );
+                    ridge.position.set(0, ridgeY, 0);
+                    ridge.rotation.x = Math.PI / 2;
+                    ridge.castShadow = true;
+                    addOutline(ridge, 0.035, true);
+                    roofG.add(ridge);
+
+                    const rafterLen = (halfSpan / Math.cos(pitch)) * 1.06;
+                    const rafterGeo = new THREE.CylinderGeometry(0.055 * scale, 0.068 * scale, rafterLen, 5);
+                    for (let i = 0; i < rafterCount; i++) {
+                        const t = rafterCount === 1 ? 0 : (i / (rafterCount - 1) - 0.5);
+                        const rz = t * (ridgeLen - 0.65 * scale);
+                        [-1, 1].forEach(side => {
+                            const raf = new THREE.Mesh(rafterGeo, logMat);
+                            raf.position.set(
+                                side * (halfSpan * 0.5),
+                                (baseY + ridgeY) * 0.5 - 0.06 * scale,
+                                rz
+                            );
+                            raf.rotation.z = side * (Math.PI / 2 - pitch);
+                            roofG.add(raf);
+                        });
+                    }
+
+                    const leafW = (halfSpan / rows) * 1.55;
+                    const leafD = (ridgeLen / cols) * 1.18;
+                    const leafH = 0.095 * scale;
+                    const leafClusterGeo = new THREE.BoxGeometry(leafW, leafH, leafD);
+                    for (let side = -1; side <= 1; side += 2) {
+                        for (let row = 0; row < rows; row++) {
+                            const frac = rows === 1 ? 0.5 : (row / (rows - 1));
+                            const distFrac = 0.16 + frac * 0.78;
+                            for (let col = 0; col < cols; col++) {
+                                const ct = cols === 1 ? 0 : (col / (cols - 1) - 0.5);
+                                const lx = side * halfSpan * distFrac;
+                                const ly = ridgeY - (ridgeY - baseY) * distFrac + 0.08 * scale + ((col + row) % 2) * 0.03 * scale;
+                                const lz = ct * (ridgeLen - leafD * 0.42) + (row % 2) * (0.08 * scale);
+                                const leaf = new THREE.Mesh(
+                                    leafClusterGeo,
+                                    cabinLeafMats[(row * cols + col + (side > 0 ? 2 : 0)) % cabinLeafMats.length]
+                                );
+                                leaf.position.set(lx, ly, lz);
+                                leaf.rotation.set(
+                                    ((col % 3) - 1) * 0.05,
+                                    ((row + col) % 3 - 1) * 0.09,
+                                    side * -pitch
+                                );
+                                leaf.scale.set(
+                                    0.95 + (col % 2) * 0.14,
+                                    0.82 + (row % 2) * 0.22,
+                                    0.98 + ((row + col) % 2) * 0.12
+                                );
+                                leaf.castShadow = true;
+                                leaf.receiveShadow = true;
+                                addOutline(leaf, 0.025, true);
+                                roofG.add(leaf);
+                            }
+                        }
+                    }
+                    g.add(roofG);
+                }
 
                 if (kind === 'wall') {
                     // Rempart en bois (palissade de 7 rondins pointus + 2 traverses)
@@ -7627,7 +7714,7 @@
                         g.add(beam);
                     });
                 } else if (kind === 'watchtower') {
-                    // Tour de guet en bois (4 piliers, plateforme, parapet, toit)
+                    // Tour de guet en bois (4 piliers, plateforme, parapet, toit style cabane)
                     [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]].forEach(([px, pz]) => {
                         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 5.4, 7), darkWoodMat);
                         leg.position.set(px, 2.7, pz);
@@ -7655,12 +7742,17 @@
                         p.position.set(px, 6.2, pz);
                         g.add(p);
                     });
-                    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.55, 1.75, 4), darkWoodMat);
-                    roof.position.y = 7.9;
-                    roof.rotation.y = Math.PI / 4;
-                    roof.castShadow = true;
-                    addOutline(roof, 0.04, true);
-                    g.add(roof);
+                    addCabinStyleRoof({
+                        baseY: 6.95,
+                        ridgeLen: 3.65,
+                        halfSpan: 1.95,
+                        pitch: 0.62,
+                        rows: 3,
+                        cols: 4,
+                        rafterCount: 4,
+                        scale: 0.85,
+                        axis: 'z'
+                    });
                     // Traverses basses
                     [1.6, 3.2].forEach(hy => {
                         const b1 = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.22, 0.18), logMat);
@@ -7671,7 +7763,7 @@
                         g.add(b2);
                     });
                 } else if (kind === 'barracks') {
-                    // Caserne militaire (base pierre, murs bois, toit rouge, porte, bouclier doré, bannière)
+                    // Caserne militaire (base pierre, murs bois, toit style cabane, porte, bouclier doré, bannière)
                     const base = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.55, 4.6), stoneMat);
                     base.position.y = 0.27;
                     base.receiveShadow = true;
@@ -7687,13 +7779,17 @@
                     const door = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.95, 0.22), darkWoodMat);
                     door.position.set(0, 1.48, 2.08);
                     g.add(door);
-                    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.95, 2.1, 4), roofRedMat);
-                    roof.position.y = 4.35;
-                    roof.rotation.y = Math.PI / 4;
-                    roof.scale.set(1.06, 1.0, 0.94);
-                    roof.castShadow = true;
-                    addOutline(roof, 0.04, true);
-                    g.add(roof);
+                    addCabinStyleRoof({
+                        baseY: 3.15,
+                        ridgeLen: 5.25,
+                        halfSpan: 2.95,
+                        pitch: 0.62,
+                        rows: 3,
+                        cols: 5,
+                        rafterCount: 6,
+                        scale: 1.15,
+                        axis: 'z'
+                    });
                     // Bouclier doré au-dessus de l'entrée
                     const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.42, 0.14, 8), goldMat);
                     shield.rotation.x = Math.PI / 2;
@@ -7708,8 +7804,7 @@
                     banner.position.set(2.45, 3.25, 2.32);
                     g.add(banner);
                 } else if (kind === 'warehouse') {
-                    // Stock de marchandises : 2× plus grand que les cabanes (~9.6 × 9.6 m), SANS sol, toit en branches & feuilles + corde tressée
-                    const leafRoofMat = makeToonMat(0x5b823c, 'foliage');
+                    // Stock de marchandises : 2× plus grand que les cabanes (~9.6 × 9.6 m), SANS sol, toit style cabane + corde tressée
                     const ropeMat = makeToonMat(0xd4b16a, 'ground');
                     const hw = 4.6;
                     const hd = 4.4;
@@ -7745,23 +7840,17 @@
                         g.add(cross);
                     });
 
-                    // Deux pans de toit incliné en feuilles/branches (ouvert au faîtage et sur les côtés)
-                    [-1, 1].forEach(side => {
-                        const roofPanel = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 1.4, 0.36, 5.55), leafRoofMat);
-                        roofPanel.position.set(0, postH + 1.25, side * 2.38);
-                        roofPanel.rotation.x = side * 0.42;
-                        roofPanel.castShadow = true;
-                        roofPanel.receiveShadow = true;
-                        addOutline(roofPanel, 0.04, true);
-                        g.add(roofPanel);
+                    addCabinStyleRoof({
+                        baseY: postH + 0.02,
+                        ridgeLen: hw * 2 + 1.8,
+                        halfSpan: hd + 0.95,
+                        pitch: 0.45,
+                        rows: 4,
+                        cols: 7,
+                        rafterCount: 7,
+                        scale: 1.65,
+                        axis: 'x'
                     });
-                    // Poutre faîtière en bois
-                    const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, hw * 2 + 1.6, 8), darkWoodMat);
-                    ridge.rotation.z = Math.PI / 2;
-                    ridge.position.set(0, postH + 2.35, 0);
-                    ridge.castShadow = true;
-                    addOutline(ridge, 0.04, true);
-                    g.add(ridge);
 
                     // Corde tressée faisant le tour sous le toit
                     [
