@@ -1,5 +1,5 @@
 {
-  "version": "3.26.2",
-  "updatedAt": "2027-01-02T05:43:00Z",
-  "notes": "Tous les bâtiments (tour en bois, caserne militaire, stock de marchandises) ont désormais un toit dans le style des cabanes (faîtage bois, chevrons et couches de feuilles vertes/olives)."
+  "version": "3.27.0",
+  "updatedAt": "2027-01-02T05:49:00Z",
+  "notes": "Ajout de la cabane du sylviculteur dans l'onglet Maisons : un sylviculteur autonome fait repousser les arbres coupés et replante de jeunes pousses qui grandissent progressivement."
 }
