@@ -1,5 +1,5 @@
 {
-  "version": "3.24.0",
-  "updatedAt": "2027-01-02T05:12:00Z",
-  "notes": "Nouvelle rubrique Défense dans Fabriquer : remparts en bois, tours en bois et caserne militaire permettant de former des guerriers autonomes qui défendent le village contre les carnivores."
+  "version": "3.25.0",
+  "updatedAt": "2027-01-02T05:13:30Z",
+  "notes": "Ajout du stock de marchandises dans Maisons : bâtiment ouvert 2× plus grand que les cabanes, sans sol, où les tas de bois et de pierre grandissent à mesure que les villageois y déposent leurs ressources."
 }

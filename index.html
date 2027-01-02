@@ -1263,6 +1263,20 @@
                             <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>10</span>
                         </div>
                     </button>
+                    <!-- Stock de marchandises : 18 bois + 8 pierres (hangar ouvert 2× plus grand sans sol) -->
+                    <button id="craft-warehouse" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Construire un stock de marchandises">
+                        <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                            <polygon points="12,3 1.5,10 22.5,10" fill="#5e8740" stroke="#2A1E1A" stroke-width="1.6" stroke-linejoin="round"/>
+                            <path d="M3.5 10V20M20.5 10V20" stroke="#8a5230" stroke-width="2.6" stroke-linecap="round"/>
+                            <rect x="5.2" y="16.5" width="5.8" height="3.2" rx="1" fill="#c98b52" stroke="#2A1E1A" stroke-width="1.3"/>
+                            <rect x="6.4" y="13.5" width="4.4" height="3" rx="0.9" fill="#b3743e" stroke="#2A1E1A" stroke-width="1.3"/>
+                            <path d="M13 19.5L14 15.5L17.5 14L19.5 16.5L19 19.5H13Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.3" stroke-linejoin="round"/>
+                        </svg>
+                        <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>18</span>
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>8</span>
+                        </div>
+                    </button>
                 </div>
 
                 <!-- Section Défense (remparts en bois, tours en bois, caserne militaire) -->
@@ -7512,11 +7526,36 @@
             const craftWallBtn = document.getElementById('craft-wall');
             const craftWatchtowerBtn = document.getElementById('craft-watchtower');
             const craftBarracksBtn = document.getElementById('craft-barracks');
+            const craftWarehouseBtn = document.getElementById('craft-warehouse');
             const campfires = [];
             const cabins = [];
             const lumberjacks = [];
             const defenses = [];
             let nearbyBarracks = null;
+
+            function updateWarehouseVisuals(wh) {
+                if (!wh || wh.kind !== 'warehouse') return;
+                const wShow = Math.min(wh.woodMeshes ? wh.woodMeshes.length : 0, Math.floor(wh.woodStored || 0));
+                const sShow = Math.min(wh.stoneMeshes ? wh.stoneMeshes.length : 0, Math.floor(wh.stoneStored || 0));
+                if (wh.woodMeshes) {
+                    for (let i = 0; i < wh.woodMeshes.length; i++) wh.woodMeshes[i].visible = i < wShow;
+                }
+                if (wh.stoneMeshes) {
+                    for (let i = 0; i < wh.stoneMeshes.length; i++) wh.stoneMeshes[i].visible = i < sShow;
+                }
+            }
+
+            function findNearestWarehouse(x, z) {
+                let best = null;
+                let bestD = Infinity;
+                for (let i = 0; i < defenses.length; i++) {
+                    const df = defenses[i];
+                    if (df.kind !== 'warehouse' || df.buildProgress < 1) continue;
+                    const d = Math.hypot(df.x - x, df.z - z);
+                    if (d < bestD) { bestD = d; best = df; }
+                }
+                return best;
+            }
             const barracksPopup = document.getElementById('barracks-popup');
             const btnTrainWarrior = document.getElementById('btn-train-warrior');
 
@@ -7600,7 +7639,7 @@
                         b2.position.set(0, hy, -1.1);
                         g.add(b2);
                     });
-                } else {
+                } else if (kind === 'barracks') {
                     // Caserne militaire (base pierre, murs bois, toit rouge, porte, bouclier doré, bannière)
                     const base = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.55, 4.6), stoneMat);
                     base.position.y = 0.27;
@@ -7637,6 +7676,122 @@
                     const banner = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.72), roofRedMat);
                     banner.position.set(2.45, 3.25, 2.32);
                     g.add(banner);
+                } else if (kind === 'warehouse') {
+                    // Stock de marchandises : 2× plus grand que les cabanes (~9.6 × 9.6 m), SANS sol, toit en branches & feuilles + corde tressée
+                    const leafRoofMat = makeToonMat(0x5b823c, 'foliage');
+                    const ropeMat = makeToonMat(0xd4b16a, 'ground');
+                    const hw = 4.6;
+                    const hd = 4.4;
+                    const postH = 4.3;
+
+                    // 6 poteaux porteurs (coins + milieux latéraux) — aucun mur plein, aucun sol
+                    const postCoords = [
+                        [-hw, -hd], [0, -hd], [hw, -hd],
+                        [-hw, hd], [0, hd], [hw, hd]
+                    ];
+                    postCoords.forEach(([px, pz]) => {
+                        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, postH, 8), darkWoodMat);
+                        post.position.set(px, postH * 0.5, pz);
+                        post.castShadow = true;
+                        post.receiveShadow = true;
+                        addOutline(post, 0.04, true);
+                        g.add(post);
+                    });
+
+                    // Poutres horizontales (sablières + entraits)
+                    [-hd, hd].forEach(pz => {
+                        const beam = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.8, 0.34, 0.36), logMat);
+                        beam.position.set(0, postH, pz);
+                        beam.castShadow = true;
+                        addOutline(beam, 0.04, true);
+                        g.add(beam);
+                    });
+                    [-hw, 0, hw].forEach(px => {
+                        const cross = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.30, hd * 2 + 0.6), darkWoodMat);
+                        cross.position.set(px, postH + 0.05, 0);
+                        cross.castShadow = true;
+                        addOutline(cross, 0.04, true);
+                        g.add(cross);
+                    });
+
+                    // Deux pans de toit incliné en feuilles/branches (ouvert au faîtage et sur les côtés)
+                    [-1, 1].forEach(side => {
+                        const roofPanel = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 1.4, 0.36, 5.55), leafRoofMat);
+                        roofPanel.position.set(0, postH + 1.25, side * 2.38);
+                        roofPanel.rotation.x = side * 0.42;
+                        roofPanel.castShadow = true;
+                        roofPanel.receiveShadow = true;
+                        addOutline(roofPanel, 0.04, true);
+                        g.add(roofPanel);
+                    });
+                    // Poutre faîtière en bois
+                    const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, hw * 2 + 1.6, 8), darkWoodMat);
+                    ridge.rotation.z = Math.PI / 2;
+                    ridge.position.set(0, postH + 2.35, 0);
+                    ridge.castShadow = true;
+                    addOutline(ridge, 0.04, true);
+                    g.add(ridge);
+
+                    // Corde tressée faisant le tour sous le toit
+                    [
+                        [0, postH - 0.12, hd + 0.22, hw * 2 + 0.4, 0.16, 0.16],
+                        [0, postH - 0.12, -hd - 0.22, hw * 2 + 0.4, 0.16, 0.16],
+                        [hw + 0.22, postH - 0.12, 0, 0.16, 0.16, hd * 2 + 0.4],
+                        [-hw - 0.22, postH - 0.12, 0, 0.16, 0.16, hd * 2 + 0.4]
+                    ].forEach(([rx, ry, rz, rw, rh, rd]) => {
+                        const rope = new THREE.Mesh(new THREE.BoxGeometry(rw, rh, rd), ropeMat);
+                        rope.position.set(rx, ry, rz);
+                        g.add(rope);
+                    });
+
+                    // Tas de bois dynamique (à gauche, directement posé au sol)
+                    const woodMeshes = [];
+                    const logGeo = new THREE.CylinderGeometry(0.24, 0.24, 2.2, 7);
+                    logGeo.rotateZ(Math.PI / 2);
+                    for (let layer = 0; layer < 4; layer++) {
+                        for (let col = 0; col < 3; col++) {
+                            for (let row = 0; row < 2; row++) {
+                                const lm = new THREE.Mesh(logGeo, (layer + col) % 2 === 0 ? logMat : darkWoodMat);
+                                lm.position.set(-2.35 + row * 0.25 + (layer % 2) * 0.1, 0.24 + layer * 0.42, -1.6 + col * 1.15);
+                                lm.position.z = -1.6 + col * 1.55;
+                                lm.position.x = -2.2 + (row === 0 ? -0.5 : 0.5) * 0.9;
+                                lm.rotation.y = (layer % 2) * 0.08 + (col - 1) * 0.05;
+                                lm.castShadow = true;
+                                lm.receiveShadow = true;
+                                lm.visible = false;
+                                addOutline(lm, 0.035, true);
+                                g.add(lm);
+                                woodMeshes.push(lm);
+                            }
+                        }
+                    }
+
+                    // Tas de pierres dynamique (à droite, directement posé au sol)
+                    const stoneMeshes = [];
+                    const rockGeo = new THREE.DodecahedronGeometry(0.46, 0);
+                    for (let layer = 0; layer < 4; layer++) {
+                        for (let col = 0; col < 3; col++) {
+                            for (let row = 0; row < 2; row++) {
+                                const rm = new THREE.Mesh(rockGeo, stoneMat);
+                                rm.position.set(
+                                    1.85 + row * 1.05 + (layer % 2) * 0.18,
+                                    0.36 + layer * 0.54,
+                                    -1.5 + col * 1.45 + (layer % 2) * 0.14
+                                );
+                                rm.scale.set(1.0 + (col % 2) * 0.18, 0.82, 0.95 + (row % 2) * 0.15);
+                                rm.rotation.set(layer * 0.4, col * 1.1, row * 0.7);
+                                rm.castShadow = true;
+                                rm.receiveShadow = true;
+                                rm.visible = false;
+                                addOutline(rm, 0.035, true);
+                                g.add(rm);
+                                stoneMeshes.push(rm);
+                            }
+                        }
+                    }
+
+                    g.userData.woodMeshes = woodMeshes;
+                    g.userData.stoneMeshes = stoneMeshes;
                 }
                 return g;
             }
@@ -7652,7 +7807,7 @@
                         child.material.opacity = 0.62;
                     }
                 });
-                const ringR = kind === 'barracks' ? 3.2 : (kind === 'watchtower' ? 2.1 : 2.3);
+                const ringR = kind === 'warehouse' ? 5.6 : (kind === 'barracks' ? 3.2 : (kind === 'watchtower' ? 2.1 : 2.3));
                 const ringGeo = new THREE.RingGeometry(ringR - 0.16, ringR, 36);
                 ringGeo.rotateX(-Math.PI / 2);
                 const ringMat = new THREE.MeshBasicMaterial({ color: 0xF4C44E, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
@@ -7683,6 +7838,14 @@
                     const col = { x, z, r: 1.55 };
                     colliders.push(col);
                     cols.push(col);
+                } else if (kind === 'warehouse') {
+                    // Seuls les 6 poteaux sont solides : on voit et on passe librement sous le toit
+                    const c = Math.cos(rotY || 0), s = Math.sin(rotY || 0);
+                    [[-4.6, -4.4], [0, -4.4], [4.6, -4.4], [-4.6, 4.4], [0, 4.4], [4.6, 4.4]].forEach(([lx, lz]) => {
+                        const col = { x: x + lx * c + lz * s, z: z - lx * s + lz * c, r: 0.45 };
+                        colliders.push(col);
+                        cols.push(col);
+                    });
                 } else {
                     const col = { x, z, r: 2.65 };
                     colliders.push(col);
@@ -7695,8 +7858,12 @@
                     x, y, z,
                     rotY: rotY || 0,
                     colliders: cols,
+                    woodMeshes: group.userData.woodMeshes || null,
+                    stoneMeshes: group.userData.stoneMeshes || null,
+                    woodStored: 0,
+                    stoneStored: 0,
                     buildProgress: animateBuild ? 0 : 1,
-                    buildDuration: kind === 'wall' ? 1.4 : (kind === 'watchtower' ? 2.2 : 2.8)
+                    buildDuration: kind === 'warehouse' ? 3.2 : (kind === 'wall' ? 1.4 : (kind === 'watchtower' ? 2.2 : 2.8))
                 };
                 defenses.push(defObj);
                 return defObj;
@@ -8404,8 +8571,13 @@
                     const home = lj.homeCabin;
                     const homeCos = home ? Math.cos(home.rotY) : 1;
                     const homeSin = home ? Math.sin(home.rotY) : 0;
-                    const dropX = home ? (home.x - 1.65 * homeCos + 3.65 * homeSin) : lj.x;
-                    const dropZ = home ? (home.z + 1.65 * homeSin + 3.65 * homeCos) : lj.z;
+                    const nearWh = findNearestWarehouse(lj.x, lj.z);
+                    const dropX = nearWh
+                        ? (nearWh.x + (lj.role === 'stonecutter' ? 1.8 : -1.8))
+                        : (home ? (home.x - 1.65 * homeCos + 3.65 * homeSin) : lj.x);
+                    const dropZ = nearWh
+                        ? (nearWh.z + 2.8)
+                        : (home ? (home.z + 1.65 * homeSin + 3.65 * homeCos) : lj.z);
 
                     // Transitions jour / nuit
                     if (isNight && home && lj.state !== 'going_to_sleep' && lj.state !== 'sleeping') {
@@ -8646,7 +8818,12 @@
                         const dx = dropX - lj.x;
                         const dz = dropZ - lj.z;
                         const d = Math.hypot(dx, dz);
-                        if (d < 1.0) {
+                        if (d < 1.35) {
+                            if (nearWh) {
+                                if (lj.role === 'stonecutter') nearWh.stoneStored = (nearWh.stoneStored || 0) + 1;
+                                else nearWh.woodStored = (nearWh.woodStored || 0) + 1;
+                                updateWarehouseVisuals(nearWh);
+                            }
                             spawnDust(dropX, getHeight(dropX, dropZ) + 0.35, dropZ, 0.85);
                             if (pd < 18) playWoodPickupSound();
                             lj.state = 'idle';
@@ -9668,7 +9845,7 @@
                 if (placementActive) return;
                 placementKind = kind || 'campfire';
                 const isCabinKind = placementKind === 'cabin' || placementKind === 'lumberjack' || placementKind === 'stonecutter';
-                const isDefenseKind = placementKind === 'wall' || placementKind === 'watchtower' || placementKind === 'barracks';
+                const isDefenseKind = placementKind === 'wall' || placementKind === 'watchtower' || placementKind === 'barracks' || placementKind === 'warehouse';
 
                 if (!DEV_UNLIMITED_RESOURCES) {
                     if (placementKind === 'campfire') {
@@ -9690,6 +9867,9 @@
                     } else if (placementKind === 'barracks') {
                         woodCount -= 14;
                         stoneCount -= 8;
+                    } else if (placementKind === 'warehouse') {
+                        woodCount -= 18;
+                        stoneCount -= 8;
                     }
                     updateInventoryUI();
                 }
@@ -9710,14 +9890,14 @@
                     targetYaw: camState.targetYaw
                 };
                 if (isCabinKind || isDefenseKind) {
-                    camState.targetDistance = Math.max(21.5, savedCam.targetDistance + 11);
+                    camState.targetDistance = Math.max(placementKind === 'warehouse' ? 27.5 : 21.5, savedCam.targetDistance + 11);
                     camState.targetPitch = 0.56;
                 } else {
                     camState.targetDistance = Math.max(17.5, savedCam.targetDistance + 8);
                     camState.targetPitch = 0.62;
                 }
 
-                const spawnDist = (isCabinKind || isDefenseKind) ? 6.5 : 3.5;
+                const spawnDist = placementKind === 'warehouse' ? 9.5 : ((isCabinKind || isDefenseKind) ? 6.5 : 3.5);
                 let px = player.x + Math.sin(player.rotY) * spawnDist;
                 let pz = player.z + Math.cos(player.rotY) * spawnDist;
                 const dWorld = Math.hypot(px, pz);
@@ -9737,7 +9917,7 @@
                 }
                 placementPos.x = px;
                 placementPos.z = pz;
-                // Pour la cabane / caserne, la façade (+Z) fait face au joueur
+                // Pour la cabane / caserne / stock, la façade (+Z) fait face au joueur
                 placementRotY = (isCabinKind || isDefenseKind) ? (player.rotY + Math.PI) : player.rotY;
 
                 placementGhost = isDefenseKind
@@ -9755,17 +9935,19 @@
                 placementActive = true;
                 updatePlacementFeedback();
                 showToast(
-                    placementKind === 'barracks'
-                        ? 'Place la caserne militaire'
-                        : (placementKind === 'watchtower'
-                            ? 'Place la tour en bois'
-                            : (placementKind === 'wall'
-                                ? 'Place le rempart en bois'
-                                : (placementKind === 'stonecutter'
-                                    ? 'Place la cabane du tailleur de pierre'
-                                    : (placementKind === 'lumberjack'
-                                        ? 'Place la cabane du bûcheron'
-                                        : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp')))))
+                    placementKind === 'warehouse'
+                        ? 'Place le stock de marchandises'
+                        : (placementKind === 'barracks'
+                            ? 'Place la caserne militaire'
+                            : (placementKind === 'watchtower'
+                                ? 'Place la tour en bois'
+                                : (placementKind === 'wall'
+                                    ? 'Place le rempart en bois'
+                                    : (placementKind === 'stonecutter'
+                                        ? 'Place la cabane du tailleur de pierre'
+                                        : (placementKind === 'lumberjack'
+                                            ? 'Place la cabane du bûcheron'
+                                            : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp'))))))
                 );
             }
 
@@ -9866,7 +10048,11 @@
                 }
 
                 if (confirmed) {
-                    if (kind === 'barracks') {
+                    if (kind === 'warehouse') {
+                        spawnDefense('warehouse', placementPos.x, placementPos.z, placementRotY, true);
+                        happyTimer = 1.5;
+                        showToast('Construction du stock de marchandises…');
+                    } else if (kind === 'barracks') {
                         spawnDefense('barracks', placementPos.x, placementPos.z, placementRotY, true);
                         happyTimer = 1.4;
                         showToast('Construction de la caserne militaire…');
@@ -9900,7 +10086,9 @@
                         showToast('Construction du feu de camp…');
                     }
                 } else if (!skipRefund && !DEV_UNLIMITED_RESOURCES) {
-                    if (kind === 'barracks') {
+                    if (kind === 'warehouse') {
+                        woodCount += 18; stoneCount += 8;
+                    } else if (kind === 'barracks') {
                         woodCount += 14; stoneCount += 8;
                     } else if (kind === 'watchtower') {
                         woodCount += 10; stoneCount += 4;
@@ -10274,6 +10462,7 @@
                 const canWall = DEV_UNLIMITED_RESOURCES || woodCount >= 6;
                 const canWatchtower = DEV_UNLIMITED_RESOURCES || (woodCount >= 10 && stoneCount >= 4);
                 const canBarracks = DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 8);
+                const canWarehouse = DEV_UNLIMITED_RESOURCES || (woodCount >= 18 && stoneCount >= 8);
                 const applyState = (btn, can, owned) => {
                     if (!btn) return;
                     btn.disabled = !can;
@@ -10294,6 +10483,7 @@
                 applyState(craftWallBtn, canWall, false);
                 applyState(craftWatchtowerBtn, canWatchtower, false);
                 applyState(craftBarracksBtn, canBarracks, false);
+                applyState(craftWarehouseBtn, canWarehouse, false);
             }
 
             function updateInventoryUI() {
@@ -10430,6 +10620,9 @@
                 } else if (kind === 'barracks' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 8))) {
                     enterPlacementMode('barracks');
                     return;
+                } else if (kind === 'warehouse' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 18 && stoneCount >= 8))) {
+                    enterPlacementMode('warehouse');
+                    return;
                 } else {
                     return;
                 }
@@ -10451,6 +10644,7 @@
             if (craftWallBtn) craftWallBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('wall'); });
             if (craftWatchtowerBtn) craftWatchtowerBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('watchtower'); });
             if (craftBarracksBtn) craftBarracksBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('barracks'); });
+            if (craftWarehouseBtn) craftWarehouseBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('warehouse'); });
             if (btnTrainWarrior) {
                 btnTrainWarrior.addEventListener('pointerdown', e => e.stopPropagation());
                 btnTrainWarrior.addEventListener('click', e => {
@@ -10554,7 +10748,8 @@
                 'craft-stonecutter': 'Cabane du tailleur de pierre',
                 'craft-wall': 'Rempart en bois',
                 'craft-watchtower': 'Tour en bois',
-                'craft-barracks': 'Caserne militaire'
+                'craft-barracks': 'Caserne militaire',
+                'craft-warehouse': 'Stock de marchandises'
             };
             document.querySelectorAll('#inventory-panel > div[aria-label]').forEach(el => {
                 const lbl = el.getAttribute('aria-label');
@@ -16274,7 +16469,8 @@
                             df.group.scale.set(1, Math.max(0.08, ease), 1);
                             if (df.buildProgress >= 1) {
                                 df.group.scale.set(1, 1, 1);
-                                if (df.kind === 'barracks') showToast('Caserne construite ! Approche-toi pour former des guerriers.');
+                                if (df.kind === 'warehouse') showToast('Stock de marchandises construit ! Les villageois y déposeront le bois et la pierre.');
+                                else if (df.kind === 'barracks') showToast('Caserne construite ! Approche-toi pour former des guerriers.');
                                 else if (df.kind === 'watchtower') showToast('Tour en bois construite !');
                                 else showToast('Rempart en bois construit !');
                             }
