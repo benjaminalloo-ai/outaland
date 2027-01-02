@@ -965,15 +965,37 @@
 
     <!-- HUD flottant cartoon -->
     <div id="hud" class="fixed inset-0 z-20 pointer-events-none opacity-0 transition-opacity duration-500">
-        <!-- Barre de points de vie (PV) du joueur (en haut à gauche, au-dessus de l'inventaire) -->
-        <div id="player-hp-wrap" class="fixed top-4 left-5 z-30 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#2A1E1A]/85 border-[3px] border-[#DFC48C]/90 shadow-md pointer-events-none backdrop-blur-sm">
+        <!-- Barre de points de vie (PV) et de faim du joueur (en haut à gauche, au-dessus de l'inventaire) -->
+        <div id="player-hp-wrap" class="fixed top-4 left-5 z-30 flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#2A1E1A]/85 border-[3px] border-[#DFC48C]/90 shadow-md pointer-events-none backdrop-blur-sm">
             <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="#e63946" stroke="#fff7e6" stroke-width="1.8" aria-hidden="true">
                 <path d="M12 21s-7-4.35-9.5-8.5C.5 9 2.5 5 6.5 5c2.2 0 4 1.2 5.5 3 1.5-1.8 3.3-3 5.5-3 4 0 6 4 4 7.5C19 16.65 12 21 12 21z"/>
             </svg>
-            <div class="w-24 sm:w-32 h-3 rounded-full bg-[#1a1210] border-[1.5px] border-[#DFC48C]/50 overflow-hidden">
+            <div class="w-20 sm:w-28 h-3 rounded-full bg-[#1a1210] border-[1.5px] border-[#DFC48C]/50 overflow-hidden">
                 <div id="player-hp-fill" class="h-full rounded-full bg-[#e63946] transition-all duration-200" style="width:100%;"></div>
             </div>
             <span id="player-hp-text" class="font-cartoon text-xs sm:text-sm font-bold text-[#fff7e6] tabular-nums leading-none">100</span>
+            <span class="w-[1.5px] h-4 bg-[#DFC48C]/40" aria-hidden="true"></span>
+            <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 6.5C12 4.5 13.5 3 15.5 2.5" stroke="#DFC48C" stroke-width="2" stroke-linecap="round"/>
+                <path d="M12 7.2C9.2 5.8 5.2 7.4 5.2 12.2C5.2 16.8 8.3 20.5 10.8 20.5C11.5 20.5 11.8 20.1 12 20.1C12.2 20.1 12.5 20.5 13.2 20.5C15.7 20.5 18.8 16.8 18.8 12.2C18.8 7.4 14.8 5.8 12 7.2Z" fill="#f59e0b" stroke="#fff7e6" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <div class="w-16 sm:w-24 h-3 rounded-full bg-[#1a1210] border-[1.5px] border-[#DFC48C]/50 overflow-hidden">
+                <div id="player-hunger-fill" class="h-full rounded-full bg-[#f59e0b] transition-all duration-200" style="width:100%;"></div>
+            </div>
+            <span id="player-hunger-text" class="font-cartoon text-xs sm:text-sm font-bold text-[#fff7e6] tabular-nums leading-none">100</span>
+        </div>
+
+        <!-- Bulle BD du personnage quand il a faim -->
+        <div id="player-hunger-bubble" class="hidden fixed z-30 pointer-events-none" style="transform: translate(-50%, -100%);">
+            <div class="bg-[#fff8e7] text-[#2A1E1A] border-[3px] border-[#2A1E1A] rounded-full shadow-[0_4px_0_#2A1E1A] px-4 py-1.5 font-cartoon text-base sm:text-lg font-bold whitespace-nowrap">
+                <span id="player-hunger-bubble-text">J'ai faim…</span>
+            </div>
+            <div class="mx-auto mt-1 w-2.5 h-2.5 rounded-full bg-[#fff8e7] border-[2px] border-[#2A1E1A]"></div>
+        </div>
+
+        <!-- Bandeau d'évanouissement avec compte à rebours -->
+        <div id="faint-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-40 px-5 py-2.5 rounded-full bg-[#2A1E1A]/90 text-[#fff6e6] border-[3px] border-[#e63946] shadow-[0_5px_0_rgba(42,30,26,0.65)] font-cartoon text-lg sm:text-2xl font-bold pointer-events-none whitespace-nowrap">
+            Évanoui… réveil dans <span id="faint-countdown">30</span> s
         </div>
 
         <!-- Inventaire des matériaux (boîte en bois ×2 en haut à gauche) -->
@@ -9613,6 +9635,23 @@
             let nearbyCabin = null;
             let isSleepingOnBed = false;
             let sleepProgress = 0;
+            let isFainted = false;
+            let faintTimer = 0;
+            let faintProgress = 0;
+            let hungerBubbleTimer = 9.0;
+            let hungerBubbleShowTimer = 0;
+            let hungerBubbleText = "J'ai faim…";
+            const HUNGER_LINES = [
+                "J'ai faim…",
+                "Mon ventre gargouille !",
+                "Un fruit ou du poisson…",
+                "J'ai besoin de manger !"
+            ];
+            const STARVE_LINES = [
+                "J'ai vraiment trop faim…",
+                "Je vais m'évanouir…",
+                "Vite, donne-moi à manger !"
+            ];
 
             function cabinLocalToWorld(cb, lx, lz) {
                 const c = Math.cos(cb.rotY), s = Math.sin(cb.rotY);
@@ -10104,7 +10143,19 @@
                 'craft-stonecutter': 'Cabane du tailleur de pierre'
             };
             document.querySelectorAll('#inventory-panel > div[aria-label]').forEach(el => {
-                bindLongPressLabel(el, el.getAttribute('aria-label'));
+                const lbl = el.getAttribute('aria-label');
+                bindLongPressLabel(el, lbl);
+                const foodMap = { 'Fruits': 'fruit', 'Baies': 'berry', 'Poissons': 'fish' };
+                const fk = foodMap[lbl];
+                if (fk) {
+                    el.style.cursor = 'pointer';
+                    el.title = 'Toucher pour manger';
+                    el.addEventListener('pointerdown', e => e.stopPropagation());
+                    el.addEventListener('click', e => {
+                        e.stopPropagation();
+                        if (typeof eatFood === 'function') eatFood(fk);
+                    });
+                }
             });
             Object.keys(CRAFT_LABELS_FR).forEach(id => {
                 const el = document.getElementById(id);
@@ -10125,6 +10176,17 @@
                 nearbyCabin = null;
                 isSleepingOnBed = false;
                 sleepProgress = 0;
+                isFainted = false;
+                faintTimer = 0;
+                faintProgress = 0;
+                player.hunger = 100;
+                hungerBubbleShowTimer = 0;
+                hungerBubbleTimer = 9.0;
+                if (typeof updatePlayerHungerUI === 'function') updatePlayerHungerUI();
+                const fbEl = document.getElementById('faint-banner');
+                if (fbEl) fbEl.classList.add('hidden');
+                const hbEl = document.getElementById('player-hunger-bubble');
+                if (hbEl) hbEl.classList.add('hidden');
                 if (cabinPopup) cabinPopup.classList.add('hidden');
                 const npcBub = document.getElementById('npc-bubble');
                 if (npcBub) npcBub.classList.add('hidden');
@@ -11678,6 +11740,11 @@
                 if (isSitting && (mag > 0.25 || keys.jump || !player.grounded)) {
                     isSitting = false;
                 }
+                if (isFainted) {
+                    inX = 0;
+                    inZ = 0;
+                    keys.jump = false;
+                }
                 if (isSitting && sitTargetFire) {
                     const fx = sitTargetFire.group.position.x;
                     const fz = sitTargetFire.group.position.z;
@@ -12567,10 +12634,68 @@
                     if (sleepBubbleEl) sleepBubbleEl.classList.add('hidden');
                 }
 
+                // Animation d'évanouissement : le personnage est par terre sur le dos, les yeux fermés
+                const faintTarget = isFainted ? 1 : 0;
+                faintProgress += (faintTarget - faintProgress) * Math.min(1, dt * 4.2);
+                if (faintProgress < 0.005 && !isFainted) {
+                    faintProgress = 0;
+                    if (sleepProgress <= 0.005) playerBody.rotation.x = 0;
+                }
+                if (faintProgress > 0.005 && sleepProgress <= 0.005) {
+                    const f = faintProgress * faintProgress * (3 - 2 * faintProgress);
+                    const fBreath = Math.sin(elapsed * 1.4) * 0.015 * f;
+                    playerBody.rotation.set(-f * (Math.PI * 0.5), 0, 0);
+                    playerBody.position.y = f * 0.30 + fBreath;
+                    torsoPivot.rotation.x = fBreath * 0.5;
+                    torsoPivot.rotation.y = 0;
+                    torsoPivot.rotation.z = 0;
+                    // Bras détendus le long du corps
+                    leftArm.shoulder.rotation.x = -f * 0.12;
+                    rightArm.shoulder.rotation.x = -f * 0.12;
+                    leftArm.shoulder.rotation.z = f * 0.42;
+                    rightArm.shoulder.rotation.z = -f * 0.42;
+                    leftArm.elbow.rotation.x = -f * 0.18;
+                    rightArm.elbow.rotation.x = -f * 0.18;
+                    // Jambes légèrement écartées au sol
+                    leftLeg.hip.rotation.x = 0;
+                    rightLeg.hip.rotation.x = 0;
+                    leftLeg.hip.rotation.z = f * 0.10;
+                    rightLeg.hip.rotation.z = -f * 0.10;
+                    leftLeg.knee.rotation.x = f * 0.10;
+                    rightLeg.knee.rotation.x = f * 0.10;
+                    // Paupières fermées
+                    eyelidMeshes.forEach(lid => {
+                        lid.scale.y = 0.01 + Math.max(blinkAmount, f) * 1.28;
+                        lid.visible = true;
+                    });
+                }
+
+                // Projection de la bulle BD quand le personnage dit qu'il a faim
+                const hungerBubbleEl = document.getElementById('player-hunger-bubble');
+                if (hungerBubbleEl) {
+                    if (hungerBubbleShowTimer > 0 && gameStarted && !isFainted && !isSleepingOnBed && !activeCabin) {
+                        const hbTextEl = document.getElementById('player-hunger-bubble-text');
+                        if (hbTextEl) hbTextEl.textContent = hungerBubbleText;
+                        const hbWorld = new THREE.Vector3(player.x, player.y + 3.05, player.z);
+                        hbWorld.project(camera);
+                        if (hbWorld.z < 1) {
+                            const hx = Math.max(110, Math.min(window.innerWidth - 110, (hbWorld.x * 0.5 + 0.5) * window.innerWidth));
+                            const hy = Math.max(82, Math.min(window.innerHeight - 120, (-hbWorld.y * 0.5 + 0.5) * window.innerHeight));
+                            hungerBubbleEl.style.left = hx + 'px';
+                            hungerBubbleEl.style.top = hy + 'px';
+                            hungerBubbleEl.classList.remove('hidden');
+                        } else {
+                            hungerBubbleEl.classList.add('hidden');
+                        }
+                    } else {
+                        hungerBubbleEl.classList.add('hidden');
+                    }
+                }
+
                 // Expressions faciales dynamiques (respectant le regard choisi et le genre)
                 const baseBrow = getBaseBrowPose(heroStyle);
                 const girlEyeBoost = heroStyle.gender === 'girl' ? 1.07 : 1.0;
-                if (sleepProgress > 0.25) {
+                if (sleepProgress > 0.25 || faintProgress > 0.25) {
                     // Visage paisible endormi, léger sourire serein
                     browMeshes[0].position.y = 0.51; browMeshes[1].position.y = 0.51;
                     browMeshes[0].rotation.z = 1.44; browMeshes[1].rotation.z = -1.44;
@@ -14604,11 +14729,17 @@
             // =================================================================
             player.hp = 100;
             player.maxHp = 100;
+            player.hunger = 100;
+            player.maxHunger = 100;
             player.hurtCooldown = 0;
             player.lastHurtTimer = 10;
 
             const playerHpFillEl = document.getElementById('player-hp-fill');
             const playerHpTextEl = document.getElementById('player-hp-text');
+            const playerHungerFillEl = document.getElementById('player-hunger-fill');
+            const playerHungerTextEl = document.getElementById('player-hunger-text');
+            const faintBannerEl = document.getElementById('faint-banner');
+            const faintCountdownEl = document.getElementById('faint-countdown');
 
             function updatePlayerHpUI() {
                 const hp = Math.max(0, Math.min(player.maxHp, Math.round(player.hp)));
@@ -14619,7 +14750,63 @@
                 }
                 if (playerHpTextEl) playerHpTextEl.textContent = String(hp);
             }
+            function updatePlayerHungerUI() {
+                const hg = Math.max(0, Math.min(player.maxHunger, Math.round(player.hunger)));
+                const pct = Math.max(0, Math.min(100, (hg / player.maxHunger) * 100));
+                if (playerHungerFillEl) {
+                    playerHungerFillEl.style.width = pct + '%';
+                    playerHungerFillEl.style.background = pct > 45 ? '#f59e0b' : (pct > 20 ? '#ea580c' : '#e63946');
+                }
+                if (playerHungerTextEl) playerHungerTextEl.textContent = String(hg);
+            }
+            function triggerPlayerFaint(reasonText) {
+                if (isFainted) return;
+                isFainted = true;
+                faintTimer = 30.0;
+                isSitting = false;
+                isSleepingOnBed = false;
+                hungerBubbleShowTimer = 0;
+                if (typeof stopFishing === 'function') stopFishing();
+                if (faintBannerEl) faintBannerEl.classList.remove('hidden');
+                if (faintCountdownEl) faintCountdownEl.textContent = '30';
+                if (typeof showToast === 'function') {
+                    showToast(reasonText || "Tu t'es évanoui de faim ! Réveil dans 30 s.");
+                }
+            }
+            function eatFood(kind) {
+                if (!gameStarted || isFainted) return false;
+                const FOOD_CFG = {
+                    fruit: { label: 'Fruit', hunger: 35, hp: 15 },
+                    berry: { label: 'Baies', hunger: 20, hp: 8 },
+                    fish: { label: 'Poisson', hunger: 45, hp: 25 }
+                };
+                const cfg = FOOD_CFG[kind];
+                if (!cfg) return false;
+                if (kind === 'fruit') {
+                    if (!DEV_UNLIMITED_RESOURCES && fruitCount <= 0) { showToast('Plus de fruits !'); return false; }
+                    if (!DEV_UNLIMITED_RESOURCES) fruitCount -= 1;
+                } else if (kind === 'berry') {
+                    if (!DEV_UNLIMITED_RESOURCES && berryCount <= 0) { showToast('Plus de baies !'); return false; }
+                    if (!DEV_UNLIMITED_RESOURCES) berryCount -= 1;
+                } else if (kind === 'fish') {
+                    if (!DEV_UNLIMITED_RESOURCES && fishCount <= 0) { showToast('Plus de poissons !'); return false; }
+                    if (!DEV_UNLIMITED_RESOURCES) fishCount -= 1;
+                }
+                player.hunger = Math.min(player.maxHunger, player.hunger + cfg.hunger);
+                player.hp = Math.min(player.maxHp, player.hp + cfg.hp);
+                hungerBubbleShowTimer = 0;
+                happyTimer = 1.1;
+                updatePlayerHungerUI();
+                updatePlayerHpUI();
+                updateInventoryUI();
+                if (typeof playCraftSound === 'function') playCraftSound();
+                if (typeof showToast === 'function') {
+                    showToast('Miam ! ' + cfg.label + ' mangé (+' + cfg.hunger + ' faim, +' + cfg.hp + ' PV)');
+                }
+                return true;
+            }
             updatePlayerHpUI();
+            updatePlayerHungerUI();
 
             function damagePlayer(amount, sourceLabel) {
                 if (!gameStarted || activeCabin || isSleepingOnBed || player.hurtCooldown > 0) return;
@@ -15064,19 +15251,62 @@
                         f.group.rotation.y = Math.atan2(tx, tz);
                         f.tail.rotation.y = Math.sin(elapsed * 9.5 + f.phase) * 0.45;
                     });
-                    // Mise à jour & régénération naturelle des PV (joueur et villageois)
+                    // Mise à jour & régénération naturelle des PV, faim et évanouissement
                     if (player.hurtCooldown > 0) player.hurtCooldown = Math.max(0, player.hurtCooldown - dt);
                     player.lastHurtTimer += dt;
-                    if (gameStarted && player.hp < player.maxHp) {
-                        const nearFire = campfires.some(cf => Math.hypot(player.x - cf.x, player.z - cf.z) < 7.5);
-                        let regen = 0;
-                        if (isSleepingOnBed) regen = 10.0;
-                        else if (isSitting && nearFire) regen = 6.5;
-                        else if (nearFire) regen = 3.5;
-                        else if (player.lastHurtTimer > 6.0) regen = 2.5;
-                        if (regen > 0) {
-                            player.hp = Math.min(player.maxHp, player.hp + regen * dt);
+                    if (hungerBubbleShowTimer > 0) hungerBubbleShowTimer = Math.max(0, hungerBubbleShowTimer - dt);
+
+                    if (gameStarted && isFainted) {
+                        faintTimer = Math.max(0, faintTimer - dt);
+                        if (faintBannerEl) faintBannerEl.classList.remove('hidden');
+                        if (faintCountdownEl) faintCountdownEl.textContent = String(Math.ceil(faintTimer));
+                        if (faintTimer <= 0) {
+                            isFainted = false;
+                            faintTimer = 0;
+                            player.hp = 60;
+                            player.hunger = 50;
+                            happyTimer = 0.8;
                             updatePlayerHpUI();
+                            updatePlayerHungerUI();
+                            if (faintBannerEl) faintBannerEl.classList.add('hidden');
+                            if (typeof showToast === 'function') {
+                                showToast('Tu reprends tes esprits ! Pense à manger.');
+                            }
+                        }
+                    } else if (gameStarted) {
+                        if (!isSleepingOnBed) {
+                            player.hunger = Math.max(0, player.hunger - 0.55 * dt);
+                            updatePlayerHungerUI();
+                        }
+                        if (player.hunger <= 35 && !isSleepingOnBed) {
+                            hungerBubbleTimer -= dt;
+                            if (hungerBubbleTimer <= 0) {
+                                const pool = player.hunger <= 0 ? STARVE_LINES : HUNGER_LINES;
+                                hungerBubbleText = pool[Math.floor(Math.random() * pool.length)];
+                                hungerBubbleShowTimer = 4.2;
+                                hungerBubbleTimer = 11 + Math.random() * 10;
+                            }
+                        } else if (player.hunger > 40) {
+                            hungerBubbleShowTimer = 0;
+                            hungerBubbleTimer = 8 + Math.random() * 6;
+                        }
+                        if (player.hunger <= 0 && !isSleepingOnBed) {
+                            player.hp = Math.max(0, player.hp - 3.5 * dt);
+                            updatePlayerHpUI();
+                            if (player.hp <= 0) {
+                                triggerPlayerFaint("Tu t'es évanoui de faim ! Réveil dans 30 s.");
+                            }
+                        } else if (player.hp < player.maxHp && player.hunger > 15) {
+                            const nearFire = campfires.some(cf => Math.hypot(player.x - cf.x, player.z - cf.z) < 7.5);
+                            let regen = 0;
+                            if (isSleepingOnBed) regen = 10.0;
+                            else if (isSitting && nearFire) regen = 6.5;
+                            else if (nearFire) regen = 3.5;
+                            else if (player.lastHurtTimer > 6.0) regen = 2.5;
+                            if (regen > 0) {
+                                player.hp = Math.min(player.maxHp, player.hp + regen * dt);
+                                updatePlayerHpUI();
+                            }
                         }
                     }
                     for (let li = 0; li < lumberjacks.length; li++) {

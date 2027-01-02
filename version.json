@@ -1,5 +1,5 @@
 {
-  "version": "3.22.4",
-  "updatedAt": "2027-01-02T04:54:00Z",
-  "notes": "Lorsque le relief est trop pentu, la caméra recule et se surélève automatiquement pour garder le personnage bien visible."
+  "version": "3.23.0",
+  "updatedAt": "2027-01-02T05:00:00Z",
+  "notes": "Système de faim : barre de faim, bulle BD aléatoire quand le personnage a faim, fruits/baies/poissons mangeables depuis l'inventaire, perte de PV si affamé, puis évanouissement sur le dos les yeux fermés avec réveil après 30 secondes."
 }
