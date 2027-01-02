@@ -1,5 +1,5 @@
 {
-  "version": "3.21.2",
-  "updatedAt": "2027-01-02T04:32:30Z",
-  "notes": "Barre de points de vie (PV) déplacée en haut à gauche, juste au-dessus de l'inventaire."
+  "version": "3.21.3",
+  "updatedAt": "2027-01-02T04:33:30Z",
+  "notes": "Les trois boutons d'action du bas (outils, objet, saut) font désormais exactement la même taille."
 }

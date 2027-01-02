@@ -220,7 +220,7 @@
                 bottom: max(12px, env(safe-area-inset-bottom));
                 gap: 12px;
             }
-            #btn-item, #btn-jump {
+            #btn-tool-swap, #btn-item, #btn-jump {
                 width: clamp(92px, 26vh, 120px) !important;
                 height: clamp(92px, 26vh, 120px) !important;
                 border-width: 4px !important;
@@ -308,11 +308,6 @@
             #craft-section-houses > button > div svg {
                 width: 18px !important;
                 height: 18px !important;
-            }
-            #btn-tool-swap {
-                width: clamp(50px, 14vh, 66px) !important;
-                height: clamp(50px, 14vh, 66px) !important;
-                border-width: 3px !important;
             }
             #btn-map {
                 width: clamp(58px, 17vh, 76px) !important;
@@ -1293,8 +1288,8 @@
         <div id="action-buttons" class="fixed right-5 bottom-6 flex items-end gap-4 sm:gap-6 pointer-events-auto">
             <div class="relative flex flex-col items-center">
                 <div id="tool-picker-panel" class="hidden absolute bottom-full mb-4 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:right-auto z-40 hud-pill rounded-[2rem] p-3.5 sm:p-4 grid grid-cols-3 gap-2.5 sm:gap-3.5 w-max" role="menu" aria-label="Inventaire d'outils"></div>
-                <button id="btn-tool-swap" type="button" class="action-btn hidden w-[clamp(68px,11vw,108px)] h-[clamp(68px,11vw,108px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 4px;" title="Choisir un outil" aria-label="Choisir un outil" aria-expanded="false" aria-haspopup="menu">
-                    <svg class="w-[52%] h-[52%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <button id="btn-tool-swap" type="button" class="action-btn hidden w-[clamp(96px,21vw,224px)] h-[clamp(96px,21vw,224px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 5px;" title="Choisir un outil" aria-label="Choisir un outil" aria-expanded="false" aria-haspopup="menu">
+                    <svg class="w-[46%] h-[46%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path>
                         <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"></path>
                         <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path>
@@ -1302,7 +1297,7 @@
                     </svg>
                 </button>
             </div>
-            <button id="btn-item" class="action-btn w-[clamp(116px,21vw,224px)] h-[clamp(116px,21vw,224px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 5px;" title="Objet équipé">
+            <button id="btn-item" class="action-btn w-[clamp(96px,21vw,224px)] h-[clamp(96px,21vw,224px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 5px;" title="Objet équipé">
                 <svg id="item-icon-dot" class="w-[46%] h-[46%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path>
                     <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"></path>
@@ -1331,7 +1326,7 @@
                     <circle cx="19.5" cy="16" r="1.5"></circle>
                 </svg>
             </button>
-            <button id="btn-jump" class="action-btn w-[clamp(116px,21vw,224px)] h-[clamp(116px,21vw,224px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 5px;" title="Saut (Espace)">
+            <button id="btn-jump" class="action-btn w-[clamp(96px,21vw,224px)] h-[clamp(96px,21vw,224px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 5px;" title="Saut (Espace)">
                 <svg class="w-[46%] h-[46%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 19V5"></path>
                     <path d="M5 12l7-7 7 7"></path>
