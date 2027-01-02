@@ -9982,6 +9982,9 @@
                 const pad = isCabin ? 2.85 : 1.05;
                 for (let i = 0; i < colliders.length; i++) {
                     const c = colliders[i];
+                    if (kind === 'wall' && typeof wallSnapAnchor !== 'undefined' && wallSnapAnchor && typeof lastPlacedWall !== 'undefined' && lastPlacedWall && lastPlacedWall.colliders && lastPlacedWall.colliders.indexOf(c) !== -1) {
+                        continue;
+                    }
                     if (Math.hypot(x - c.x, z - c.z) < pad + c.r) {
                         return { valid: false, reason: 'Emplacement occupé par un décor' };
                     }
@@ -10010,6 +10013,23 @@
 
             let placementValid = true;
             let placementInvalidReason = '';
+            const WALL_HALF = 2.05;
+            let wallSnapAnchor = null;
+            let lastPlacedWall = null;
+
+            function applyWallSnap() {
+                if (!wallSnapAnchor) return;
+                placementPos.x = wallSnapAnchor.x + Math.cos(placementRotY) * WALL_HALF;
+                placementPos.z = wallSnapAnchor.z - Math.sin(placementRotY) * WALL_HALF;
+                if (placementGhost) {
+                    placementGhost.position.set(
+                        placementPos.x,
+                        getPlacementGroundY(placementPos.x, placementPos.z),
+                        placementPos.z
+                    );
+                    placementGhost.rotation.y = placementRotY;
+                }
+            }
 
             function updatePlacementFeedback() {
                 if (!placementActive) return;
@@ -10032,6 +10052,33 @@
             function exitPlacementMode(confirmed, skipRefund) {
                 if (!placementActive) return;
                 const kind = placementKind;
+                if (!confirmed) {
+                    wallSnapAnchor = null;
+                    lastPlacedWall = null;
+                }
+                if (confirmed && kind === 'wall') {
+                    const placed = spawnDefense('wall', placementPos.x, placementPos.z, placementRotY, true);
+                    lastPlacedWall = placed;
+                    happyTimer = 1.0;
+                    // Si le joueur peut encore construire un rempart, on attache automatiquement le suivant au bout
+                    if (DEV_UNLIMITED_RESOURCES || woodCount >= 6) {
+                        if (!DEV_UNLIMITED_RESOURCES) {
+                            woodCount -= 6;
+                            updateInventoryUI();
+                        }
+                        wallSnapAnchor = {
+                            x: placementPos.x + Math.cos(placementRotY) * WALL_HALF,
+                            z: placementPos.z - Math.sin(placementRotY) * WALL_HALF
+                        };
+                        applyWallSnap();
+                        updatePlacementFeedback();
+                        showToast('Rempart posé ! Oriente le suivant ou valide.');
+                        return;
+                    }
+                    wallSnapAnchor = null;
+                    lastPlacedWall = null;
+                    showToast('Rempart en bois construit !');
+                }
                 if (placementGhost) {
                     scene.remove(placementGhost);
                     placementGhost = null;
@@ -10048,7 +10095,9 @@
                 }
 
                 if (confirmed) {
-                    if (kind === 'warehouse') {
+                    if (kind === 'wall') {
+                        // déjà géré ci-dessus (fin de chaîne faute de bois)
+                    } else if (kind === 'warehouse') {
                         spawnDefense('warehouse', placementPos.x, placementPos.z, placementRotY, true);
                         happyTimer = 1.5;
                         showToast('Construction du stock de marchandises…');
@@ -10060,10 +10109,6 @@
                         spawnDefense('watchtower', placementPos.x, placementPos.z, placementRotY, true);
                         happyTimer = 1.4;
                         showToast('Construction de la tour en bois…');
-                    } else if (kind === 'wall') {
-                        spawnDefense('wall', placementPos.x, placementPos.z, placementRotY, true);
-                        happyTimer = 1.0;
-                        showToast('Construction du rempart en bois…');
                     } else if (kind === 'stonecutter') {
                         spawnCabin(placementPos.x, placementPos.z, placementRotY, true, false, true);
                         if (typeof mpBroadcastBuild === 'function') mpBroadcastBuild('stonecutter', placementPos.x, placementPos.z, placementRotY);
@@ -10119,7 +10164,11 @@
                 btnPlaceRotL.addEventListener('click', e => {
                     e.stopPropagation();
                     placementRotY -= Math.PI / 6;
-                    if (placementGhost) placementGhost.rotation.y = placementRotY;
+                    if (placementKind === 'wall' && wallSnapAnchor) {
+                        applyWallSnap();
+                    } else if (placementGhost) {
+                        placementGhost.rotation.y = placementRotY;
+                    }
                     updatePlacementFeedback();
                 });
             }
@@ -10128,7 +10177,11 @@
                 btnPlaceRotR.addEventListener('click', e => {
                     e.stopPropagation();
                     placementRotY += Math.PI / 6;
-                    if (placementGhost) placementGhost.rotation.y = placementRotY;
+                    if (placementKind === 'wall' && wallSnapAnchor) {
+                        applyWallSnap();
+                    } else if (placementGhost) {
+                        placementGhost.rotation.y = placementRotY;
+                    }
                     updatePlacementFeedback();
                 });
             }
@@ -12297,7 +12350,16 @@
                 if (mag > 1) { inX /= mag; inZ /= mag; }
 
                 if (placementActive && placementGhost) {
-                    if (mag > 0.05) {
+                    if (placementKind === 'wall' && wallSnapAnchor) {
+                        if (mag > 0.08) {
+                            const fwdX = -Math.sin(camState.yaw), fwdZ = -Math.cos(camState.yaw);
+                            const rgtX = Math.cos(camState.yaw), rgtZ = -Math.sin(camState.yaw);
+                            const aimX = fwdX * (-inZ) + rgtX * inX;
+                            const aimZ = fwdZ * (-inZ) + rgtZ * inX;
+                            placementRotY = Math.atan2(-aimZ, aimX);
+                            applyWallSnap();
+                        }
+                    } else if (mag > 0.05) {
                         const fwdX = -Math.sin(camState.yaw), fwdZ = -Math.cos(camState.yaw);
                         const rgtX = Math.cos(camState.yaw), rgtZ = -Math.sin(camState.yaw);
                         const moveSpeed = 7.5;

@@ -1,5 +1,5 @@
 {
-  "version": "3.25.0",
-  "updatedAt": "2027-01-02T05:13:30Z",
-  "notes": "Ajout du stock de marchandises dans Maisons : bâtiment ouvert 2× plus grand que les cabanes, sans sol, où les tas de bois et de pierre grandissent à mesure que les villageois y déposent leurs ressources."
+  "version": "3.25.1",
+  "updatedAt": "2027-01-02T05:16:30Z",
+  "notes": "Chaînage des remparts en bois : après chaque rempart posé, le suivant s'attache automatiquement à son extrémité pour être validé immédiatement ou orienté autour du point d'attache."
 }
