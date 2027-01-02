@@ -8763,7 +8763,7 @@
                 body.add(torso);
 
                 const torsoMesh = new THREE.Mesh(torsoGeo, honeyFurMat);
-                torsoMesh.scale.set(0.92, 1.24, 0.84);
+                torsoMesh.scale.set(isGathererGirl ? 0.86 : 0.92, isGathererGirl ? 1.18 : 1.24, isGathererGirl ? 0.78 : 0.84);
                 torsoMesh.castShadow = true;
                 addOutline(torsoMesh, 0.055, true);
                 torso.add(torsoMesh);
@@ -8861,14 +8861,16 @@
                 addOutline(belt, 0.035, true);
                 torso.add(belt);
 
-                // Visage (+Z) : mêmes yeux et même large nez bulbeux que le personnage principal
-                const fZ = 0.31;
+                // Visage (+Z) : traits exacts du modèle Fille du configurateur pour la cueilleuse
+                const fZ = isGathererGirl ? 0.28 : 0.31;
                 const lids = [];
-                [-0.14, 0.14].forEach(ex => {
+                [-0.14, 0.14].forEach((ex, eIdx) => {
+                    const side = eIdx === 0 ? -1 : 1;
                     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.155, 20, 16), eyeWhiteMat);
-                    eye.position.set(ex, 0.36, fZ);
-                    eye.scale.set(0.86, 1.24, 0.52);
-                    addOutline(eye, 0.08, true);
+                    eye.position.set(ex, isGathererGirl ? 0.35 : 0.36, fZ);
+                    eye.scale.set(isGathererGirl ? 0.92 : 0.86, isGathererGirl ? 1.32 : 1.24, isGathererGirl ? 0.56 : 0.52);
+                    // Pas de trait noir autour de l'œil pour la fille (identique au configurateur)
+                    if (!isGathererGirl) addOutline(eye, 0.08, true);
                     torso.add(eye);
 
                     const pg = new THREE.Group();
@@ -8887,23 +8889,88 @@
                     lid.visible = false;
                     torso.add(lid);
                     lids.push(lid);
+
+                    if (isGathererGirl) {
+                        // Paupière supérieure douce reposant sur le haut de l'œil
+                        const glid = new THREE.Mesh(
+                            new THREE.SphereGeometry(0.156, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.42),
+                            eyelidMat
+                        );
+                        glid.position.set(ex, 0.35, fZ + 0.012);
+                        glid.scale.set(0.95, 1.32, 0.59);
+                        glid.rotation.x = 0.08;
+                        addOutline(glid, 0.045, true);
+                        torso.add(glid);
+
+                        // 3 cils ancrés par leur base exactement sur le bord externe de la paupière
+                        const lashMatG = new THREE.MeshBasicMaterial({ color: 0x1a100c });
+                        const rimAngles = [0.62, 0.90, 1.18];
+                        const rx = 0.08;
+                        const cosRx = Math.cos(rx), sinRx = Math.sin(rx);
+                        const rRim = 0.156 * Math.sin(Math.PI * 0.42);
+                        const pyLocal = 0.156 * Math.cos(Math.PI * 0.42) * 1.32;
+                        rimAngles.forEach((alpha, l) => {
+                            const lashLen = 0.095 + l * 0.012;
+                            const lashGeo = new THREE.ConeGeometry(0.016, lashLen, 5);
+                            lashGeo.translate(0, lashLen * 0.5, 0);
+                            const lash = new THREE.Mesh(lashGeo, lashMatG);
+                            const px = side * Math.sin(alpha) * rRim * 0.95;
+                            const pz = Math.cos(alpha) * rRim * 0.59;
+                            const wy = 0.35 + (pyLocal * cosRx - pz * sinRx);
+                            const wz = fZ + 0.012 + (pyLocal * sinRx + pz * cosRx);
+                            lash.position.set(ex + px, wy, wz);
+                            lash.rotation.set(0.12, 0, side * -(0.72 + l * 0.24));
+                            torso.add(lash);
+                        });
+                    }
                 });
 
-                // Sourcils broussailleux joyeux (même style cylindrique que le héros)
-                const browMatLJ = makeToonMat(0x5c381c);
+                // Sourcils (fins et doux pour la fille, broussailleux pour les garçons)
+                const browMatLJ = makeToonMat(isGathererGirl ? 0x4d3020 : 0x5c381c);
                 [-0.145, 0.145].forEach((bx, idx) => {
                     const brow = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.05, 0.25, 10), browMatLJ);
-                    brow.position.set(bx, 0.56, fZ + 0.038);
-                    // Légèrement arqués / relevés vers le centre : expression joyeuse
+                    brow.position.set(bx, isGathererGirl ? 0.565 : 0.56, fZ + 0.038);
                     brow.rotation.z = idx === 0 ? 1.48 : -1.48;
+                    if (isGathererGirl) brow.scale.set(0.56, 0.78, 1.0);
                     addOutline(brow, 0.07, true);
                     torso.add(brow);
                 });
 
-                // Même gros nez bulbeux rose-corail large que le personnage principal
+                // Pommettes roses basses + pince fleur pour la fille (identiques au configurateur)
+                if (isGathererGirl) {
+                    const blushMatG = new THREE.MeshBasicMaterial({ color: 0xf46d86, transparent: true, opacity: 0.72 });
+                    [-0.235, 0.235].forEach(bx => {
+                        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 10), blushMatG);
+                        cheek.position.set(bx, 0.02, fZ + 0.056);
+                        cheek.scale.set(1.25, 0.65, 0.32);
+                        torso.add(cheek);
+                    });
+
+                    const clipG = new THREE.Group();
+                    clipG.position.set(0.28, 0.64, 0.20);
+                    clipG.rotation.set(0.18, 0.42, -0.32);
+                    clipG.scale.setScalar(1.18);
+                    const flPetalMatG = makeToonMat(0xff6b9e);
+                    const flCenterMatG = makeToonMat(0xffd24c);
+                    for (let fp = 0; fp < 5; fp++) {
+                        const fa = (fp / 5) * Math.PI * 2;
+                        const petal = new THREE.Mesh(new THREE.SphereGeometry(0.060, 10, 8), flPetalMatG);
+                        petal.position.set(Math.cos(fa) * 0.074, Math.sin(fa) * 0.074, 0);
+                        petal.scale.set(1.0, 1.0, 0.55);
+                        addOutline(petal, 0.05, true);
+                        clipG.add(petal);
+                    }
+                    const flCenter = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 8), flCenterMatG);
+                    flCenter.position.z = 0.024;
+                    addOutline(flCenter, 0.05, true);
+                    clipG.add(flCenter);
+                    torso.add(clipG);
+                }
+
+                // Nez (plus fin et délicat pour la fille, large bulbeux pour les garçons)
                 const nose = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 16), noseMat);
-                nose.position.set(0, 0.12, fZ + 0.13);
-                nose.scale.set(1.52, 0.88, 1.05);
+                nose.position.set(0, 0.12, fZ + (isGathererGirl ? 0.105 : 0.13));
+                nose.scale.set(isGathererGirl ? 1.08 : 1.52, isGathererGirl ? 0.72 : 0.88, isGathererGirl ? 0.82 : 1.05);
                 addOutline(nose, 0.065, true);
                 const noseGlint = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd5cc }));
                 noseGlint.position.set(0.045, 0.055, 0.115);
@@ -8911,11 +8978,20 @@
                 nose.add(noseGlint);
                 torso.add(nose);
 
-                // Sourire expressif
-                const smile = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), mouthDarkMat);
-                smile.position.set(0, -0.14, fZ + 0.038);
-                smile.scale.set(1.12, 0.22, 0.26);
-                torso.add(smile);
+                // Sourire expressif (lèvres roses courbées pour la fille)
+                let smile;
+                if (isGathererGirl) {
+                    smile = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.022, 8, 18, Math.PI), new THREE.MeshBasicMaterial({ color: 0xe35f78 }));
+                    smile.position.set(0, -0.145, fZ + 0.082);
+                    smile.rotation.z = Math.PI;
+                    smile.scale.set(1.28, 0.78, 0.65);
+                    torso.add(smile);
+                } else {
+                    smile = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), mouthDarkMat);
+                    smile.position.set(0, -0.14, fZ + 0.038);
+                    smile.scale.set(1.12, 0.22, 0.26);
+                    torso.add(smile);
+                }
 
                 // Mêmes bras que le personnage principal (haut fin peau, avant-bras épais miel, main avec doigts)
                 function mkArm(side) {
