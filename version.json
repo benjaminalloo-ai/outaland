@@ -1,5 +1,5 @@
 {
-  "version": "3.20.0",
-  "updatedAt": "2027-01-02T04:22:00Z",
-  "notes": "Le joueur peut désormais infliger des dégâts aux animaux (mains nues et outils avec dégâts et portée dédiés) : recul, barre de vie flottante, réaction de fuite ou de riposte et réapparition."
+  "version": "3.20.1",
+  "updatedAt": "2027-01-02T04:25:00Z",
+  "notes": "Bouton d'outils avec dessin de main et inventaire d'outils en main 100 % visuel (grille d'icônes)."
 }

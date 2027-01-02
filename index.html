@@ -1288,13 +1288,13 @@
         <!-- Boutons tactiles Inventaire d'outils, Objet & Saut (×2) -->
         <div id="action-buttons" class="fixed right-5 bottom-6 flex items-end gap-4 sm:gap-6 pointer-events-auto">
             <div class="relative flex flex-col items-center">
-                <div id="tool-picker-panel" class="hidden absolute bottom-full mb-3 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:right-auto z-40 p-2.5 rounded-2xl bg-[#2A1E1A]/90 border-[3px] border-[#DFC48C] shadow-[0_6px_0_rgba(42,30,26,0.65)] backdrop-blur-sm flex flex-col gap-1.5 min-w-[196px]" role="menu" aria-label="Inventaire d'outils"></div>
+                <div id="tool-picker-panel" class="hidden absolute bottom-full mb-3 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:right-auto z-40 p-2.5 rounded-2xl bg-[#2A1E1A]/90 border-[3px] border-[#DFC48C] shadow-[0_6px_0_rgba(42,30,26,0.65)] backdrop-blur-sm grid grid-cols-3 gap-2 w-max" role="menu" aria-label="Inventaire d'outils"></div>
                 <button id="btn-tool-swap" type="button" class="action-btn hidden w-[clamp(68px,11vw,108px)] h-[clamp(68px,11vw,108px)] rounded-full flex items-center justify-center cursor-pointer" style="border-width: 4px;" title="Choisir un outil" aria-label="Choisir un outil" aria-expanded="false" aria-haspopup="menu">
-                    <svg class="w-[50%] h-[50%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-                        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-                        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-                        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                    <svg class="w-[52%] h-[52%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path>
+                        <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"></path>
+                        <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path>
+                        <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
                     </svg>
                 </button>
             </div>
@@ -10656,13 +10656,15 @@
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.setAttribute('role', 'menuitem');
-                    btn.className = 'flex items-center gap-2.5 w-full px-3 py-2 rounded-xl border-2 text-left font-cartoon text-lg font-bold transition cursor-pointer active:translate-y-0.5 ' +
+                    btn.title = meta.label;
+                    btn.setAttribute('aria-label', meta.label);
+                    btn.className = 'flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-[3px] transition cursor-pointer active:translate-y-0.5 ' +
                         (active
-                            ? 'bg-[#F4C44E] text-[#2A1E1A] border-[#2A1E1A] shadow-[0_2px_0_#2A1E1A]'
-                            : 'bg-[#3b2a24]/90 hover:bg-[#523b32] text-[#fff6e6] border-[#DFC48C]/50');
+                            ? 'bg-[#F4C44E] text-[#2A1E1A] border-[#2A1E1A] shadow-[0_3px_0_#2A1E1A] scale-105'
+                            : 'bg-[#3b2a24]/90 hover:bg-[#523b32] text-[#fff6e6] border-[#DFC48C]/60');
                     btn.innerHTML =
-                        '<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
-                        meta.icon + '</svg><span class="truncate">' + meta.label + '</span>';
+                        '<svg class="w-9 h-9 sm:w-10 sm:h-10 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+                        meta.icon + '</svg>';
                     btn.addEventListener('pointerdown', e => e.stopPropagation());
                     btn.addEventListener('click', e => {
                         e.stopPropagation();
