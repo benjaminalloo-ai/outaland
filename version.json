@@ -1,5 +1,5 @@
 {
-  "version": "3.30.0",
-  "updatedAt": "2027-01-02T06:24:00Z",
-  "notes": "Ajout du marché aux fruits et légumes (style stock avec 3 étals) et de deux cueilleurs autonomes par marché : un garçon (chapeau + panier en osier) et une fille (queue de cheval + panier en osier)."
+  "version": "3.30.1",
+  "updatedAt": "2027-01-02T06:26:00Z",
+  "notes": "Les guerriers portent désormais une épée en bois, patrouillent en cercle autour des maisons et bâtiments du village, et interviennent pour protéger les villageois des carnivores."
 }
