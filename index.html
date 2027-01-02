@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Écho Sauvage — Outaland</title>
     <link rel="manifest" href="./manifest.webmanifest">
     <meta name="theme-color" content="#2A1E1A">
@@ -35,18 +35,77 @@
         * {
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
             user-select: none;
             -webkit-user-select: none;
+        }
+        input, textarea, select {
+            user-select: text;
+            -webkit-user-select: text;
+            -webkit-touch-callout: default;
+            font-size: 16px !important;
+            touch-action: manipulation;
         }
         html, body {
             margin: 0;
             padding: 0;
             width: 100%;
             height: 100%;
+            height: 100dvh;
             overflow: hidden;
+            overscroll-behavior: none;
             background: #6BB5E0;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             touch-action: none;
+            -webkit-text-size-adjust: 100%;
+        }
+        #start-overlay, #craft-panel, #customize-panel > div, #mp-panel > div, #settings-panel > div, #mp-chat-log {
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+        #start-overlay {
+            padding-top: max(20px, env(safe-area-inset-top)) !important;
+            padding-right: max(16px, env(safe-area-inset-right)) !important;
+            padding-bottom: max(20px, env(safe-area-inset-bottom)) !important;
+            padding-left: max(16px, env(safe-area-inset-left)) !important;
+        }
+        #customize-panel, #mp-panel, #settings-panel {
+            padding-top: max(12px, env(safe-area-inset-top)) !important;
+            padding-right: max(12px, env(safe-area-inset-right)) !important;
+            padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+            padding-left: max(12px, env(safe-area-inset-left)) !important;
+        }
+        #customize-panel > div {
+            max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        }
+        #mp-panel > div, #settings-panel > div {
+            max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+            overflow-y: auto;
+        }
+        #toast {
+            top: max(16px, calc(env(safe-area-inset-top) + 12px));
+            max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+        }
+        #toast > .hud-pill {
+            white-space: normal;
+            text-align: center;
+        }
+        #update-banner {
+            top: max(12px, env(safe-area-inset-top));
+            left: max(12px, env(safe-area-inset-left));
+            right: max(12px, env(safe-area-inset-right));
+        }
+        #error-banner {
+            top: max(12px, env(safe-area-inset-top));
+            left: max(12px, env(safe-area-inset-left));
+            right: max(12px, env(safe-area-inset-right));
+        }
+        #mp-chat-panel {
+            left: max(12px, env(safe-area-inset-left));
+            bottom: max(218px, calc(env(safe-area-inset-bottom) + 190px));
+        }
+        #tool-picker-panel {
+            max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
         }
         button {
             touch-action: manipulation;
@@ -263,7 +322,7 @@
                 gap: 8px !important;
                 border-radius: 20px !important;
                 max-width: calc(100vw - 260px) !important;
-                max-height: calc(100vh - 20px) !important;
+                max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
                 overflow-y: auto !important;
             }
             #craft-panel [role="tablist"] {
@@ -283,11 +342,13 @@
                 box-shadow: 0 2px 0 #2A1E1A !important;
             }
             #craft-section-objects,
-            #craft-section-houses {
+            #craft-section-houses,
+            #craft-section-defense {
                 gap: 12px !important;
             }
             #craft-section-objects > button,
-            #craft-section-houses > button {
+            #craft-section-houses > button,
+            #craft-section-defense > button {
                 flex-direction: row !important;
                 padding: 4px 8px !important;
                 gap: 6px !important;
@@ -295,17 +356,20 @@
                 border-width: 2px !important;
             }
             #craft-section-objects > button > svg,
-            #craft-section-houses > button > svg {
+            #craft-section-houses > button > svg,
+            #craft-section-defense > button > svg {
                 width: 30px !important;
                 height: 30px !important;
             }
             #craft-section-objects > button > div,
-            #craft-section-houses > button > div {
+            #craft-section-houses > button > div,
+            #craft-section-defense > button > div {
                 font-size: 1.45rem !important;
                 gap: 6px !important;
             }
             #craft-section-objects > button > div svg,
-            #craft-section-houses > button > div svg {
+            #craft-section-houses > button > div svg,
+            #craft-section-defense > button > div svg {
                 width: 18px !important;
                 height: 18px !important;
             }
@@ -339,10 +403,10 @@
             }
             #map-card {
                 padding: 8px 12px !important;
-                width: 96vw !important;
-                height: 94vh !important;
-                max-height: 94vh !important;
-                max-width: 96vw !important;
+                width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)) !important;
+                height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+                max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+                max-width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)) !important;
             }
             #map-legend {
                 gap: 6px 10px !important;
@@ -543,7 +607,7 @@
                 top: max(20px, env(safe-area-inset-top)) !important;
                 width: auto !important;
                 max-width: none !important;
-                max-height: calc(100vh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+                max-height: calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
                 overflow-y: auto !important;
                 z-index: 60 !important;
                 padding: 16px 20px !important;
@@ -551,7 +615,8 @@
                 border-radius: 2rem !important;
             }
             #craft-section-objects:not(.hidden),
-            #craft-section-houses:not(.hidden) {
+            #craft-section-houses:not(.hidden),
+            #craft-section-defense:not(.hidden) {
                 display: flex !important;
                 flex-direction: row !important;
                 flex-wrap: wrap !important;
@@ -559,7 +624,8 @@
                 gap: 14px 18px !important;
             }
             #craft-section-objects > button,
-            #craft-section-houses > button {
+            #craft-section-houses > button,
+            #craft-section-defense > button {
                 flex-direction: row !important;
                 align-items: center !important;
                 padding: 8px 12px !important;
@@ -567,13 +633,15 @@
                 border-radius: 16px !important;
             }
             #craft-section-objects > button > svg,
-            #craft-section-houses > button > svg {
+            #craft-section-houses > button > svg,
+            #craft-section-defense > button > svg {
                 width: 46px !important;
                 height: 46px !important;
                 flex-shrink: 0 !important;
             }
             #craft-section-objects > button > div,
-            #craft-section-houses > button > div {
+            #craft-section-houses > button > div,
+            #craft-section-defense > button > div {
                 font-size: 1.5rem !important;
                 gap: 8px !important;
             }
@@ -1538,7 +1606,7 @@
         <div id="mp-chat-panel" class="hidden fixed left-4 bottom-[218px] z-30 w-[min(320px,78vw)] pointer-events-auto">
             <div id="mp-chat-log" class="mb-2 flex flex-col gap-1 max-h-36 overflow-y-auto px-1"></div>
             <form id="mp-chat-form" class="flex gap-1.5 items-center">
-                <input id="mp-chat-input" type="text" maxlength="100" placeholder="Dire quelque chose…" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#fff7e6]/95 text-[#2A1E1A] border-[3px] border-[#2A1E1A] text-sm font-medium outline-none" autocomplete="off" />
+                <input id="mp-chat-input" type="text" maxlength="100" placeholder="Dire quelque chose…" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#fff7e6]/95 text-[#2A1E1A] border-[3px] border-[#2A1E1A] text-base font-medium outline-none" autocomplete="off" />
                 <button type="submit" class="font-cartoon px-3 py-2 rounded-xl bg-[#4c86b8] text-white border-[3px] border-[#2A1E1A] text-sm font-bold cursor-pointer">OK</button>
             </form>
         </div>
@@ -19344,6 +19412,19 @@ tingWorker = reg.waiting;
             });
             window.addEventListener('online', checkForRemoteUpdate);
         }
+
+        // Protection iOS Safari : empêche le zoom de la page lors des pincements (sans bloquer le zoom caméra du jeu)
+        const preventPageGestureZoom = (e) => {
+            if (e && e.cancelable) e.preventDefault();
+        };
+        document.addEventListener('gesturestart', preventPageGestureZoom, { passive: false });
+        document.addEventListener('gesturechange', preventPageGestureZoom, { passive: false });
+        document.addEventListener('gestureend', preventPageGestureZoom, { passive: false });
+        document.addEventListener('dblclick', (e) => {
+            if (e && e.target && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+                e.preventDefault();
+            }
+        }, { passive: false });
     })();
     </script>
 </body>

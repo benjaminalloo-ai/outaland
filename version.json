@@ -1,5 +1,5 @@
 {
-  "version": "3.31.1",
-  "updatedAt": "2027-01-02T10:41:00Z",
-  "notes": "Multijoueur : l'invité configure obligatoirement son personnage et choisit son nom avant de rejoindre, apparaît au sec juste à côté de l'hôte (face à lui), et les noms s'affichent clairement au-dessus de chaque joueur."
+  "version": "3.31.2",
+  "updatedAt": "2027-01-02T10:42:00Z",
+  "notes": "Amélioration de la compatibilité iPhone : viewport-fit=cover pour les zones sûres (encoche, Dynamic Island, barre d'accueil), hauteur 100dvh, saisie fluide à 16px sans zoom auto Safari, défilement tactile natif, onglet Défense harmonisé sur mobile et blocage du zoom involontaire de la page."
 }
