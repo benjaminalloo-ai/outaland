@@ -9137,11 +9137,33 @@
                                     }
                                 }
                             } else if (lj.role === 'forester') {
+                                const isFarFromConstructions = (px, pz) => {
+                                    for (let ci = 0; ci < cabins.length; ci++) {
+                                        if (Math.hypot(cabins[ci].x - px, cabins[ci].z - pz) < 12.0) return false;
+                                    }
+                                    for (let di = 0; di < defenses.length; di++) {
+                                        const df = defenses[di];
+                                        const minD = df.kind === 'warehouse'
+                                            ? 14.0
+                                            : ((df.kind === 'barracks' || df.kind === 'watchtower')
+                                                ? 10.5
+                                                : (isWallSegKind(df.kind) ? 8.5 : 6.5));
+                                        if (Math.hypot(df.x - px, df.z - pz) < minD) return false;
+                                    }
+                                    for (let fi = 0; fi < campfires.length; fi++) {
+                                        const cf = campfires[fi];
+                                        const cx = cf.x !== undefined ? cf.x : (cf.group ? cf.group.position.x : 0);
+                                        const cz = cf.z !== undefined ? cf.z : (cf.group ? cf.group.position.z : 0);
+                                        if (Math.hypot(cx - px, cz - pz) < 8.5) return false;
+                                    }
+                                    return true;
+                                };
                                 let bestChopD = 110;
                                 for (let t = 0; t < trees.length; t++) {
                                     const tr = trees[t];
                                     if (!tr.chopped) continue;
                                     if (lj.skipTrees && lj.skipTrees.has(tr)) continue;
+                                    if (!isFarFromConstructions(tr.x, tr.z)) continue;
                                     const d = Math.hypot(tr.x - refX, tr.z - refZ);
                                     if (d < bestChopD && d > 2.0) {
                                         bestChopD = d;
@@ -9149,32 +9171,18 @@
                                     }
                                 }
                                 if (!best && plantedSaplingCount < 45) {
-                                    for (let attempt = 0; attempt < 18; attempt++) {
+                                    for (let attempt = 0; attempt < 24; attempt++) {
                                         const ang = Math.random() * Math.PI * 2;
-                                        const rad = 8 + Math.random() * 34;
+                                        const rad = 12 + Math.random() * 40;
                                         const px = refX + Math.cos(ang) * rad;
                                         const pz = refZ + Math.sin(ang) * rad;
                                         if (Math.hypot(px, pz) > WORLD_RADIUS - 8) continue;
                                         const py = getRenderedGroundY(px, pz);
                                         if (py <= WATER_LEVEL + 0.45) continue;
+                                        if (!isFarFromConstructions(px, pz)) continue;
                                         let clear = true;
-                                        for (let ci = 0; ci < cabins.length; ci++) {
-                                            if (Math.hypot(cabins[ci].x - px, cabins[ci].z - pz) < 6.5) { clear = false; break; }
-                                        }
-                                        if (clear) {
-                                            for (let di = 0; di < defenses.length; di++) {
-                                                if (Math.hypot(defenses[di].x - px, defenses[di].z - pz) < 4.5) { clear = false; break; }
-                                            }
-                                        }
-                                        if (clear) {
-                                            for (let fi = 0; fi < campfires.length; fi++) {
-                                                if (Math.hypot(campfires[fi].x - px, campfires[fi].z - pz) < 4.0) { clear = false; break; }
-                                            }
-                                        }
-                                        if (clear) {
-                                            for (let ti = 0; ti < trees.length; ti++) {
-                                                if (!trees[ti].chopped && Math.hypot(trees[ti].x - px, trees[ti].z - pz) < 4.2) { clear = false; break; }
-                                            }
+                                        for (let ti = 0; ti < trees.length; ti++) {
+                                            if (!trees[ti].chopped && Math.hypot(trees[ti].x - px, trees[ti].z - pz) < 4.5) { clear = false; break; }
                                         }
                                         if (clear) {
                                             best = { x: px, z: pz, isPlantSpot: true };
