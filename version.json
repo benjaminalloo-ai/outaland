@@ -1,5 +1,5 @@
 {
-  "version": "3.21.6",
-  "updatedAt": "2027-01-02T04:40:30Z",
-  "notes": "Suppression du bouton disquette de sauvegarde dans la barre du haut (la sauvegarde automatique et le bouton dans les paramètres restent disponibles)."
+  "version": "3.22.0",
+  "updatedAt": "2027-01-02T04:44:00Z",
+  "notes": "Appui prolongé sur un objet de l'inventaire, un outil en main ou un objet/une maison à fabriquer pour afficher son nom en texte."
 }

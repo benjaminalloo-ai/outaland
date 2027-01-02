@@ -10007,6 +10007,92 @@
             if (craftStonecutterBtn) craftStonecutterBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('stonecutter'); });
             updateInventoryUI();
 
+            // Info-bulle par appui prolongé sur l'inventaire, les objets/maisons à fabriquer et les outils
+            const longPressTipEl = document.createElement('div');
+            longPressTipEl.id = 'item-longpress-tip';
+            longPressTipEl.className = 'hidden fixed z-[95] px-4 py-2 rounded-2xl bg-[#2A1E1A]/95 text-[#fff6e6] border-[3px] border-[#F4C44E] shadow-[0_5px_0_rgba(42,30,26,0.65)] font-cartoon text-lg sm:text-xl font-bold pointer-events-none whitespace-nowrap';
+            longPressTipEl.style.transform = 'translate(-50%, -100%)';
+            document.body.appendChild(longPressTipEl);
+            let longPressHideTimer = null;
+
+            function showLongPressTip(target, text) {
+                if (!longPressTipEl || !target || !text) return;
+                clearTimeout(longPressHideTimer);
+                longPressTipEl.textContent = text;
+                longPressTipEl.classList.remove('hidden');
+                const r = target.getBoundingClientRect();
+                const tipW = longPressTipEl.offsetWidth || 120;
+                const tipH = longPressTipEl.offsetHeight || 40;
+                let cx = r.left + r.width * 0.5;
+                cx = Math.max(tipW * 0.5 + 12, Math.min(window.innerWidth - tipW * 0.5 - 12, cx));
+                let topY = r.top - 10;
+                if (topY - tipH < 8) {
+                    topY = r.bottom + tipH + 10;
+                }
+                longPressTipEl.style.left = cx + 'px';
+                longPressTipEl.style.top = topY + 'px';
+            }
+
+            function hideLongPressTip(immediate) {
+                clearTimeout(longPressHideTimer);
+                if (immediate) {
+                    longPressTipEl.classList.add('hidden');
+                } else {
+                    longPressHideTimer = setTimeout(() => longPressTipEl.classList.add('hidden'), 180);
+                }
+            }
+
+            function bindLongPressLabel(el, label) {
+                if (!el || !label) return;
+                let pressTimer = null;
+                const cancel = () => {
+                    clearTimeout(pressTimer);
+                    pressTimer = null;
+                    if (el._longPressed) {
+                        hideLongPressTip(false);
+                    }
+                };
+                el.addEventListener('contextmenu', e => e.preventDefault());
+                el.addEventListener('pointerdown', () => {
+                    el._longPressed = false;
+                    clearTimeout(pressTimer);
+                    pressTimer = setTimeout(() => {
+                        el._longPressed = true;
+                        showLongPressTip(el, label);
+                    }, 420);
+                });
+                el.addEventListener('pointerup', cancel);
+                el.addEventListener('pointercancel', cancel);
+                el.addEventListener('pointerleave', cancel);
+                el.addEventListener('click', e => {
+                    if (el._longPressed) {
+                        el._longPressed = false;
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }
+                }, true);
+            }
+
+            const CRAFT_LABELS_FR = {
+                'craft-axe': 'Hache',
+                'craft-pickaxe': 'Pioche',
+                'craft-staff': 'Bâton',
+                'craft-spear': 'Lance à silex',
+                'craft-torch': 'Flambeau',
+                'craft-fishingrod': 'Canne à pêche',
+                'craft-campfire': 'Feu de camp',
+                'craft-cabin': 'Cabane en bois',
+                'craft-lumberjack': 'Cabane du bûcheron',
+                'craft-stonecutter': 'Cabane du tailleur de pierre'
+            };
+            document.querySelectorAll('#inventory-panel > div[aria-label]').forEach(el => {
+                bindLongPressLabel(el, el.getAttribute('aria-label'));
+            });
+            Object.keys(CRAFT_LABELS_FR).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) bindLongPressLabel(el, CRAFT_LABELS_FR[id]);
+            });
+
             document.getElementById('btn-continue').addEventListener('click', () => {
                 document.getElementById('victory-overlay').classList.add('hidden');
             });
@@ -10734,6 +10820,7 @@
                         e.stopPropagation();
                         selectTool(key);
                     });
+                    bindLongPressLabel(btn, meta.label);
                     toolPickerPanel.appendChild(btn);
                 });
             }
