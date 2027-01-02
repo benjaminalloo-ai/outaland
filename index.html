@@ -1292,6 +1292,24 @@
                             <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>8</span>
                         </div>
                     </button>
+                    <!-- Espace repas : 16 bois + 10 pierres + 4 fibres (abri couvert, sol pavé, grande table, 2 bancs et 4 flambeaux) -->
+                    <button id="craft-dining" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Construire un espace repas">
+                        <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                            <polygon points="12,3 1.5,9.5 22.5,9.5" fill="#5e8740" stroke="#2A1E1A" stroke-width="1.6" stroke-linejoin="round"/>
+                            <path d="M3.5 9.5V19.5M20.5 9.5V19.5" stroke="#7d4a26" stroke-width="2.2" stroke-linecap="round"/>
+                            <rect x="2.5" y="19" width="19" height="2" rx="0.6" fill="#9ea5ad" stroke="#2A1E1A" stroke-width="1.2"/>
+                            <rect x="6.5" y="13.5" width="11" height="2" rx="0.5" fill="#b3743e" stroke="#2A1E1A" stroke-width="1.3"/>
+                            <path d="M8 15.5V19M16 15.5V19" stroke="#7d4a26" stroke-width="1.8" stroke-linecap="round"/>
+                            <rect x="4.5" y="16.2" width="2.8" height="1.2" rx="0.4" fill="#c98b52" stroke="#2A1E1A" stroke-width="1"/>
+                            <rect x="16.7" y="16.2" width="2.8" height="1.2" rx="0.4" fill="#c98b52" stroke="#2A1E1A" stroke-width="1"/>
+                            <circle cx="3.5" cy="10.8" r="1.4" fill="#ff9e2c" stroke="#2A1E1A" stroke-width="0.9"/>
+                            <circle cx="20.5" cy="10.8" r="1.4" fill="#ff9e2c" stroke="#2A1E1A" stroke-width="0.9"/>
+                        </svg>
+                        <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>16</span>
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>10</span>
+                        </div>
+                    </button>
                     <!-- Petit flambeau à planter : 2 bois + 1 fibre (s'allume la nuit, éteint le jour) -->
                     <button id="craft-posttorch" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Planter un petit flambeau">
                         <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
@@ -7586,6 +7604,7 @@
             const craftWatchtowerBtn = document.getElementById('craft-watchtower');
             const craftBarracksBtn = document.getElementById('craft-barracks');
             const craftWarehouseBtn = document.getElementById('craft-warehouse');
+            const craftDiningBtn = document.getElementById('craft-dining');
             const craftPostTorchBtn = document.getElementById('craft-posttorch');
             const craftStonePathBtn = document.getElementById('craft-stonepath');
             const craftWallGateBtn = document.getElementById('craft-wallgate');
@@ -7945,6 +7964,205 @@
 
                     g.userData.woodMeshes = woodMeshes;
                     g.userData.stoneMeshes = stoneMeshes;
+                } else if (kind === 'dining') {
+                    // Espace repas : abri couvert style stock, sol pavé, grande table, 2 bancs en bois, 4 flambeaux aux angles
+                    const ropeMat = makeToonMat(0xd4b16a, 'ground');
+                    const tableTopMat = makeToonMat(0xba7d45, 'bark');
+                    const hw = 3.8;
+                    const hd = 3.4;
+                    const postH = 3.85;
+
+                    // Sol en pavé fin (texture canvas répétée sur dalle très fine)
+                    if (!window._diningPaveTex) {
+                        const cv = document.createElement('canvas');
+                        cv.width = 256;
+                        cv.height = 256;
+                        const ctx = cv.getContext('2d');
+                        ctx.fillStyle = '#756f66';
+                        ctx.fillRect(0, 0, 256, 256);
+                        const shades = ['#9ea5ad', '#b0b6bd', '#8b929a', '#a6abb2', '#949aa2'];
+                        const rows = 4;
+                        const rowH = 256 / rows;
+                        for (let r = 0; r < rows; r++) {
+                            const offset = (r % 2) * 32;
+                            for (let c = -1; c < 5; c++) {
+                                const sx = c * 64 + offset + 4;
+                                const sy = r * rowH + 4;
+                                ctx.fillStyle = shades[(r * 5 + c + 10) % shades.length];
+                                ctx.strokeStyle = '#3b3530';
+                                ctx.lineWidth = 4;
+                                ctx.beginPath();
+                                ctx.roundRect(sx, sy, 56, rowH - 8, 10);
+                                ctx.fill();
+                                ctx.stroke();
+                            }
+                        }
+                        const tex = new THREE.CanvasTexture(cv);
+                        tex.wrapS = THREE.RepeatWrapping;
+                        tex.wrapT = THREE.RepeatWrapping;
+                        tex.repeat.set(3, 2.5);
+                        tex.needsUpdate = true;
+                        window._diningPaveTex = tex;
+                    }
+                    const paveMat = new THREE.MeshLambertMaterial({ map: window._diningPaveTex });
+                    const paveFloor = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.7, 0.08, hd * 2 + 0.7), paveMat);
+                    paveFloor.position.y = 0.04;
+                    paveFloor.receiveShadow = true;
+                    addOutline(paveFloor, 0.025, true);
+                    g.add(paveFloor);
+
+                    // 6 poteaux porteurs (coins + milieux latéraux)
+                    const postCoords = [
+                        [-hw, -hd], [0, -hd], [hw, -hd],
+                        [-hw, hd], [0, hd], [hw, hd]
+                    ];
+                    postCoords.forEach(([px, pz]) => {
+                        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.29, postH, 8), darkWoodMat);
+                        post.position.set(px, postH * 0.5, pz);
+                        post.castShadow = true;
+                        post.receiveShadow = true;
+                        addOutline(post, 0.04, true);
+                        g.add(post);
+                    });
+
+                    // Poutres horizontales (sablières + entraits)
+                    [-hd, hd].forEach(pz => {
+                        const beam = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.7, 0.30, 0.32), logMat);
+                        beam.position.set(0, postH, pz);
+                        beam.castShadow = true;
+                        addOutline(beam, 0.04, true);
+                        g.add(beam);
+                    });
+                    [-hw, 0, hw].forEach(px => {
+                        const cross = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, hd * 2 + 0.5), darkWoodMat);
+                        cross.position.set(px, postH + 0.04, 0);
+                        cross.castShadow = true;
+                        addOutline(cross, 0.04, true);
+                        g.add(cross);
+                    });
+
+                    // Toit en feuilles style cabane
+                    addCabinStyleRoof({
+                        baseY: postH + 0.02,
+                        ridgeLen: hw * 2 + 1.5,
+                        halfSpan: hd + 0.85,
+                        pitch: 0.45,
+                        rows: 3,
+                        cols: 6,
+                        rafterCount: 6,
+                        scale: 1.4,
+                        axis: 'x'
+                    });
+
+                    // Corde tressée faisant le tour sous le toit
+                    [
+                        [0, postH - 0.12, hd + 0.20, hw * 2 + 0.35, 0.14, 0.14],
+                        [0, postH - 0.12, -hd - 0.20, hw * 2 + 0.35, 0.14, 0.14],
+                        [hw + 0.20, postH - 0.12, 0, 0.14, 0.14, hd * 2 + 0.35],
+                        [-hw - 0.20, postH - 0.12, 0, 0.14, 0.14, hd * 2 + 0.35]
+                    ].forEach(([rx, ry, rz, rw, rh, rd]) => {
+                        const rope = new THREE.Mesh(new THREE.BoxGeometry(rw, rh, rd), ropeMat);
+                        rope.position.set(rx, ry, rz);
+                        g.add(rope);
+                    });
+
+                    // Grande table en bois au centre
+                    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.16, 1.55), tableTopMat);
+                    tableTop.position.set(0, 1.05, 0);
+                    tableTop.castShadow = true;
+                    tableTop.receiveShadow = true;
+                    addOutline(tableTop, 0.035, true);
+                    g.add(tableTop);
+                    [[-1.8, -0.58], [1.8, -0.58], [-1.8, 0.58], [1.8, 0.58]].forEach(([lx, lz]) => {
+                        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.98, 0.18), darkWoodMat);
+                        leg.position.set(lx, 0.52, lz);
+                        leg.castShadow = true;
+                        addOutline(leg, 0.03, true);
+                        g.add(leg);
+                    });
+                    // Petites touches conviviales sur la table (2 bols + fruits)
+                    const bowlMat = makeToonMat(0x8c5a32, 'bark');
+                    const berryMat = makeToonMat(0xd9483b, 'ground');
+                    [-1.05, 1.05].forEach(bx => {
+                        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.13, 8), bowlMat);
+                        bowl.position.set(bx, 1.19, 0.05);
+                        addOutline(bowl, 0.025, true);
+                        g.add(bowl);
+                        const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.10, 7, 6), berryMat);
+                        fruit.position.set(bx, 1.25, 0.05);
+                        g.add(fruit);
+                    });
+
+                    // Deux grands bancs en bois (un de chaque côté de la table)
+                    [-1.35, 1.35].forEach(bz => {
+                        const seat = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.12, 0.50), tableTopMat);
+                        seat.position.set(0, 0.58, bz);
+                        seat.castShadow = true;
+                        seat.receiveShadow = true;
+                        addOutline(seat, 0.03, true);
+                        g.add(seat);
+                        [-1.65, 1.65].forEach(lx => {
+                            const bLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.36), darkWoodMat);
+                            bLeg.position.set(lx, 0.30, bz);
+                            bLeg.castShadow = true;
+                            addOutline(bLeg, 0.03, true);
+                            g.add(bLeg);
+                        });
+                    });
+
+                    // Flambeaux aux 4 angles (allumés automatiquement la nuit, éteints le jour)
+                    const cornerTorches = [];
+                    const outerFlMat = new THREE.MeshBasicMaterial({ color: 0xff6f1f, transparent: true, opacity: 0.92 });
+                    const innerFlMat = new THREE.MeshBasicMaterial({ color: 0xffe46b, transparent: true, opacity: 0.96 });
+                    [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]].forEach(([tx, tz], ti) => {
+                        const dirX = tx > 0 ? 1 : -1;
+                        const dirZ = tz > 0 ? 1 : -1;
+                        const holder = new THREE.Group();
+                        holder.position.set(tx + dirX * 0.28, 2.05, tz + dirZ * 0.28);
+
+                        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.72, 6), darkWoodMat);
+                        stick.position.y = -0.18;
+                        addOutline(stick, 0.03, true);
+                        holder.add(stick);
+
+                        const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.075, 0.18, 7), ropeMat);
+                        wrap.position.y = 0.14;
+                        holder.add(wrap);
+
+                        const outerFl = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.44, 6), outerFlMat);
+                        outerFl.position.y = 0.40;
+                        outerFl.visible = false;
+                        holder.add(outerFl);
+
+                        const innerFl = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 5), innerFlMat);
+                        innerFl.position.y = 0.34;
+                        innerFl.visible = false;
+                        holder.add(innerFl);
+
+                        const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+                            map: getFlameGlowTexture(),
+                            color: 0xffa64d,
+                            transparent: true,
+                            opacity: 0.0,
+                            blending: THREE.AdditiveBlending,
+                            depthWrite: false
+                        }));
+                        glow.position.set(0, 0.42, 0);
+                        glow.scale.set(2.4, 2.4, 1);
+                        holder.add(glow);
+
+                        let light = null;
+                        // 2 lumières diagonales pour un bel éclairage chaud tout en préservant les FPS mobiles
+                        if (ti === 0 || ti === 3) {
+                            light = new THREE.PointLight(0xff9b40, 0, 18, 1.8);
+                            light.position.set(0, 0.52, 0);
+                            holder.add(light);
+                        }
+
+                        g.add(holder);
+                        cornerTorches.push({ outerFl, innerFl, glow, light, phase: ti * 1.65 });
+                    });
+                    g.userData.cornerTorches = cornerTorches;
                 } else if (kind === 'wallgate') {
                     // Porte double de rempart (même largeur WALL_LEN = 4.10 m, 2 vantaux pivotants)
                     const hingeMat = makeToonMat(0xd9a441, 'skin');
@@ -8118,7 +8336,7 @@
                         child.material.opacity = 0.62;
                     }
                 });
-                const ringR = kind === 'warehouse' ? 5.6 : (kind === 'barracks' ? 3.2 : (kind === 'posttorch' ? 1.1 : (kind === 'watchtower' ? 2.1 : 2.3)));
+                const ringR = kind === 'warehouse' ? 5.6 : (kind === 'dining' ? 4.8 : (kind === 'barracks' ? 3.2 : (kind === 'posttorch' ? 1.1 : (kind === 'watchtower' ? 2.1 : 2.3))));
                 const ringGeo = new THREE.RingGeometry(ringR - 0.16, ringR, 36);
                 ringGeo.rotateX(-Math.PI / 2);
                 const ringMat = new THREE.MeshBasicMaterial({ color: 0xF4C44E, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
@@ -8174,6 +8392,18 @@
                         colliders.push(col);
                         cols.push(col);
                     });
+                } else if (kind === 'dining') {
+                    // 6 poteaux + table centrale solides (on marche librement sur le sol pavé autour)
+                    const c = Math.cos(rotY || 0), s = Math.sin(rotY || 0);
+                    [
+                        [-3.8, -3.4, 0.42], [0, -3.4, 0.42], [3.8, -3.4, 0.42],
+                        [-3.8, 3.4, 0.42], [0, 3.4, 0.42], [3.8, 3.4, 0.42],
+                        [-1.5, 0, 0.72], [0, 0, 0.72], [1.5, 0, 0.72]
+                    ].forEach(([lx, lz, rr]) => {
+                        const col = { x: x + lx * c + lz * s, z: z - lx * s + lz * c, r: rr };
+                        colliders.push(col);
+                        cols.push(col);
+                    });
                 } else {
                     const col = { x, z, r: 2.65 };
                     colliders.push(col);
@@ -8195,11 +8425,12 @@
                     torchInner: group.userData.torchInner || null,
                     torchLight: group.userData.torchLight || null,
                     torchGlow: group.userData.torchGlow || null,
+                    cornerTorches: group.userData.cornerTorches || null,
                     woodStored: 0,
                     stoneStored: 0,
                     phase: Math.random() * Math.PI * 2,
                     buildProgress: animateBuild ? 0 : 1,
-                    buildDuration: kind === 'stonepath' ? 0.35 : (kind === 'posttorch' ? 0.9 : (kind === 'warehouse' ? 3.2 : (kind === 'wall' || kind === 'wallgate' ? 1.4 : (kind === 'watchtower' ? 2.2 : 2.8))))
+                    buildDuration: kind === 'stonepath' ? 0.35 : (kind === 'posttorch' ? 0.9 : (kind === 'warehouse' ? 3.2 : (kind === 'dining' ? 3.0 : (kind === 'wall' || kind === 'wallgate' ? 1.4 : (kind === 'watchtower' ? 2.2 : 2.8)))))
                 };
                 defenses.push(defObj);
                 return defObj;
@@ -9179,9 +9410,11 @@
                                         const df = defenses[di];
                                         const minD = df.kind === 'warehouse'
                                             ? 14.0
-                                            : ((df.kind === 'barracks' || df.kind === 'watchtower')
-                                                ? 10.5
-                                                : (isWallSegKind(df.kind) ? 8.5 : 6.5));
+                                            : (df.kind === 'dining'
+                                                ? 12.5
+                                                : ((df.kind === 'barracks' || df.kind === 'watchtower')
+                                                    ? 10.5
+                                                    : (isWallSegKind(df.kind) ? 8.5 : 6.5)));
                                         if (Math.hypot(df.x - px, df.z - pz) < minD) return false;
                                     }
                                     for (let fi = 0; fi < campfires.length; fi++) {
@@ -10541,7 +10774,7 @@
                 if (placementActive) return;
                 placementKind = kind || 'campfire';
                 const isCabinKind = placementKind === 'cabin' || placementKind === 'lumberjack' || placementKind === 'stonecutter' || placementKind === 'forester';
-                const isDefenseKind = placementKind === 'wall' || placementKind === 'wallgate' || placementKind === 'watchtower' || placementKind === 'barracks' || placementKind === 'warehouse' || placementKind === 'posttorch' || placementKind === 'stonepath';
+                const isDefenseKind = placementKind === 'wall' || placementKind === 'wallgate' || placementKind === 'watchtower' || placementKind === 'barracks' || placementKind === 'warehouse' || placementKind === 'dining' || placementKind === 'posttorch' || placementKind === 'stonepath';
 
                 if (!DEV_UNLIMITED_RESOURCES) {
                     if (placementKind === 'campfire') {
@@ -10576,6 +10809,9 @@
                     } else if (placementKind === 'warehouse') {
                         woodCount -= 18;
                         stoneCount -= 8;
+                    } else if (placementKind === 'dining') {
+                        woodCount -= 16;
+                        stoneCount -= 10;
                     }
                     updateInventoryUI();
                 }
@@ -10596,14 +10832,14 @@
                     targetYaw: camState.targetYaw
                 };
                 if ((isCabinKind || isDefenseKind) && placementKind !== 'posttorch' && placementKind !== 'stonepath') {
-                    camState.targetDistance = Math.max(placementKind === 'warehouse' ? 27.5 : 21.5, savedCam.targetDistance + 11);
+                    camState.targetDistance = Math.max((placementKind === 'warehouse' || placementKind === 'dining') ? 27.5 : 21.5, savedCam.targetDistance + 11);
                     camState.targetPitch = 0.56;
                 } else {
                     camState.targetDistance = Math.max(17.5, savedCam.targetDistance + 8);
                     camState.targetPitch = 0.62;
                 }
 
-                const spawnDist = placementKind === 'warehouse' ? 9.5 : ((placementKind === 'posttorch' || placementKind === 'stonepath') ? 3.5 : ((isCabinKind || isDefenseKind) ? 6.5 : 3.5));
+                const spawnDist = (placementKind === 'warehouse' || placementKind === 'dining') ? 9.5 : ((placementKind === 'posttorch' || placementKind === 'stonepath') ? 3.5 : ((isCabinKind || isDefenseKind) ? 6.5 : 3.5));
                 let px = player.x + Math.sin(player.rotY) * spawnDist;
                 let pz = player.z + Math.cos(player.rotY) * spawnDist;
                 const dWorld = Math.hypot(px, pz);
@@ -10647,7 +10883,9 @@
                         ? 'Plante le petit flambeau'
                         : (placementKind === 'wallgate'
                             ? 'Place la porte double'
-                            : (placementKind === 'warehouse'
+                            : (placementKind === 'dining'
+                                ? 'Place l’espace repas'
+                                : (placementKind === 'warehouse'
                                 ? 'Place le stock de marchandises'
                                 : (placementKind === 'barracks'
                                     ? 'Place la caserne militaire'
@@ -10661,7 +10899,7 @@
                                                     ? 'Place la cabane du tailleur de pierre'
                                                     : (placementKind === 'lumberjack'
                                                         ? 'Place la cabane du bûcheron'
-                                                        : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp'))))))))))
+                                                        : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp')))))))))))
                 );
             }
 
@@ -10731,7 +10969,7 @@
 
                 // 5) Rien ne se construit sur un chemin de pierre déjà posé
                 if (kind !== 'stonepath') {
-                    const minSP = isCabin ? 3.3 : (kind === 'warehouse' ? 5.6 : 1.95);
+                    const minSP = isCabin ? 3.3 : ((kind === 'warehouse' || kind === 'dining') ? 5.2 : 1.95);
                     for (let i = 0; i < defenses.length; i++) {
                         const df = defenses[i];
                         if (df.kind === 'stonepath' && Math.hypot(x - df.x, z - df.z) < minSP) {
@@ -10919,6 +11157,10 @@
                         spawnDefense('warehouse', placementPos.x, placementPos.z, placementRotY, true);
                         happyTimer = 1.5;
                         showToast('Construction du stock de marchandises…');
+                    } else if (kind === 'dining') {
+                        spawnDefense('dining', placementPos.x, placementPos.z, placementRotY, true);
+                        happyTimer = 1.5;
+                        showToast('Construction de l’espace repas…');
                     } else if (kind === 'barracks') {
                         spawnDefense('barracks', placementPos.x, placementPos.z, placementRotY, true);
                         happyTimer = 1.4;
@@ -10963,6 +11205,8 @@
                         woodCount += 8;
                     } else if (kind === 'warehouse') {
                         woodCount += 18; stoneCount += 8;
+                    } else if (kind === 'dining') {
+                        woodCount += 16; stoneCount += 10;
                     } else if (kind === 'barracks') {
                         woodCount += 14; stoneCount += 8;
                     } else if (kind === 'watchtower') {
@@ -11132,19 +11376,32 @@
                         if (rampY > bestY) bestY = rampY;
                     }
                 }
-                // Dalles de chemin de pierre solides (on marche légèrement dessus)
+                // Dalles de chemin de pierre et sol pavé d'espace repas solides
                 for (let i = 0; i < defenses.length; i++) {
                     const df = defenses[i];
-                    if (!df || df.kind !== 'stonepath' || df.buildProgress < 0.4) continue;
-                    const dx = x - df.x;
-                    const dz = z - df.z;
-                    if (dx * dx + dz * dz > 9.0) continue;
-                    const c = Math.cos(df.rotY || 0), s = Math.sin(df.rotY || 0);
-                    const lx = dx * c - dz * s;
-                    const lz = dx * s + dz * c;
-                    if (Math.abs(lx) <= WALL_HALF + 0.12 && Math.abs(lz) <= 1.05) {
-                        const pathY = baseY + 0.042;
-                        if (pathY > bestY) bestY = pathY;
+                    if (!df || df.buildProgress < 0.4) continue;
+                    if (df.kind === 'stonepath') {
+                        const dx = x - df.x;
+                        const dz = z - df.z;
+                        if (dx * dx + dz * dz > 9.0) continue;
+                        const c = Math.cos(df.rotY || 0), s = Math.sin(df.rotY || 0);
+                        const lx = dx * c - dz * s;
+                        const lz = dx * s + dz * c;
+                        if (Math.abs(lx) <= WALL_HALF + 0.12 && Math.abs(lz) <= 1.05) {
+                            const pathY = baseY + 0.042;
+                            if (pathY > bestY) bestY = pathY;
+                        }
+                    } else if (df.kind === 'dining') {
+                        const dx = x - df.x;
+                        const dz = z - df.z;
+                        if (dx * dx + dz * dz > 34.0) continue;
+                        const c = Math.cos(df.rotY || 0), s = Math.sin(df.rotY || 0);
+                        const lx = dx * c - dz * s;
+                        const lz = dx * s + dz * c;
+                        if (Math.abs(lx) <= 4.15 && Math.abs(lz) <= 3.75) {
+                            const paveY = df.y + 0.08;
+                            if (paveY > bestY) bestY = paveY;
+                        }
                     }
                 }
                 return bestY;
@@ -11367,6 +11624,7 @@
                 const canWatchtower = DEV_UNLIMITED_RESOURCES || (woodCount >= 10 && stoneCount >= 4);
                 const canBarracks = DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 8);
                 const canWarehouse = DEV_UNLIMITED_RESOURCES || (woodCount >= 18 && stoneCount >= 8);
+                const canDining = DEV_UNLIMITED_RESOURCES || (woodCount >= 16 && stoneCount >= 10);
                 const canPostTorch = DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1);
                 const canStonePath = DEV_UNLIMITED_RESOURCES || stoneCount >= 2;
                 const canWallGate = DEV_UNLIMITED_RESOURCES || woodCount >= 8;
@@ -11392,6 +11650,7 @@
                 applyState(craftWatchtowerBtn, canWatchtower, false);
                 applyState(craftBarracksBtn, canBarracks, false);
                 applyState(craftWarehouseBtn, canWarehouse, false);
+                applyState(craftDiningBtn, canDining, false);
                 applyState(craftPostTorchBtn, canPostTorch, false);
                 applyState(craftStonePathBtn, canStonePath, false);
                 applyState(craftWallGateBtn, canWallGate, false);
@@ -11537,6 +11796,9 @@
                 } else if (kind === 'warehouse' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 18 && stoneCount >= 8))) {
                     enterPlacementMode('warehouse');
                     return;
+                } else if (kind === 'dining' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 16 && stoneCount >= 10))) {
+                    enterPlacementMode('dining');
+                    return;
                 } else if (kind === 'posttorch' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1))) {
                     enterPlacementMode('posttorch');
                     return;
@@ -11569,6 +11831,7 @@
             if (craftWatchtowerBtn) craftWatchtowerBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('watchtower'); });
             if (craftBarracksBtn) craftBarracksBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('barracks'); });
             if (craftWarehouseBtn) craftWarehouseBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('warehouse'); });
+            if (craftDiningBtn) craftDiningBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('dining'); });
             if (craftPostTorchBtn) craftPostTorchBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('posttorch'); });
             if (craftStonePathBtn) craftStonePathBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('stonepath'); });
             if (craftWallGateBtn) craftWallGateBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('wallgate'); });
@@ -11679,6 +11942,7 @@
                 'craft-watchtower': 'Tour en bois',
                 'craft-barracks': 'Caserne militaire',
                 'craft-warehouse': 'Stock de marchandises',
+                'craft-dining': 'Espace repas',
                 'craft-posttorch': 'Petit flambeau',
                 'craft-stonepath': 'Chemin de pierre'
             };
@@ -14722,7 +14986,7 @@
 
                     // Bâtiments de défense, stock de marchandises et petits flambeaux sauvegardés
                     if (Array.isArray(data.defenses)) {
-                        const validDefKinds = ['wall', 'wallgate', 'watchtower', 'barracks', 'warehouse', 'posttorch', 'stonepath'];
+                        const validDefKinds = ['wall', 'wallgate', 'watchtower', 'barracks', 'warehouse', 'dining', 'posttorch', 'stonepath'];
                         for (let i = 0; i < data.defenses.length; i++) {
                             const dfData = data.defenses[i];
                             if (dfData && validDefKinds.includes(dfData.kind) && Number.isFinite(dfData.x) && Number.isFinite(dfData.z)) {
@@ -17716,6 +17980,7 @@
                             if (df.buildProgress >= 1) {
                                 df.group.scale.set(1, 1, 1);
                                 if (df.kind === 'warehouse') showToast('Stock de marchandises construit ! Les villageois y déposeront le bois et la pierre.');
+                                else if (df.kind === 'dining') showToast('Espace repas construit ! Les 4 flambeaux s\'allumeront la nuit.');
                                 else if (df.kind === 'barracks') showToast('Caserne construite ! Approche-toi pour former des guerriers.');
                                 else if (df.kind === 'watchtower') showToast('Tour en bois construite !');
                                 else if (df.kind === 'wallgate') showToast('Porte double construite ! Elle s\'ouvre automatiquement.');
@@ -17771,6 +18036,26 @@
                                 if (df.torchInner) df.torchInner.visible = false;
                                 if (df.torchLight) df.torchLight.intensity = 0;
                                 if (df.torchGlow && df.torchGlow.material) df.torchGlow.material.opacity = 0;
+                            }
+                        } else if (df.kind === 'dining' && df.cornerTorches) {
+                            for (let ti = 0; ti < df.cornerTorches.length; ti++) {
+                                const ct = df.cornerTorches[ti];
+                                if (isNightPT) {
+                                    const flick = 0.88 + Math.sin(elapsed * 13 + ct.phase) * 0.14 + Math.cos(elapsed * 19 + ct.phase * 1.5) * 0.08;
+                                    if (ct.outerFl) { ct.outerFl.visible = true; ct.outerFl.scale.set(1, flick, 1); }
+                                    if (ct.innerFl) { ct.innerFl.visible = true; ct.innerFl.scale.set(1, 0.92 + Math.sin(elapsed * 17 + ct.phase) * 0.12, 1); }
+                                    if (ct.light) ct.light.intensity = 0.72 * flick;
+                                    if (ct.glow && ct.glow.material) {
+                                        ct.glow.material.opacity = 0.55 * flick;
+                                        const gs = 2.15 + Math.sin(elapsed * 11 + ct.phase) * 0.2;
+                                        ct.glow.scale.set(gs, gs, 1);
+                                    }
+                                } else {
+                                    if (ct.outerFl) ct.outerFl.visible = false;
+                                    if (ct.innerFl) ct.innerFl.visible = false;
+                                    if (ct.light) ct.light.intensity = 0;
+                                    if (ct.glow && ct.glow.material) ct.glow.material.opacity = 0;
+                                }
                             }
                         }
                     }

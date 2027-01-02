@@ -1,5 +1,5 @@
 {
-  "version": "3.28.4",
-  "updatedAt": "2027-01-02T06:13:00Z",
-  "notes": "Les dalles des chemins de pierre sont désormais très fines (0,055 à 0,065 m) et solides : le personnage marche directement dessus."
+  "version": "3.29.0",
+  "updatedAt": "2027-01-02T06:19:00Z",
+  "notes": "Ajout de l'espace repas dans l'onglet Maisons : abri couvert en feuilles (style stock), sol pavé fin et solide, grande table avec 2 bancs en bois et 4 flambeaux aux angles (allumés la nuit)."
 }
