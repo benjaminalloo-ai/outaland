@@ -1,5 +1,5 @@
 {
-  "version": "3.27.0",
-  "updatedAt": "2027-01-02T05:49:00Z",
-  "notes": "Ajout de la cabane du sylviculteur dans l'onglet Maisons : un sylviculteur autonome fait repousser les arbres coupés et replante de jeunes pousses qui grandissent progressivement."
+  "version": "3.27.1",
+  "updatedAt": "2027-01-02T05:54:00Z",
+  "notes": "Correction du crash updateTreeCulling sur les arbres plantés par le sylviculteur et replacement de sa pancarte suspendue sous l'avant-toit gauche."
 }

@@ -9199,7 +9199,24 @@
                                     scene.add(sg);
                                     const colObj = { x: tr.x, z: tr.z, r: 0.48 * tScale };
                                     colliders.push(colObj);
-                                    const newTr = { group: sg, x: tr.x, z: tr.z, scale: tScale, chopped: false, collider: colObj };
+                                    const newTr = {
+                                        group: sg,
+                                        x: tr.x,
+                                        z: tr.z,
+                                        scale: tScale,
+                                        chopped: false,
+                                        collider: colObj,
+                                        outlines: [],
+                                        shadowMeshes: [trunk, c1, c2],
+                                        _vis: true,
+                                        _out: true,
+                                        _sh: true
+                                    };
+                                    sg.traverse(o => {
+                                        if (o.isMesh && o.material && o.material.side === THREE.BackSide) {
+                                            newTr.outlines.push(o);
+                                        }
+                                    });
                                     trees.push(newTr);
                                     growingTrees.push({ tree: newTr, progress: 0.16, targetScale: tScale });
                                     plantedSaplingCount += 1;
@@ -10301,21 +10318,74 @@
                     g.add(barrel);
                     registerPart(deckParts, barrel, barrelLocalY, -0.4);
 
-                    // Enseigne bois suspendue avec dessin d'arbre vert
+                    // Enseigne suspendue par deux cordes sous l'avant-toit gauche (même position que bûcheron / tailleur de pierre)
                     const signGroup = new THREE.Group();
-                    signGroup.position.set(0, 2.02, 2.98);
-                    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.68, 0.10), makeToonMat(0x8b5a2b, 'bark'));
+                    signGroup.position.set(-1.58, 1.98, 2.22);
+
+                    const signCanvas = document.createElement('canvas');
+                    signCanvas.width = 512;
+                    signCanvas.height = 320;
+                    const sctx = signCanvas.getContext('2d');
+                    sctx.fillStyle = '#c89d68';
+                    sctx.fillRect(0, 0, 512, 320);
+                    sctx.strokeStyle = '#8b5e34';
+                    sctx.lineWidth = 4;
+                    for (let i = 0; i < 6; i++) {
+                        sctx.beginPath();
+                        sctx.moveTo(0, 48 + i * 48);
+                        sctx.lineTo(512, 48 + i * 48);
+                        sctx.stroke();
+                    }
+                    sctx.strokeStyle = '#2A1E1A';
+                    sctx.lineWidth = 22;
+                    sctx.strokeRect(11, 11, 490, 298);
+
+                    // Dessin d'un jeune arbre vert
+                    sctx.save();
+                    sctx.translate(256, 175);
+                    sctx.fillStyle = '#7d4a26';
+                    sctx.strokeStyle = '#2A1E1A';
+                    sctx.lineWidth = 11;
+                    sctx.beginPath();
+                    sctx.roundRect(-18, -10, 36, 92, 8);
+                    sctx.fill();
+                    sctx.stroke();
+                    sctx.fillStyle = '#3da35d';
+                    sctx.beginPath();
+                    sctx.arc(0, -34, 62, 0, Math.PI * 2);
+                    sctx.fill();
+                    sctx.stroke();
+                    sctx.fillStyle = '#68c95e';
+                    sctx.beginPath();
+                    sctx.arc(-20, -48, 24, 0, Math.PI * 2);
+                    sctx.fill();
+                    sctx.restore();
+
+                    const signTex = new THREE.CanvasTexture(signCanvas);
+                    signTex.needsUpdate = true;
+                    const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+                    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.56, 0.06), [
+                        sapStemMat, sapStemMat, sapStemMat, sapStemMat, signMat, signMat
+                    ]);
                     addOutline(signBoard, 0.04, true);
                     signGroup.add(signBoard);
-                    const sTrunk = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.04), sapStemMat);
-                    sTrunk.position.set(0, -0.10, 0.06);
-                    signGroup.add(sTrunk);
-                    const sLeaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.20, 0), sapLeafMatA);
-                    sLeaf.position.set(0, 0.09, 0.06);
-                    sLeaf.scale.set(1.0, 1.0, 0.35);
-                    signGroup.add(sLeaf);
+
+                    const signRopeMat = makeToonMat(0xd1b16d, 'ground');
+                    const ropeGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.62, 6);
+                    const knotGeo = new THREE.SphereGeometry(0.04, 7, 6);
+                    [-0.31, 0.31].forEach(rx => {
+                        const rope = new THREE.Mesh(ropeGeo, signRopeMat);
+                        rope.position.set(rx, 0.50, 0.0);
+                        addOutline(rope, 0.06, false);
+                        signGroup.add(rope);
+                        const knot = new THREE.Mesh(knotGeo, signRopeMat);
+                        knot.position.set(rx, 0.22, 0.042);
+                        addOutline(knot, 0.06, false);
+                        signGroup.add(knot);
+                    });
+
                     g.add(signGroup);
-                    registerPart(wallParts, signGroup, 2.02, 0.5);
+                    registerPart(wallParts, signGroup, 1.98, 0.5);
                 }
 
                 scene.add(g);
@@ -15763,14 +15833,18 @@
                     if (wantOut !== tr._out) {
                         tr._out = wantOut;
                         const outs = tr.outlines;
-                        for (let k = 0; k < outs.length; k++) outs[k].visible = wantOut;
+                        if (outs) {
+                            for (let k = 0; k < outs.length; k++) outs[k].visible = wantOut;
+                        }
                     }
 
                     const wantSh = d2 <= shMaxD2;
                     if (wantSh !== tr._sh) {
                         tr._sh = wantSh;
                         const sms = tr.shadowMeshes;
-                        for (let k = 0; k < sms.length; k++) sms[k].castShadow = wantSh;
+                        if (sms) {
+                            for (let k = 0; k < sms.length; k++) sms[k].castShadow = wantSh;
+                        }
                     }
                 }
                 if (lodDirty && farTrunkInst && farCrownInst) {
