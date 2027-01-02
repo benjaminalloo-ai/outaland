@@ -1277,9 +1277,22 @@
                             <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M4 16.5L5.5 9.5L11 5L18 7.5L20 14.5L15.5 19.5H7.5L4 16.5Z" fill="#9ea4a8" stroke="#2A1E1A" stroke-width="1.6"/></svg>8</span>
                         </div>
                     </button>
+                    <!-- Petit flambeau à planter : 2 bois + 1 fibre (s'allume la nuit, éteint le jour) -->
+                    <button id="craft-posttorch" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Planter un petit flambeau">
+                        <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                            <rect x="10.6" y="10.5" width="2.8" height="10.5" rx="0.8" fill="#8a5230" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <rect x="9.8" y="9.8" width="4.4" height="2.2" rx="0.6" fill="#d4b16a" stroke="#2A1E1A" stroke-width="1.3"/>
+                            <path d="M12 2.4C14.2 5 15.2 7.2 14.6 9.4C14.2 10.6 13.1 11.2 12 11.2C10.9 11.2 9.8 10.6 9.4 9.4C8.8 7.2 9.8 5 12 2.4Z" fill="#ff7326" stroke="#2A1E1A" stroke-width="1.5" stroke-linejoin="round"/>
+                            <path d="M12 5.6C13.1 7 13.5 8.1 13.1 9.2C12.9 9.8 12.5 10.2 12 10.2C11.5 10.2 11.1 9.8 10.9 9.2C10.5 8.1 10.9 7 12 5.6Z" fill="#ffe066"/>
+                        </svg>
+                        <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>2</span>
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5" viewBox="0 0 24 24"><path d="M12 20C10.5 14 7.5 10.5 4.5 7.5C6.8 11.2 8.2 15.2 9 20H12Z" fill="#8dc455" stroke="#2A1E1A" stroke-width="1.4"/><path d="M11 20C11 13.5 11.5 8.5 12.2 3.5C13 8.5 13.4 13.5 13.2 20H11Z" fill="#b4db6e" stroke="#2A1E1A" stroke-width="1.4"/></svg>1</span>
+                        </div>
+                    </button>
                 </div>
 
-                <!-- Section Défense (remparts en bois, tours en bois, caserne militaire) -->
+                <!-- Section Défense (remparts en bois, porte double, tours en bois, caserne militaire) -->
                 <div id="craft-section-defense" class="hidden flex flex-row flex-wrap items-center gap-4 sm:gap-5">
                     <!-- Rempart en bois : 6 bois -->
                     <button id="craft-wall" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Construire un rempart en bois">
@@ -1293,6 +1306,21 @@
                         </svg>
                         <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
                             <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>6</span>
+                        </div>
+                    </button>
+                    <!-- Porte double de rempart : 8 bois (s'ouvre automatiquement pour la tribu) -->
+                    <button id="craft-wallgate" type="button" class="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl border-[3px] border-[#DFC48C] bg-[#2A1E1A]/60 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" aria-label="Construire une porte double">
+                        <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 24 24" fill="none">
+                            <rect x="2.5" y="5" width="3" height="15.5" rx="0.7" fill="#7d4a26" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <rect x="18.5" y="5" width="3" height="15.5" rx="0.7" fill="#7d4a26" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <rect x="2" y="4" width="20" height="2.8" rx="0.7" fill="#6e4320" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <rect x="5.8" y="7.5" width="5.8" height="12.5" rx="0.6" fill="#c98b52" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <rect x="12.4" y="7.5" width="5.8" height="12.5" rx="0.6" fill="#b3743e" stroke="#2A1E1A" stroke-width="1.4"/>
+                            <circle cx="10.2" cy="14" r="1" fill="#f4c44e" stroke="#2A1E1A" stroke-width="0.9"/>
+                            <circle cx="13.8" cy="14" r="1" fill="#f4c44e" stroke="#2A1E1A" stroke-width="0.9"/>
+                        </svg>
+                        <div class="flex items-center gap-2 text-amber-50 font-cartoon text-2xl sm:text-3xl font-bold leading-none">
+                            <span class="flex items-center gap-1"><svg class="w-5 h-5 text-[#d99b52]" viewBox="0 0 24 24" fill="currentColor" stroke="#2A1E1A" stroke-width="1.6"><path d="M5 14.5L14.5 5a3.5 3.5 0 0 1 5 5L10 19.5a3.5 3.5 0 0 1-5-5z"/></svg>8</span>
                         </div>
                     </button>
                     <!-- Tour en bois : 10 bois + 4 pierres -->
@@ -7527,6 +7555,9 @@
             const craftWatchtowerBtn = document.getElementById('craft-watchtower');
             const craftBarracksBtn = document.getElementById('craft-barracks');
             const craftWarehouseBtn = document.getElementById('craft-warehouse');
+            const craftPostTorchBtn = document.getElementById('craft-posttorch');
+            const craftWallGateBtn = document.getElementById('craft-wallgate');
+            const isWallSegKind = (k) => k === 'wall' || k === 'wallgate';
             const campfires = [];
             const cabins = [];
             const lumberjacks = [];
@@ -7792,6 +7823,107 @@
 
                     g.userData.woodMeshes = woodMeshes;
                     g.userData.stoneMeshes = stoneMeshes;
+                } else if (kind === 'wallgate') {
+                    // Porte double de rempart (même largeur WALL_LEN = 4.10 m, 2 vantaux pivotants)
+                    const hingeMat = makeToonMat(0xd9a441, 'skin');
+                    [-1.82, 1.82].forEach(px => {
+                        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.34, 3.85, 8), darkWoodMat);
+                        post.position.set(px, 1.92, 0);
+                        post.castShadow = true;
+                        post.receiveShadow = true;
+                        addOutline(post, 0.04, true);
+                        g.add(post);
+                        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.5, 8), darkWoodMat);
+                        cap.position.set(px, 4.1, 0);
+                        g.add(cap);
+                    });
+                    const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.38, 0.42), darkWoodMat);
+                    lintel.position.set(0, 3.68, 0);
+                    lintel.castShadow = true;
+                    addOutline(lintel, 0.04, true);
+                    g.add(lintel);
+
+                    // Vantail gauche (charnière à x = -1.52)
+                    const leftPivot = new THREE.Group();
+                    leftPivot.position.set(-1.52, 0, 0);
+                    const lPanel = new THREE.Mesh(new THREE.BoxGeometry(1.48, 3.25, 0.20), logMat);
+                    lPanel.position.set(0.74, 1.65, 0);
+                    lPanel.castShadow = true;
+                    lPanel.receiveShadow = true;
+                    addOutline(lPanel, 0.04, true);
+                    leftPivot.add(lPanel);
+                    [0.95, 2.35].forEach(by => {
+                        const br = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.22, 0.26), darkWoodMat);
+                        br.position.set(0.74, by, 0);
+                        leftPivot.add(br);
+                    });
+                    const lKnob = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), hingeMat);
+                    lKnob.position.set(1.25, 1.55, 0.16);
+                    leftPivot.add(lKnob);
+                    g.add(leftPivot);
+
+                    // Vantail droit (charnière à x = +1.52)
+                    const rightPivot = new THREE.Group();
+                    rightPivot.position.set(1.52, 0, 0);
+                    const rPanel = new THREE.Mesh(new THREE.BoxGeometry(1.48, 3.25, 0.20), logMat);
+                    rPanel.position.set(-0.74, 1.65, 0);
+                    rPanel.castShadow = true;
+                    rPanel.receiveShadow = true;
+                    addOutline(rPanel, 0.04, true);
+                    rightPivot.add(rPanel);
+                    [0.95, 2.35].forEach(by => {
+                        const br = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.22, 0.26), darkWoodMat);
+                        br.position.set(-0.74, by, 0);
+                        rightPivot.add(br);
+                    });
+                    const rKnob = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), hingeMat);
+                    rKnob.position.set(-1.25, 1.55, 0.16);
+                    rightPivot.add(rKnob);
+                    g.add(rightPivot);
+
+                    g.userData.leftDoorPivot = leftPivot;
+                    g.userData.rightDoorPivot = rightPivot;
+                } else if (kind === 'posttorch') {
+                    // Petit flambeau planté au sol (s'allume la nuit, éteint le jour)
+                    const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 2.15, 7), darkWoodMat);
+                    stake.position.y = 1.07;
+                    stake.castShadow = true;
+                    addOutline(stake, 0.04, true);
+                    g.add(stake);
+                    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.34, 8), makeToonMat(0xd4b16a, 'ground'));
+                    wrap.position.y = 2.02;
+                    addOutline(wrap, 0.04, true);
+                    g.add(wrap);
+                    const outerFl = new THREE.Mesh(
+                        new THREE.ConeGeometry(0.19, 0.48, 7),
+                        new THREE.MeshBasicMaterial({ color: 0xff6b1c, transparent: true, opacity: 0.92 })
+                    );
+                    outerFl.position.y = 2.36;
+                    g.add(outerFl);
+                    const innerFl = new THREE.Mesh(
+                        new THREE.ConeGeometry(0.10, 0.28, 6),
+                        new THREE.MeshBasicMaterial({ color: 0xffe26a })
+                    );
+                    innerFl.position.y = 2.28;
+                    g.add(innerFl);
+                    const light = new THREE.PointLight(0xff9c42, 0, 15, 1.9);
+                    light.position.set(0, 2.75, 0);
+                    g.add(light);
+                    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+                        map: getFlameGlowTexture(),
+                        color: 0xffa64d,
+                        transparent: true,
+                        opacity: 0.0,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false
+                    }));
+                    glow.position.set(0, 2.38, 0);
+                    glow.scale.set(3.2, 3.2, 1);
+                    g.add(glow);
+                    g.userData.torchOuter = outerFl;
+                    g.userData.torchInner = innerFl;
+                    g.userData.torchLight = light;
+                    g.userData.torchGlow = glow;
                 }
                 return g;
             }
@@ -7807,7 +7939,7 @@
                         child.material.opacity = 0.62;
                     }
                 });
-                const ringR = kind === 'warehouse' ? 5.6 : (kind === 'barracks' ? 3.2 : (kind === 'watchtower' ? 2.1 : 2.3));
+                const ringR = kind === 'warehouse' ? 5.6 : (kind === 'barracks' ? 3.2 : (kind === 'posttorch' ? 1.1 : (kind === 'watchtower' ? 2.1 : 2.3)));
                 const ringGeo = new THREE.RingGeometry(ringR - 0.16, ringR, 36);
                 ringGeo.rotateX(-Math.PI / 2);
                 const ringMat = new THREE.MeshBasicMaterial({ color: 0xF4C44E, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
@@ -7834,6 +7966,18 @@
                         colliders.push(col);
                         cols.push(col);
                     });
+                } else if (kind === 'wallgate') {
+                    // Seuls les 2 montants latéraux sont solides : le passage central s'ouvre automatiquement pour la tribu
+                    const c = Math.cos(rotY || 0), s = Math.sin(rotY || 0);
+                    [-1.82, 1.82].forEach(lx => {
+                        const col = { x: x + lx * c, z: z - lx * s, r: 0.45 };
+                        colliders.push(col);
+                        cols.push(col);
+                    });
+                } else if (kind === 'posttorch') {
+                    const col = { x, z, r: 0.25 };
+                    colliders.push(col);
+                    cols.push(col);
                 } else if (kind === 'watchtower') {
                     const col = { x, z, r: 1.55 };
                     colliders.push(col);
@@ -7860,10 +8004,18 @@
                     colliders: cols,
                     woodMeshes: group.userData.woodMeshes || null,
                     stoneMeshes: group.userData.stoneMeshes || null,
+                    leftDoorPivot: group.userData.leftDoorPivot || null,
+                    rightDoorPivot: group.userData.rightDoorPivot || null,
+                    doorOpen: 0,
+                    torchOuter: group.userData.torchOuter || null,
+                    torchInner: group.userData.torchInner || null,
+                    torchLight: group.userData.torchLight || null,
+                    torchGlow: group.userData.torchGlow || null,
                     woodStored: 0,
                     stoneStored: 0,
+                    phase: Math.random() * Math.PI * 2,
                     buildProgress: animateBuild ? 0 : 1,
-                    buildDuration: kind === 'warehouse' ? 3.2 : (kind === 'wall' ? 1.4 : (kind === 'watchtower' ? 2.2 : 2.8))
+                    buildDuration: kind === 'posttorch' ? 0.9 : (kind === 'warehouse' ? 3.2 : (kind === 'wall' || kind === 'wallgate' ? 1.4 : (kind === 'watchtower' ? 2.2 : 2.8)))
                 };
                 defenses.push(defObj);
                 return defObj;
@@ -8290,9 +8442,50 @@
                 return lj;
             }
 
+            function segIntersectsWall(ax, az, bx, bz, df) {
+                const c = Math.cos(df.rotY || 0), s = Math.sin(df.rotY || 0);
+                const wx1 = df.x - c * 2.15, wz1 = df.z + s * 2.15;
+                const wx2 = df.x + c * 2.15, wz2 = df.z - s * 2.15;
+                const cross = (ox, oz, px, pz, qx, qz) => (px - ox) * (qz - oz) - (pz - oz) * (qx - ox);
+                const d1 = cross(wx1, wz1, wx2, wz2, ax, az);
+                const d2 = cross(wx1, wz1, wx2, wz2, bx, bz);
+                const d3 = cross(ax, az, bx, bz, wx1, wz1);
+                const d4 = cross(ax, az, bx, bz, wx2, wz2);
+                return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+            }
+
             function moveLumberjackWithCollisions(lj, targetX, targetZ, speed, dt) {
-                const toX = targetX - lj.x;
-                const toZ = targetZ - lj.z;
+                let effTargetX = targetX;
+                let effTargetZ = targetZ;
+                // Si un rempart coupe la trajectoire vers la cible, le villageois passe par la porte double la plus proche
+                if (defenses.length > 0 && Math.hypot(targetX - lj.x, targetZ - lj.z) > 2.2) {
+                    let blockedByWall = false;
+                    for (let wi = 0; wi < defenses.length; wi++) {
+                        const df = defenses[wi];
+                        if (df.kind === 'wall' && !df.burning && df.buildProgress >= 0.4) {
+                            if (segIntersectsWall(lj.x, lj.z, targetX, targetZ, df)) {
+                                blockedByWall = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (blockedByWall) {
+                        let bestGate = null;
+                        let bestGateD = 42;
+                        for (let gi = 0; gi < defenses.length; gi++) {
+                            const df = defenses[gi];
+                            if (df.kind !== 'wallgate' || df.burning || df.buildProgress < 0.4) continue;
+                            const gd = Math.hypot(df.x - lj.x, df.z - lj.z);
+                            if (gd < bestGateD) { bestGateD = gd; bestGate = df; }
+                        }
+                        if (bestGate && bestGateD > 1.8) {
+                            effTargetX = bestGate.x;
+                            effTargetZ = bestGate.z;
+                        }
+                    }
+                }
+                const toX = effTargetX - lj.x;
+                const toZ = effTargetZ - lj.z;
                 const toD = Math.hypot(toX, toZ);
                 if (toD < 0.001) return false;
                 let ux = toX / toD;
@@ -9845,7 +10038,7 @@
                 if (placementActive) return;
                 placementKind = kind || 'campfire';
                 const isCabinKind = placementKind === 'cabin' || placementKind === 'lumberjack' || placementKind === 'stonecutter';
-                const isDefenseKind = placementKind === 'wall' || placementKind === 'watchtower' || placementKind === 'barracks' || placementKind === 'warehouse';
+                const isDefenseKind = placementKind === 'wall' || placementKind === 'wallgate' || placementKind === 'watchtower' || placementKind === 'barracks' || placementKind === 'warehouse' || placementKind === 'posttorch';
 
                 if (!DEV_UNLIMITED_RESOURCES) {
                     if (placementKind === 'campfire') {
@@ -9861,6 +10054,11 @@
                         stoneCount -= 10;
                     } else if (placementKind === 'wall') {
                         woodCount -= 6;
+                    } else if (placementKind === 'wallgate') {
+                        woodCount -= 8;
+                    } else if (placementKind === 'posttorch') {
+                        woodCount -= 2;
+                        fiberCount -= 1;
                     } else if (placementKind === 'watchtower') {
                         woodCount -= 10;
                         stoneCount -= 4;
@@ -9889,7 +10087,7 @@
                     yaw: camState.yaw,
                     targetYaw: camState.targetYaw
                 };
-                if (isCabinKind || isDefenseKind) {
+                if ((isCabinKind || isDefenseKind) && placementKind !== 'posttorch') {
                     camState.targetDistance = Math.max(placementKind === 'warehouse' ? 27.5 : 21.5, savedCam.targetDistance + 11);
                     camState.targetPitch = 0.56;
                 } else {
@@ -9897,7 +10095,7 @@
                     camState.targetPitch = 0.62;
                 }
 
-                const spawnDist = placementKind === 'warehouse' ? 9.5 : ((isCabinKind || isDefenseKind) ? 6.5 : 3.5);
+                const spawnDist = placementKind === 'warehouse' ? 9.5 : (placementKind === 'posttorch' ? 3.5 : ((isCabinKind || isDefenseKind) ? 6.5 : 3.5));
                 let px = player.x + Math.sin(player.rotY) * spawnDist;
                 let pz = player.z + Math.cos(player.rotY) * spawnDist;
                 const dWorld = Math.hypot(px, pz);
@@ -9935,19 +10133,23 @@
                 placementActive = true;
                 updatePlacementFeedback();
                 showToast(
-                    placementKind === 'warehouse'
-                        ? 'Place le stock de marchandises'
-                        : (placementKind === 'barracks'
-                            ? 'Place la caserne militaire'
-                            : (placementKind === 'watchtower'
-                                ? 'Place la tour en bois'
-                                : (placementKind === 'wall'
-                                    ? 'Place le rempart en bois'
-                                    : (placementKind === 'stonecutter'
-                                        ? 'Place la cabane du tailleur de pierre'
-                                        : (placementKind === 'lumberjack'
-                                            ? 'Place la cabane du bûcheron'
-                                            : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp'))))))
+                    placementKind === 'posttorch'
+                        ? 'Plante le petit flambeau'
+                        : (placementKind === 'wallgate'
+                            ? 'Place la porte double'
+                            : (placementKind === 'warehouse'
+                                ? 'Place le stock de marchandises'
+                                : (placementKind === 'barracks'
+                                    ? 'Place la caserne militaire'
+                                    : (placementKind === 'watchtower'
+                                        ? 'Place la tour en bois'
+                                        : (placementKind === 'wall'
+                                            ? 'Place le rempart en bois'
+                                            : (placementKind === 'stonecutter'
+                                                ? 'Place la cabane du tailleur de pierre'
+                                                : (placementKind === 'lumberjack'
+                                                    ? 'Place la cabane du bûcheron'
+                                                    : (placementKind === 'cabin' ? 'Place la cabane' : 'Place le feu de camp'))))))))
                 );
             }
 
@@ -9982,7 +10184,7 @@
                 const pad = isCabin ? 2.85 : 1.05;
                 for (let i = 0; i < colliders.length; i++) {
                     const c = colliders[i];
-                    if (kind === 'wall') {
+                    if (isWallSegKind(kind)) {
                         if (typeof wallSnapAnchor !== 'undefined' && wallSnapAnchor && typeof lastPlacedWall !== 'undefined' && lastPlacedWall && lastPlacedWall.colliders && lastPlacedWall.colliders.indexOf(c) !== -1) {
                             continue;
                         }
@@ -10035,7 +10237,7 @@
                 let bestD = rad;
                 for (let i = 0; i < defenses.length; i++) {
                     const df = defenses[i];
-                    if (df.kind !== 'wall') continue;
+                    if (!isWallSegKind(df.kind)) continue;
                     const dc = Math.cos(df.rotY || 0), ds = Math.sin(df.rotY || 0);
                     const dEnds = [
                         { x: df.x - dc * WALL_HALF, z: df.z + ds * WALL_HALF },
@@ -10145,6 +10347,14 @@
                 if (confirmed) {
                     if (kind === 'wall') {
                         // déjà géré ci-dessus (fin de chaîne faute de bois)
+                    } else if (kind === 'wallgate') {
+                        spawnDefense('wallgate', placementPos.x, placementPos.z, placementRotY, true);
+                        happyTimer = 1.2;
+                        showToast('Construction de la porte double…');
+                    } else if (kind === 'posttorch') {
+                        spawnDefense('posttorch', placementPos.x, placementPos.z, placementRotY, true);
+                        happyTimer = 0.9;
+                        showToast('Petit flambeau planté ! (s\'allume la nuit)');
                     } else if (kind === 'warehouse') {
                         spawnDefense('warehouse', placementPos.x, placementPos.z, placementRotY, true);
                         happyTimer = 1.5;
@@ -10179,7 +10389,11 @@
                         showToast('Construction du feu de camp…');
                     }
                 } else if (!skipRefund && !DEV_UNLIMITED_RESOURCES) {
-                    if (kind === 'warehouse') {
+                    if (kind === 'posttorch') {
+                        woodCount += 2; fiberCount += 1;
+                    } else if (kind === 'wallgate') {
+                        woodCount += 8;
+                    } else if (kind === 'warehouse') {
                         woodCount += 18; stoneCount += 8;
                     } else if (kind === 'barracks') {
                         woodCount += 14; stoneCount += 8;
@@ -10212,7 +10426,7 @@
                 btnPlaceRotL.addEventListener('click', e => {
                     e.stopPropagation();
                     placementRotY -= Math.PI / 6;
-                    if (placementKind === 'wall' && wallSnapAnchor) {
+                    if (isWallSegKind(placementKind) && wallSnapAnchor) {
                         applyWallSnap();
                     } else if (placementGhost) {
                         placementGhost.rotation.y = placementRotY;
@@ -10225,7 +10439,7 @@
                 btnPlaceRotR.addEventListener('click', e => {
                     e.stopPropagation();
                     placementRotY += Math.PI / 6;
-                    if (placementKind === 'wall' && wallSnapAnchor) {
+                    if (isWallSegKind(placementKind) && wallSnapAnchor) {
                         applyWallSnap();
                     } else if (placementGhost) {
                         placementGhost.rotation.y = placementRotY;
@@ -10564,6 +10778,8 @@
                 const canWatchtower = DEV_UNLIMITED_RESOURCES || (woodCount >= 10 && stoneCount >= 4);
                 const canBarracks = DEV_UNLIMITED_RESOURCES || (woodCount >= 14 && stoneCount >= 8);
                 const canWarehouse = DEV_UNLIMITED_RESOURCES || (woodCount >= 18 && stoneCount >= 8);
+                const canPostTorch = DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1);
+                const canWallGate = DEV_UNLIMITED_RESOURCES || woodCount >= 8;
                 const applyState = (btn, can, owned) => {
                     if (!btn) return;
                     btn.disabled = !can;
@@ -10585,6 +10801,8 @@
                 applyState(craftWatchtowerBtn, canWatchtower, false);
                 applyState(craftBarracksBtn, canBarracks, false);
                 applyState(craftWarehouseBtn, canWarehouse, false);
+                applyState(craftPostTorchBtn, canPostTorch, false);
+                applyState(craftWallGateBtn, canWallGate, false);
             }
 
             function updateInventoryUI() {
@@ -10724,6 +10942,12 @@
                 } else if (kind === 'warehouse' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 18 && stoneCount >= 8))) {
                     enterPlacementMode('warehouse');
                     return;
+                } else if (kind === 'posttorch' && (DEV_UNLIMITED_RESOURCES || (woodCount >= 2 && fiberCount >= 1))) {
+                    enterPlacementMode('posttorch');
+                    return;
+                } else if (kind === 'wallgate' && (DEV_UNLIMITED_RESOURCES || woodCount >= 8)) {
+                    enterPlacementMode('wallgate');
+                    return;
                 } else {
                     return;
                 }
@@ -10746,6 +10970,8 @@
             if (craftWatchtowerBtn) craftWatchtowerBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('watchtower'); });
             if (craftBarracksBtn) craftBarracksBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('barracks'); });
             if (craftWarehouseBtn) craftWarehouseBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('warehouse'); });
+            if (craftPostTorchBtn) craftPostTorchBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('posttorch'); });
+            if (craftWallGateBtn) craftWallGateBtn.addEventListener('click', e => { e.stopPropagation(); tryCraft('wallgate'); });
             if (btnTrainWarrior) {
                 btnTrainWarrior.addEventListener('pointerdown', e => e.stopPropagation());
                 btnTrainWarrior.addEventListener('click', e => {
@@ -10848,9 +11074,11 @@
                 'craft-lumberjack': 'Cabane du bûcheron',
                 'craft-stonecutter': 'Cabane du tailleur de pierre',
                 'craft-wall': 'Rempart en bois',
+                'craft-wallgate': 'Porte double',
                 'craft-watchtower': 'Tour en bois',
                 'craft-barracks': 'Caserne militaire',
-                'craft-warehouse': 'Stock de marchandises'
+                'craft-warehouse': 'Stock de marchandises',
+                'craft-posttorch': 'Petit flambeau'
             };
             document.querySelectorAll('#inventory-panel > div[aria-label]').forEach(el => {
                 const lbl = el.getAttribute('aria-label');
@@ -10927,6 +11155,7 @@
                             if (idx !== -1) colliders.splice(idx, 1);
                         });
                     }
+                    if (df.hpBarGroup) { scene.remove(df.hpBarGroup); df.hpBarGroup = null; }
                     scene.remove(df.group);
                 });
                 defenses.length = 0;
@@ -12398,7 +12627,7 @@
                 if (mag > 1) { inX /= mag; inZ /= mag; }
 
                 if (placementActive && placementGhost) {
-                    if (placementKind === 'wall' && wallSnapAnchor) {
+                    if (isWallSegKind(placementKind) && wallSnapAnchor) {
                         if (mag > 0.08) {
                             const fwdX = -Math.sin(camState.yaw), fwdZ = -Math.cos(camState.yaw);
                             const rgtX = Math.cos(camState.yaw), rgtZ = -Math.sin(camState.yaw);
@@ -12411,8 +12640,8 @@
                         const fwdX = -Math.sin(camState.yaw), fwdZ = -Math.cos(camState.yaw);
                         const rgtX = Math.cos(camState.yaw), rgtZ = -Math.sin(camState.yaw);
                         const moveSpeed = 7.5;
-                        const baseX = (placementKind === 'wall' && wallFreePos) ? wallFreePos.x : placementPos.x;
-                        const baseZ = (placementKind === 'wall' && wallFreePos) ? wallFreePos.z : placementPos.z;
+                        const baseX = (isWallSegKind(placementKind) && wallFreePos) ? wallFreePos.x : placementPos.x;
+                        const baseZ = (isWallSegKind(placementKind) && wallFreePos) ? wallFreePos.z : placementPos.z;
                         let nx = baseX + (fwdX * (-inZ) + rgtX * inX) * moveSpeed * dt;
                         let nz = baseZ + (fwdZ * (-inZ) + rgtZ * inX) * moveSpeed * dt;
                         const distWorld = Math.hypot(nx, nz);
@@ -12430,7 +12659,7 @@
                                 nz = hit.sample.z + (nz - hit.sample.z) * s;
                             }
                         }
-                        if (placementKind === 'wall') {
+                        if (isWallSegKind(placementKind)) {
                             wallFreePos = { x: nx, z: nz };
                             const snap = findMagneticWallSnap(nx, nz, placementRotY, 2.45);
                             if (snap) {
@@ -12446,7 +12675,7 @@
                             placementPos.x = nx;
                             placementPos.z = nz;
                         }
-                    } else if (placementKind === 'wall' && !wallSnapAnchor) {
+                    } else if (isWallSegKind(placementKind) && !wallSnapAnchor) {
                         const baseX = wallFreePos ? wallFreePos.x : placementPos.x;
                         const baseZ = wallFreePos ? wallFreePos.z : placementPos.z;
                         const snap = findMagneticWallSnap(baseX, baseZ, placementRotY, 2.45);
@@ -13129,10 +13358,11 @@
                     mineProgress = 0;
                 }
 
-                // Mise à feu d'une maison en maintenant l'appui avec le flambeau face à elle
+                // Mise à feu d'une maison ou d'un rempart/porte en maintenant l'appui avec le flambeau face à l'objet
                 if (gameStarted && equippedTool === 'torch' && isHoldingItem && !activeCabin && !isSleepingOnBed && !placementActive && pickupTimer <= 0 && pickTimer <= 0 && player.grounded) {
-                    let foundCabin = null;
-                    let bestCabDist = 6.2;
+                    let foundTarget = null;
+                    let foundIsDefense = false;
+                    let bestTargetDist = 6.2;
                     const fwdX = Math.sin(player.rotY);
                     const fwdZ = Math.cos(player.rotY);
                     for (let i = 0; i < cabins.length; i++) {
@@ -13141,22 +13371,40 @@
                         const dx = cb.x - player.x;
                         const dz = cb.z - player.z;
                         const dist = Math.hypot(dx, dz);
-                        if (dist <= bestCabDist && dist > 0.001) {
+                        if (dist <= bestTargetDist && dist > 0.001) {
                             const dot = (dx * fwdX + dz * fwdZ) / dist;
                             if (dot > 0.25 || dist < 3.6) {
-                                bestCabDist = dist;
-                                foundCabin = cb;
+                                bestTargetDist = dist;
+                                foundTarget = cb;
+                                foundIsDefense = false;
                             }
                         }
                     }
-                    if (foundCabin) {
-                        if (burnTarget !== foundCabin) {
-                            burnTarget = foundCabin;
+                    for (let i = 0; i < defenses.length; i++) {
+                        const df = defenses[i];
+                        if (!isWallSegKind(df.kind) || df.buildProgress < 1 || df.burning) continue;
+                        const dx = df.x - player.x;
+                        const dz = df.z - player.z;
+                        const dist = Math.hypot(dx, dz);
+                        if (dist <= Math.min(bestTargetDist, 5.2) && dist > 0.001) {
+                            const dot = (dx * fwdX + dz * fwdZ) / dist;
+                            if (dot > 0.25 || dist < 3.1) {
+                                bestTargetDist = dist;
+                                foundTarget = df;
+                                foundIsDefense = true;
+                            }
+                        }
+                    }
+                    if (foundTarget) {
+                        if (burnTarget !== foundTarget) {
+                            burnTarget = foundTarget;
                             burnHoldProgress = 0;
-                            if (typeof showToast === 'function') showToast('Maintiens pour mettre le feu…');
+                            if (typeof showToast === 'function') {
+                                showToast(foundIsDefense ? 'Maintiens pour brûler le rempart…' : 'Maintiens pour mettre le feu…');
+                            }
                         }
                         burnHoldProgress += dt;
-                        // Tend le bras avec le flambeau vers la maison
+                        // Tend le bras avec le flambeau vers la cible
                         rightArm.shoulder.rotation.x = -1.18 + Math.sin(elapsed * 8.0) * 0.04;
                         rightArm.shoulder.rotation.y = 0;
                         rightArm.shoulder.rotation.z = -0.04;
@@ -13165,7 +13413,11 @@
                             equippedTorch.rotation.set(-(rightArm.shoulder.rotation.x + rightArm.elbow.rotation.x), 0, -rightArm.shoulder.rotation.z);
                         }
                         if (burnHoldProgress >= BURN_HOLD_DURATION) {
-                            if (typeof igniteCabin === 'function') igniteCabin(foundCabin);
+                            if (foundIsDefense) {
+                                if (typeof igniteDefense === 'function') igniteDefense(foundTarget);
+                            } else {
+                                if (typeof igniteCabin === 'function') igniteCabin(foundTarget);
+                            }
                             burnTarget = null;
                             burnHoldProgress = 0;
                         }
@@ -15830,6 +16082,105 @@
                 if (typeof showToast === 'function') showToast('La maison prend feu ! (15 s avant écroulement)');
             }
 
+            function igniteDefense(df) {
+                if (!df || df.burning || !isWallSegKind(df.kind)) return;
+                df.burning = true;
+                df.burnTimer = 0;
+                df.burnDuration = 10.0;
+                df.maxHp = 100;
+                df.hp = 100;
+                df.burnBaseY = df.group.position.y;
+                df.burnBaseRotZ = df.group.rotation.z;
+                df.burnBaseRotX = df.group.rotation.x;
+
+                const hpBarGroup = new THREE.Group();
+                const hpBg = new THREE.Mesh(
+                    new THREE.PlaneGeometry(2.4, 0.3),
+                    new THREE.MeshBasicMaterial({ color: 0x241812, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false })
+                );
+                const hpFillMat = new THREE.MeshBasicMaterial({ color: 0x58c44f, side: THREE.DoubleSide, depthTest: false });
+                const hpFillGeo = new THREE.PlaneGeometry(2.2, 0.2);
+                hpFillGeo.translate(1.1, 0, 0);
+                const hpFill = new THREE.Mesh(hpFillGeo, hpFillMat);
+                hpFill.position.set(-1.1, 0, 0.01);
+                hpBarGroup.add(hpBg, hpFill);
+                hpBarGroup.position.set(df.x, df.burnBaseY + 3.9, df.z);
+                hpBarGroup.renderOrder = 22;
+                scene.add(hpBarGroup);
+                df.hpBarGroup = hpBarGroup;
+                df.hpFill = hpFill;
+                df.hpFillMat = hpFillMat;
+
+                const fireGroup = new THREE.Group();
+                const flameSpots = [
+                    { x: -1.1, y: 1.4, z: 0.25, s: 1.05 },
+                    { x: 0.0, y: 1.75, z: -0.2, s: 1.25 },
+                    { x: 1.1, y: 1.45, z: 0.2, s: 1.05 },
+                    { x: -0.5, y: 2.35, z: 0.05, s: 1.15 },
+                    { x: 0.55, y: 2.3, z: -0.1, s: 1.15 }
+                ];
+                const fireFlames = [];
+                const outerGeo = new THREE.ConeGeometry(0.45, 1.5, 6);
+                outerGeo.translate(0, 0.75, 0);
+                const innerGeo = new THREE.ConeGeometry(0.26, 0.95, 5);
+                innerGeo.translate(0, 0.48, 0);
+                const outerMat = new THREE.MeshBasicMaterial({ color: 0xff5a18, transparent: true, opacity: 0.9 });
+                const innerMat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.95 });
+                for (let i = 0; i < flameSpots.length; i++) {
+                    const fs = flameSpots[i];
+                    const holder = new THREE.Group();
+                    holder.position.set(fs.x, fs.y, fs.z);
+                    holder.add(new THREE.Mesh(outerGeo, outerMat));
+                    holder.add(new THREE.Mesh(innerGeo, innerMat));
+                    holder.scale.setScalar(0.01);
+                    fireGroup.add(holder);
+                    fireFlames.push({ mesh: holder, baseScale: fs.s, phase: i * 1.41 });
+                }
+
+                const fireGlows = [];
+                const glowMat = new THREE.SpriteMaterial({
+                    map: getFlameGlowTexture(),
+                    color: 0xff9238,
+                    transparent: true,
+                    opacity: 0.0,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const sp = new THREE.Sprite(glowMat);
+                sp.position.set(0, 2.0, 0);
+                sp.scale.set(3.8, 3.8, 1);
+                fireGroup.add(sp);
+                fireGlows.push(sp);
+
+                const fireLight = new THREE.PointLight(0xff7722, 1.2, 20, 1.8);
+                fireLight.position.set(0, 2.6, 0);
+                fireGroup.add(fireLight);
+
+                const fireSmoke = [];
+                const smokeGeo = new THREE.SphereGeometry(0.45, 7, 6);
+                for (let i = 0; i < 4; i++) {
+                    const sm = new THREE.MeshBasicMaterial({ color: 0x3b3532, transparent: true, opacity: 0.0, depthWrite: false });
+                    const mesh = new THREE.Mesh(smokeGeo, sm);
+                    const ox = (Math.random() - 0.5) * 1.8;
+                    const oz = (Math.random() - 0.5) * 0.6;
+                    mesh.position.set(ox, 1.8, oz);
+                    fireGroup.add(mesh);
+                    fireSmoke.push({ mesh, mat: sm, ox, oz, phase: i / 4 });
+                }
+
+                df.group.add(fireGroup);
+                df.fireGroup = fireGroup;
+                df.fireFlames = fireFlames;
+                df.fireGlows = fireGlows;
+                df.fireLight = fireLight;
+                df.fireSmoke = fireSmoke;
+
+                if (typeof playTreeFallSound === 'function') playTreeFallSound();
+                if (typeof showToast === 'function') {
+                    showToast(df.kind === 'wallgate' ? 'La porte double brûle ! (10 s)' : 'Le rempart brûle ! (10 s)');
+                }
+            }
+
             function updateVillagerHpBar(lj) {
                 if (!lj || !lj.hpBarGroup || !lj.hpFill || !lj.hpFillMat) return;
                 const ratio = Math.max(0, Math.min(1, lj.hp / lj.maxHp));
@@ -16598,8 +16949,91 @@
                     updateLumberjacks(dt, elapsed);
                     let foundBarracks = null;
                     let bestBarDist = 7.2;
-                    for (let di = 0; di < defenses.length; di++) {
+                    const isNightPT = dayTime < 0.25 || dayTime > 0.75;
+                    for (let di = defenses.length - 1; di >= 0; di--) {
                         const df = defenses[di];
+                        if (df.burning) {
+                            df.burnTimer = (df.burnTimer || 0) + dt;
+                            const dur = df.burnDuration || 10.0;
+                            const p = Math.min(1, df.burnTimer / dur);
+                            const maxHp = df.maxHp || 100;
+                            const hpRatio = Math.max(0, 1 - p);
+                            df.hp = Math.max(0, Math.round(maxHp * hpRatio));
+                            if (df.hpBarGroup && df.hpFill && df.hpFillMat) {
+                                df.hpFill.scale.x = Math.max(0.001, hpRatio);
+                                if (hpRatio > 0.55) df.hpFillMat.color.setHex(0x58c44f);
+                                else if (hpRatio > 0.25) df.hpFillMat.color.setHex(0xf2b705);
+                                else df.hpFillMat.color.setHex(0xe5483a);
+                                df.hpBarGroup.lookAt(camera.position);
+                            }
+                            if (df.fireFlames) {
+                                const flameGrow = p < 0.08 ? (p / 0.08) : (p > 0.88 ? Math.max(0.15, (1 - p) / 0.12) : 1.0);
+                                for (let f = 0; f < df.fireFlames.length; f++) {
+                                    const fl = df.fireFlames[f];
+                                    const flick = 0.85 + Math.sin(elapsed * 14 + fl.phase) * 0.22 + Math.cos(elapsed * 21 + fl.phase * 1.7) * 0.12;
+                                    fl.mesh.scale.set(
+                                        fl.baseScale * flameGrow * (0.9 + (flick - 1) * 0.4),
+                                        fl.baseScale * flameGrow * flick * 1.2,
+                                        fl.baseScale * flameGrow * (0.9 + (flick - 1) * 0.4)
+                                    );
+                                }
+                            }
+                            if (df.fireGlows) {
+                                const gFade = p < 0.08 ? (p / 0.08) : (p > 0.88 ? (1 - p) / 0.12 : 1.0);
+                                for (let g = 0; g < df.fireGlows.length; g++) {
+                                    const gl = df.fireGlows[g];
+                                    gl.material.opacity = 0.48 * gFade * (0.88 + Math.sin(elapsed * 10 + g * 2.1) * 0.12);
+                                    const gs = (3.6 + Math.sin(elapsed * 8 + g) * 0.35) * (0.7 + gFade * 0.4);
+                                    gl.scale.set(gs, gs, 1);
+                                }
+                            }
+                            if (df.fireLight) {
+                                df.fireLight.intensity = (p > 0.88 ? (1 - p) / 0.12 : 1.0) * (1.35 + Math.sin(elapsed * 15) * 0.25);
+                            }
+                            if (df.fireSmoke) {
+                                for (let s = 0; s < df.fireSmoke.length; s++) {
+                                    const sp = df.fireSmoke[s];
+                                    const cyc = (elapsed * 0.55 + sp.phase) % 1;
+                                    sp.mesh.position.set(
+                                        sp.ox + Math.sin(elapsed * 1.3 + sp.phase * 7) * (cyc * 0.65),
+                                        1.8 + cyc * 4.2,
+                                        sp.oz + Math.cos(elapsed * 1.1 + sp.phase * 5) * (cyc * 0.45)
+                                    );
+                                    sp.mesh.scale.setScalar(0.75 + cyc * 1.8);
+                                    sp.mat.opacity = Math.sin(cyc * Math.PI) * 0.6;
+                                }
+                            }
+                            if (p < 0.80) {
+                                const jitter = (p / 0.80) * 0.018;
+                                df.group.rotation.z = (df.burnBaseRotZ || 0) + Math.sin(elapsed * 26 + di) * jitter;
+                                df.group.rotation.x = (df.burnBaseRotX || 0) + Math.cos(elapsed * 22 + di) * jitter * 0.7;
+                            } else {
+                                const cp = (p - 0.80) / 0.20;
+                                const ease = cp * cp;
+                                df.group.position.y = (df.burnBaseY != null ? df.burnBaseY : df.group.position.y) - ease * 3.0;
+                                df.group.rotation.z = (df.burnBaseRotZ || 0) + ease * 0.28;
+                                df.group.scale.set(1 + ease * 0.04, Math.max(0.08, 1 - ease * 0.88), 1 + ease * 0.04);
+                            }
+                            if (p >= 1) {
+                                if (df.hpBarGroup) { scene.remove(df.hpBarGroup); df.hpBarGroup = null; }
+                                if (df.colliders) {
+                                    df.colliders.forEach(c => {
+                                        const cIdx = colliders.indexOf(c);
+                                        if (cIdx !== -1) colliders.splice(cIdx, 1);
+                                    });
+                                }
+                                scene.remove(df.group);
+                                if (lastPlacedWall === df) lastPlacedWall = null;
+                                if (snapTargetWall === df) snapTargetWall = null;
+                                if (wallSnapAnchor && wallSnapAnchor.wall === df) wallSnapAnchor = null;
+                                if (burnTarget === df) { burnTarget = null; burnHoldProgress = 0; }
+                                defenses.splice(di, 1);
+                                if (typeof showToast === 'function') {
+                                    showToast(df.kind === 'wallgate' ? 'La porte double s\'est écroulée.' : 'Le rempart s\'est écroulé.');
+                                }
+                            }
+                            continue;
+                        }
                         if (df.buildProgress < 1) {
                             df.buildProgress = Math.min(1, df.buildProgress + dt / (df.buildDuration || 2.0));
                             const ease = 1 - Math.pow(1 - df.buildProgress, 3);
@@ -16609,6 +17043,8 @@
                                 if (df.kind === 'warehouse') showToast('Stock de marchandises construit ! Les villageois y déposeront le bois et la pierre.');
                                 else if (df.kind === 'barracks') showToast('Caserne construite ! Approche-toi pour former des guerriers.');
                                 else if (df.kind === 'watchtower') showToast('Tour en bois construite !');
+                                else if (df.kind === 'wallgate') showToast('Porte double construite ! Elle s\'ouvre automatiquement.');
+                                else if (df.kind === 'posttorch') showToast('Petit flambeau planté ! Il s\'allumera à la tombée de la nuit.');
                                 else showToast('Rempart en bois construit !');
                             }
                         } else if (df.kind === 'barracks' && gameStarted && !placementActive && !activeCabin && !isSleepingOnBed && !isFainted) {
@@ -16616,6 +17052,49 @@
                             if (bd < bestBarDist) {
                                 bestBarDist = bd;
                                 foundBarracks = df;
+                            }
+                        } else if (df.kind === 'wallgate' && df.leftDoorPivot && df.rightDoorPivot) {
+                            let nearGate = false;
+                            if (gameStarted && !activeCabin && !isSleepingOnBed && !isFainted) {
+                                if (Math.hypot(df.x - player.x, df.z - player.z) < 4.6) nearGate = true;
+                            }
+                            if (!nearGate) {
+                                for (let vi = 0; vi < lumberjacks.length; vi++) {
+                                    const lj = lumberjacks[vi];
+                                    if (Math.hypot(df.x - lj.x, df.z - lj.z) < 4.6) {
+                                        nearGate = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            const targetOpen = nearGate ? 1 : 0;
+                            df.doorOpen = (df.doorOpen || 0) + (targetOpen - (df.doorOpen || 0)) * Math.min(1, dt * 6.5);
+                            df.leftDoorPivot.rotation.y = -df.doorOpen * 1.48;
+                            df.rightDoorPivot.rotation.y = df.doorOpen * 1.48;
+                        } else if (df.kind === 'posttorch') {
+                            if (isNightPT) {
+                                const flick = 0.88 + Math.sin(elapsed * 13 + (df.phase || 0)) * 0.14 + Math.cos(elapsed * 19 + (df.phase || 0) * 1.7) * 0.08;
+                                if (df.torchOuter) {
+                                    df.torchOuter.visible = true;
+                                    df.torchOuter.scale.set(1, flick, 1);
+                                }
+                                if (df.torchInner) {
+                                    df.torchInner.visible = true;
+                                    df.torchInner.scale.set(1, 0.92 + Math.sin(elapsed * 17 + (df.phase || 0)) * 0.12, 1);
+                                }
+                                if (df.torchLight) {
+                                    df.torchLight.intensity = 0.68 * flick;
+                                }
+                                if (df.torchGlow && df.torchGlow.material) {
+                                    df.torchGlow.material.opacity = 0.55 * flick;
+                                    const gs = 1.65 + Math.sin(elapsed * 11 + (df.phase || 0)) * 0.18;
+                                    df.torchGlow.scale.set(gs, gs, 1);
+                                }
+                            } else {
+                                if (df.torchOuter) df.torchOuter.visible = false;
+                                if (df.torchInner) df.torchInner.visible = false;
+                                if (df.torchLight) df.torchLight.intensity = 0;
+                                if (df.torchGlow && df.torchGlow.material) df.torchGlow.material.opacity = 0;
                             }
                         }
                     }
