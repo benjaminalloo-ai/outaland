@@ -1,5 +1,5 @@
 {
-  "version": "3.28.1",
-  "updatedAt": "2027-01-02T06:05:00Z",
-  "notes": "Le sylviculteur garde désormais une large distance autour de toutes les constructions (cabanes, hangars, casernes, tours, remparts, portes, flambeaux, chemins de pierre et feux de camp) avant de replanter ou faire repousser un arbre."
+  "version": "3.28.2",
+  "updatedAt": "2027-01-02T06:08:00Z",
+  "notes": "Les chemins de pierre sont désormais une texture plate peinte sur canvas (pas de volume 3D) qui épouse parfaitement le relief du terrain."
 }

@@ -8046,32 +8046,73 @@
                     g.userData.torchLight = light;
                     g.userData.torchGlow = glow;
                 } else if (kind === 'stonepath') {
-                    // Chemin de pierre : dalles plates façon rues pavées / pas japonais (aucun collider)
-                    const spMats = [
-                        makeToonMat(0x9ea5ad, 'rock'),
-                        makeToonMat(0x8b929a, 'rock'),
-                        makeToonMat(0xb3b9bf, 'rock'),
-                        makeToonMat(0x7c838b, 'rock')
-                    ];
-                    const stones = [
-                        // [x, z, rx, rz, h, rotY, matIdx]
-                        [-0.78, -0.78, 0.56, 0.44, 0.11, 0.25, 0],
-                        [0.42, -0.82, 0.62, 0.46, 0.11, -0.18, 2],
-                        [-0.12, -0.05, 0.72, 0.52, 0.12, 0.08, 1],
-                        [-0.95, 0.18, 0.42, 0.36, 0.10, -0.40, 2],
-                        [0.88, 0.08, 0.46, 0.38, 0.10, 0.32, 3],
-                        [-0.54, 0.86, 0.58, 0.42, 0.11, -0.22, 3],
-                        [0.54, 0.80, 0.60, 0.44, 0.11, 0.28, 0]
-                    ];
-                    stones.forEach(([sx, sz, rx, rz, h, ry, mi]) => {
-                        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.0, h, 8), spMats[mi % spMats.length]);
-                        st.position.set(sx, h * 0.45, sz);
-                        st.rotation.y = ry;
-                        st.scale.set(rx, 1, rz);
-                        st.receiveShadow = true;
-                        addOutline(st, 0.025, true);
-                        g.add(st);
+                    // Chemin de pierre : simple texture plate façon rues pavées / pas japonais (aucune 3D, aucun collider)
+                    if (!window._stonePathTex) {
+                        const cv = document.createElement('canvas');
+                        cv.width = 256;
+                        cv.height = 256;
+                        const ctx = cv.getContext('2d');
+                        ctx.clearRect(0, 0, 256, 256);
+
+                        // Légère ombre de terre/mousse sous les dalles
+                        const stones = [
+                            [56, 56, 38, 28, 0.22, '#9ea5ad'],
+                            [134, 48, 34, 24, -0.18, '#b3b9bf'],
+                            [204, 62, 32, 26, 0.30, '#8b929a'],
+                            [48, 126, 32, 26, -0.25, '#a6adb4'],
+                            [126, 124, 44, 32, 0.10, '#8b929a'],
+                            [206, 134, 30, 24, -0.14, '#b3b9bf'],
+                            [62, 198, 36, 26, 0.16, '#8b929a'],
+                            [138, 202, 38, 27, -0.22, '#9ea5ad'],
+                            [202, 198, 28, 22, 0.35, '#a6adb4']
+                        ];
+                        stones.forEach(([cx, cy, rx, ry, rot, col]) => {
+                            ctx.save();
+                            ctx.translate(cx, cy);
+                            ctx.rotate(rot);
+                            // Ombre douce au ras du sol
+                            ctx.fillStyle = 'rgba(42, 30, 26, 0.22)';
+                            ctx.beginPath();
+                            ctx.ellipse(2, 4, rx + 2, ry + 2, 0, 0, Math.PI * 2);
+                            ctx.fill();
+                            // Dalle plate avec contour fin
+                            ctx.fillStyle = col;
+                            ctx.strokeStyle = 'rgba(42, 30, 26, 0.72)';
+                            ctx.lineWidth = 4;
+                            ctx.beginPath();
+                            ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.stroke();
+                            // Reflet clair subtil sur le dessus
+                            ctx.fillStyle = 'rgba(255, 255, 255, 0.20)';
+                            ctx.beginPath();
+                            ctx.ellipse(-rx * 0.16, -ry * 0.20, rx * 0.56, ry * 0.38, 0, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+                        });
+
+                        const tex = new THREE.CanvasTexture(cv);
+                        tex.needsUpdate = true;
+                        window._stonePathTex = tex;
+                    }
+                    const spGeo = new THREE.PlaneGeometry(3.0, 3.0, 6, 6);
+                    spGeo.rotateX(-Math.PI / 2);
+                    const spMat = new THREE.MeshLambertMaterial({
+                        map: window._stonePathTex,
+                        transparent: true,
+                        alphaTest: 0.05,
+                        depthWrite: false,
+                        polygonOffset: true,
+                        polygonOffsetFactor: -2,
+                        polygonOffsetUnits: -2,
+                        side: THREE.DoubleSide
                     });
+                    const spMesh = new THREE.Mesh(spGeo, spMat);
+                    spMesh.position.y = 0.05;
+                    spMesh.receiveShadow = true;
+                    spMesh.castShadow = false;
+                    g.add(spMesh);
+                    g.userData.stonePathMesh = spMesh;
                 }
                 return g;
             }
@@ -8103,6 +8144,21 @@
                 const y = getRenderedGroundY(x, z);
                 group.position.set(x, y, z);
                 group.rotation.y = rotY || 0;
+                if (kind === 'stonepath' && group.userData.stonePathMesh) {
+                    const sm = group.userData.stonePathMesh;
+                    const pos = sm.geometry.attributes.position;
+                    const cosR = Math.cos(rotY || 0), sinR = Math.sin(rotY || 0);
+                    for (let vi = 0; vi < pos.count; vi++) {
+                        const lx = pos.getX(vi);
+                        const lz = pos.getZ(vi);
+                        const wx = x + lx * cosR + lz * sinR;
+                        const wz = z - lx * sinR + lz * cosR;
+                        pos.setY(vi, (getRenderedGroundY(wx, wz) - y) + 0.045);
+                    }
+                    pos.needsUpdate = true;
+                    sm.geometry.computeVertexNormals();
+                    sm.position.y = 0;
+                }
                 if (animateBuild) group.scale.set(1, kind === 'stonepath' ? 1 : 0.08, 1);
                 scene.add(group);
 
