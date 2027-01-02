@@ -1,5 +1,5 @@
 {
-  "version": "3.21.3",
-  "updatedAt": "2027-01-02T04:33:30Z",
-  "notes": "Les trois boutons d'action du bas (outils, objet, saut) font désormais exactement la même taille."
+  "version": "3.21.4",
+  "updatedAt": "2027-01-02T04:34:30Z",
+  "notes": "Correction du placement adaptatif de l'interface (portrait, paysage et écrans étroits) pour que les boutons ne se chevauchent jamais."
 }

@@ -221,8 +221,8 @@
                 gap: 12px;
             }
             #btn-tool-swap, #btn-item, #btn-jump {
-                width: clamp(92px, 26vh, 120px) !important;
-                height: clamp(92px, 26vh, 120px) !important;
+                width: clamp(68px, min(25vh, calc((100vw - 210px) / 3)), 118px) !important;
+                height: clamp(68px, min(25vh, calc((100vw - 210px) / 3)), 118px) !important;
                 border-width: 4px !important;
                 box-shadow: 0 5px 0 rgba(42, 30, 26, 0.55);
             }
@@ -321,6 +321,9 @@
                 top: max(10px, env(safe-area-inset-top)) !important;
                 right: calc(max(12px, env(safe-area-inset-right)) + clamp(58px, 17vh, 76px) + 10px) !important;
                 flex-direction: row !important;
+                flex-wrap: wrap !important;
+                justify-content: flex-end !important;
+                max-width: calc(100vw - 260px) !important;
                 gap: 8px !important;
             }
             #btn-cam-zoom-in, #btn-cam-zoom-out, #btn-save, #btn-mp-hud, #btn-settings {
@@ -439,6 +442,71 @@
             }
             #error-text {
                 font-size: 0.8rem;
+            }
+        }
+
+        /* Anti-chevauchement garanti sur écrans étroits / portrait */
+        @media (max-width: 780px) {
+            #joystick-zone {
+                left: max(12px, env(safe-area-inset-left)) !important;
+                bottom: max(12px, env(safe-area-inset-bottom)) !important;
+                width: clamp(92px, 25vw, 132px) !important;
+                height: clamp(92px, 25vw, 132px) !important;
+            }
+            #joystick-knob {
+                width: clamp(38px, 10vw, 54px) !important;
+                height: clamp(38px, 10vw, 54px) !important;
+            }
+            #action-buttons {
+                right: max(12px, env(safe-area-inset-right)) !important;
+                bottom: max(12px, env(safe-area-inset-bottom)) !important;
+                gap: clamp(6px, 1.8vw, 12px) !important;
+            }
+            #btn-tool-swap, #btn-item, #btn-jump {
+                width: clamp(54px, calc((100vw - 168px) / 3), 106px) !important;
+                height: clamp(54px, calc((100vw - 168px) / 3), 106px) !important;
+                border-width: 3.5px !important;
+            }
+            #player-hp-wrap {
+                left: max(12px, env(safe-area-inset-left)) !important;
+                top: max(10px, env(safe-area-inset-top)) !important;
+                padding: 4px 10px !important;
+            }
+            #inventory-wrap {
+                left: max(12px, env(safe-area-inset-left)) !important;
+                top: calc(max(10px, env(safe-area-inset-top)) + 38px) !important;
+                gap: 8px !important;
+            }
+            #btn-inventory, #btn-craft {
+                width: clamp(52px, 13vw, 82px) !important;
+                height: clamp(52px, 13vw, 82px) !important;
+                border-width: 3.5px !important;
+                border-radius: 16px !important;
+            }
+            #btn-map {
+                right: max(12px, env(safe-area-inset-right)) !important;
+                top: max(10px, env(safe-area-inset-top)) !important;
+                width: clamp(56px, 14vw, 86px) !important;
+                height: clamp(56px, 14vw, 86px) !important;
+                border-width: 3.5px !important;
+                border-radius: 18px !important;
+            }
+            #quality-wrap {
+                right: max(12px, env(safe-area-inset-right)) !important;
+                top: calc(max(10px, env(safe-area-inset-top)) + clamp(56px, 14vw, 86px) + 8px) !important;
+            }
+            #cam-zoom-controls {
+                top: calc(max(10px, env(safe-area-inset-top)) + clamp(56px, 14vw, 86px) + 40px) !important;
+                right: max(12px, env(safe-area-inset-right)) !important;
+                flex-direction: column !important;
+                gap: 6px !important;
+            }
+            #btn-cam-zoom-in, #btn-cam-zoom-out, #btn-save, #btn-mp-hud, #btn-settings {
+                width: clamp(42px, 10.5vw, 56px) !important;
+                height: clamp(42px, 10.5vw, 56px) !important;
+                font-size: clamp(20px, 5vw, 28px) !important;
+                border-width: 3px !important;
+                border-radius: 14px !important;
             }
         }
 
