@@ -1,5 +1,5 @@
 {
-  "version": "3.25.2",
-  "updatedAt": "2027-01-02T05:21:00Z",
-  "notes": "Aimantation magnétique des nouveaux remparts aux extrémités des remparts déjà installés lorsqu'on s'en approche."
+  "version": "3.25.3",
+  "updatedAt": "2027-01-02T05:30:00Z",
+  "notes": "La faim arrive 3 fois moins vite (0,18/s au lieu de 0,55/s)."
 }

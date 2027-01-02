@@ -16033,7 +16033,7 @@
                         }
                     } else if (gameStarted) {
                         if (!isSleepingOnBed) {
-                            player.hunger = Math.max(0, player.hunger - 0.55 * dt);
+                            player.hunger = Math.max(0, player.hunger - 0.18 * dt);
                             updatePlayerHungerUI();
                         }
                         if (player.hunger <= 35 && !isSleepingOnBed) {
