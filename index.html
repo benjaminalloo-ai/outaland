@@ -11707,21 +11707,59 @@
             let isSitting = false;
             let sitProgress = 0;
             let sitTargetFire = null;
+            let sitTargetDining = null;
+            let sitDiningSeat = null;
             let nearbyCampfire = null;
+            let nearbyDining = null;
 
             function toggleSit() {
                 if (isSitting) {
                     isSitting = false;
+                    sitTargetFire = null;
+                    sitTargetDining = null;
+                    sitDiningSeat = null;
+                } else if (nearbyDining) {
+                    isSitting = true;
+                    sitTargetDining = nearbyDining;
+                    sitTargetFire = null;
+                    // Choisit la place la plus proche sur l'un des 2 bancs (lz = ±1.35)
+                    const c = Math.cos(nearbyDining.rotY || 0), s = Math.sin(nearbyDining.rotY || 0);
+                    let bestSeat = null;
+                    let bestSD = Infinity;
+                    [-1.35, 1.35].forEach(sz => {
+                        [-1.25, 0, 1.25].forEach(sx => {
+                            const wx = nearbyDining.x + sx * c + sz * s;
+                            const wz = nearbyDining.z - sx * s + sz * c;
+                            const d = Math.hypot(wx - player.x, wz - player.z);
+                            if (d < bestSD) {
+                                bestSD = d;
+                                bestSeat = {
+                                    x: wx,
+                                    z: wz,
+                                    yaw: Math.atan2(nearbyDining.x + sx * c - wx, nearbyDining.z - sx * s - wz)
+                                };
+                            }
+                        });
+                    });
+                    sitDiningSeat = bestSeat;
+                    autoWalk = false;
+                    chopTarget = null;
+                    mineTarget = null;
+                    pickTimer = 0;
+                    pickupTimer = 0;
+                    if (typeof showToast === 'function') showToast('Bon appétit ! Tu reprends des forces.');
                 } else if (nearbyCampfire) {
                     isSitting = true;
                     sitTargetFire = nearbyCampfire;
+                    sitTargetDining = null;
+                    sitDiningSeat = null;
                     autoWalk = false;
                     chopTarget = null;
                     mineTarget = null;
                     pickTimer = 0;
                     pickupTimer = 0;
                 }
-                if (btnSitLabel) btnSitLabel.textContent = isSitting ? 'Se lever' : "S'asseoir";
+                if (btnSitLabel) btnSitLabel.textContent = isSitting ? 'Se lever' : (nearbyDining ? "S'asseoir et manger" : "S'asseoir");
             }
 
             if (sitPopup) {
@@ -14012,20 +14050,51 @@
                     }
                 }
                 nearbyCampfire = closestCF;
+                let closestDining = null;
+                if (gameStarted && !placementActive && !activeCabin && !isSleepingOnBed && !isFainted) {
+                    let bestDD = 5.4;
+                    for (let di = 0; di < defenses.length; di++) {
+                        const df = defenses[di];
+                        if (!df || df.kind !== 'dining' || df.buildProgress < 1) continue;
+                        const dd = Math.hypot(player.x - df.x, player.z - df.z);
+                        if (dd < bestDD) {
+                            bestDD = dd;
+                            closestDining = df;
+                        }
+                    }
+                }
+                nearbyDining = closestDining;
                 if (sitPopup) {
-                    const showSit = !!nearbyCampfire || isSitting;
+                    const showSit = !!nearbyCampfire || !!nearbyDining || isSitting;
                     sitPopup.classList.toggle('hidden', !showSit);
-                    if (btnSitLabel) btnSitLabel.textContent = isSitting ? 'Se lever' : "S'asseoir";
+                    if (btnSitLabel) {
+                        btnSitLabel.textContent = isSitting
+                            ? 'Se lever'
+                            : (nearbyDining ? "S'asseoir et manger" : "S'asseoir");
+                    }
                 }
                 if (isSitting && (mag > 0.25 || keys.jump || !player.grounded)) {
                     isSitting = false;
+                    sitTargetFire = null;
+                    sitTargetDining = null;
+                    sitDiningSeat = null;
                 }
                 if (isFainted) {
                     inX = 0;
                     inZ = 0;
                     keys.jump = false;
                 }
-                if (isSitting && sitTargetFire) {
+                if (isSitting && sitTargetDining && sitDiningSeat) {
+                    let diff = sitDiningSeat.yaw - player.rotY;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    player.rotY += diff * Math.min(1, dt * 8);
+                    player.x += (sitDiningSeat.x - player.x) * Math.min(1, dt * 6);
+                    player.z += (sitDiningSeat.z - player.z) * Math.min(1, dt * 6);
+                    player.y = (sitTargetDining.y + 0.08) + PLAYER_FOOT_OFFSET;
+                    inX = 0;
+                    inZ = 0;
+                } else if (isSitting && sitTargetFire) {
                     const fx = sitTargetFire.group.position.x;
                     const fz = sitTargetFire.group.position.z;
                     const dx = fx - player.x;
@@ -14845,26 +14914,43 @@
                     rightLeg.knee.rotation.x = 0;
                 }
 
-                // Animation fluide pour s'asseoir et se lever face au feu de camp
+                // Animation fluide pour s'asseoir et se lever (feu de camp ou table de repas avec animation de repas)
                 const sitTarget = isSitting ? 1 : 0;
                 sitProgress += (sitTarget - sitProgress) * Math.min(1, dt * 4.5);
                 if (sitProgress < 0.005 && !isSitting) sitProgress = 0;
                 if (sitProgress > 0.005) {
                     const s = sitProgress * sitProgress * (3 - 2 * sitProgress);
-                    playerBody.position.y = -s * 0.72;
-                    torsoPivot.rotation.x = -s * 0.10 + Math.sin(elapsed * 1.8) * 0.025 * s;
+                    const isEatingAtTable = !!(isSitting && sitTargetDining);
+                    playerBody.position.y = -s * (isEatingAtTable ? 0.24 : 0.72);
+                    torsoPivot.rotation.x = -s * (isEatingAtTable ? 0.04 : 0.10) + Math.sin(elapsed * 1.8) * 0.025 * s;
                     torsoPivot.rotation.y = Math.sin(elapsed * 0.9) * 0.045 * s;
                     torsoPivot.rotation.z = 0;
                     leftLeg.hip.rotation.x = -s * 1.48;
                     rightLeg.hip.rotation.x = -s * 1.48;
-                    leftLeg.knee.rotation.x = s * 0.42;
-                    rightLeg.knee.rotation.x = s * 0.42;
-                    leftArm.shoulder.rotation.x = -s * 0.56 + Math.sin(elapsed * 2.1) * 0.02 * s;
-                    rightArm.shoulder.rotation.x = -s * 0.56 + Math.sin(elapsed * 2.1 + 0.6) * 0.02 * s;
-                    leftArm.shoulder.rotation.z = s * 0.12;
-                    rightArm.shoulder.rotation.z = -s * 0.12;
-                    leftArm.elbow.rotation.x = -s * 0.65;
-                    rightArm.elbow.rotation.x = -s * 0.65;
+                    leftLeg.knee.rotation.x = s * (isEatingAtTable ? 1.42 : 0.42);
+                    rightLeg.knee.rotation.x = s * (isEatingAtTable ? 1.42 : 0.42);
+                    if (isEatingAtTable) {
+                        // Bras droit : porte régulièrement la nourriture de la table à la bouche
+                        const eatCyc = (elapsed * 1.35) % 1;
+                        const lift = eatCyc < 0.35
+                            ? (eatCyc / 0.35)
+                            : (eatCyc < 0.65 ? 1.0 : (1.0 - (eatCyc - 0.65) / 0.35));
+                        const chew = (eatCyc >= 0.35 && eatCyc < 0.65) ? Math.sin(elapsed * 18) * 0.06 : 0;
+                        leftArm.shoulder.rotation.x = -s * 0.88;
+                        leftArm.shoulder.rotation.z = s * 0.14;
+                        leftArm.elbow.rotation.x = -s * 0.55;
+                        rightArm.shoulder.rotation.x = -s * (0.90 + lift * 0.72);
+                        rightArm.shoulder.rotation.z = -s * (0.14 - lift * 0.18);
+                        rightArm.elbow.rotation.x = -s * (0.48 + lift * 1.15);
+                        torsoPivot.rotation.x += s * (0.08 * lift + chew);
+                    } else {
+                        leftArm.shoulder.rotation.x = -s * 0.56 + Math.sin(elapsed * 2.1) * 0.02 * s;
+                        rightArm.shoulder.rotation.x = -s * 0.56 + Math.sin(elapsed * 2.1 + 0.6) * 0.02 * s;
+                        leftArm.shoulder.rotation.z = s * 0.12;
+                        rightArm.shoulder.rotation.z = -s * 0.12;
+                        leftArm.elbow.rotation.x = -s * 0.65;
+                        rightArm.elbow.rotation.x = -s * 0.65;
+                    }
                 }
 
                 // Clignement naturel des paupières (~3.4s)
@@ -17733,7 +17819,10 @@
                             }
                         }
                     } else if (gameStarted) {
-                        if (!isSleepingOnBed) {
+                        if (isSitting && sitTargetDining) {
+                            player.hunger = Math.min(player.maxHunger, player.hunger + 10.0 * dt);
+                            updatePlayerHungerUI();
+                        } else if (!isSleepingOnBed) {
                             player.hunger = Math.max(0, player.hunger - 0.18 * dt);
                             updatePlayerHungerUI();
                         }
@@ -17760,6 +17849,7 @@
                             let regen = 0;
                             if (isSleepingOnBed) regen = 10.0;
                             else if (isSitting && nearFire) regen = 6.5;
+                            else if (isSitting && sitTargetDining) regen = 5.0;
                             else if (nearFire) regen = 3.5;
                             else if (player.lastHurtTimer > 6.0) regen = 2.5;
                             if (regen > 0) {
