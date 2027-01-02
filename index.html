@@ -226,9 +226,13 @@
                 border-width: 4px !important;
                 box-shadow: 0 5px 0 rgba(42, 30, 26, 0.55);
             }
+            #player-hp-wrap {
+                left: max(14px, env(safe-area-inset-left));
+                top: max(8px, env(safe-area-inset-top));
+            }
             #inventory-wrap {
                 left: max(14px, env(safe-area-inset-left));
-                top: max(10px, env(safe-area-inset-top));
+                top: calc(max(8px, env(safe-area-inset-top)) + 42px);
                 gap: 10px;
             }
             #btn-inventory, #btn-craft {
@@ -878,8 +882,8 @@
 
     <!-- HUD flottant cartoon -->
     <div id="hud" class="fixed inset-0 z-20 pointer-events-none opacity-0 transition-opacity duration-500">
-        <!-- Barre de points de vie (PV) du joueur -->
-        <div id="player-hp-wrap" class="fixed top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#2A1E1A]/85 border-[3px] border-[#DFC48C]/90 shadow-md pointer-events-none backdrop-blur-sm">
+        <!-- Barre de points de vie (PV) du joueur (en haut à gauche, au-dessus de l'inventaire) -->
+        <div id="player-hp-wrap" class="fixed top-4 left-5 z-30 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#2A1E1A]/85 border-[3px] border-[#DFC48C]/90 shadow-md pointer-events-none backdrop-blur-sm">
             <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="#e63946" stroke="#fff7e6" stroke-width="1.8" aria-hidden="true">
                 <path d="M12 21s-7-4.35-9.5-8.5C.5 9 2.5 5 6.5 5c2.2 0 4 1.2 5.5 3 1.5-1.8 3.3-3 5.5-3 4 0 6 4 4 7.5C19 16.65 12 21 12 21z"/>
             </svg>
@@ -890,7 +894,7 @@
         </div>
 
         <!-- Inventaire des matériaux (boîte en bois ×2 en haut à gauche) -->
-        <div id="inventory-wrap" class="fixed left-5 top-5 z-30 flex flex-row items-start gap-4 pointer-events-auto">
+        <div id="inventory-wrap" class="fixed left-5 top-[3.9rem] z-30 flex flex-row items-start gap-4 pointer-events-auto">
             <button id="btn-inventory" type="button" class="action-btn w-[clamp(112px,18vw,216px)] h-[clamp(112px,18vw,216px)] rounded-3xl flex items-center justify-center cursor-pointer shrink-0" style="border-width: 6px;" aria-label="Inventaire" aria-expanded="false">
                 <!-- Icône boîte en bois cel-shaded -->
                 <svg class="w-[70%] h-[70%]" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
